@@ -3,8 +3,8 @@ name: bio-record
 display_name: "实验记录与方案"
 license: "Apache-2.0 AND CC-BY-4.0"
 metadata:
-  version: "0.6.0"
-description: 双模块生物学湿实验技能，附通用实验知识库、写作理论速查、关键资源表、领域报告指南和原始数据清单。模块一按实验模板撰写、补写、校验和排版实验记录，并辅助结果判读与失败分析；模块二查询合规 Protocol 目录、比对方法和试剂、撰写实验计划或教学 SOP。知识库覆盖细胞培养、原代细胞、分子克隆、PCR、原核表达与纯化、流式、IHC/IF、微孔板功能实验和实验室安全；写作理论覆盖 FINER、PICOT、SMART、Fisher 三原则、ALCOA+、GLP、IMRaD、Gopen & Swan、MEAL、PDCA/PDSA、5 Whys/Ishikawa 和 FAIR。触发场景包括：写实验记录/记录本/实验日志，整理纸质笔记、语音、照片、仪器导出文件，补写历史记录，分析 Western blot、qPCR、流式、ELISA、ELISpot、IHC/IF、Co-IP、细胞/PBMC、动物、电镜、克隆、蛋白纯化或细胞功能实验结果，查实验要点和注意事项，查某类实验 protocol，设计实验组、对照和时间安排，写实验计划、预实验方案或教学 Protocol，整理抗体/细胞/质粒/试剂/软件等关键资源，核对原始文件 manifest 与 SHA-256，按 MIQE/MIFlowCyt/ARRIVE/REMBI/MDAR 检查报告完整性，想用写作理论检查计划、记录或讨论的写法。不用于纯生信分析记录、临床病历和论文方法学写作。
+  version: "0.7.0"
+description: 双模块生物学湿实验技能，附通用实验知识库、写作理论速查、关键资源表、领域报告指南、原始数据清单、Protocol 生命周期和实验设计清单。模块一按实验模板撰写、补写、校验和排版实验记录，并辅助结果判读与失败分析；模块二查询合规 Protocol 目录、比对方法和试剂、撰写实验计划或教学 SOP。支持 JSON/CSV 元数据导出、Protocol 状态与复核管理、分组/对照/重复/盲法/统计设计检查。知识库覆盖细胞培养、原代细胞、分子克隆、PCR、原核表达与纯化、流式、IHC/IF、微孔板功能实验和实验室安全；写作理论覆盖 FINER、PICOT、SMART、Fisher 三原则、ALCOA+、GLP、IMRaD、Gopen & Swan、MEAL、PDCA/PDSA、5 Whys/Ishikawa 和 FAIR。触发场景包括：写实验记录/记录本/实验日志，整理纸质笔记、语音、照片、仪器导出文件，补写历史记录，分析 Western blot、qPCR、流式、ELISA、ELISpot、IHC/IF、Co-IP、细胞/PBMC、动物、电镜、克隆、蛋白纯化或细胞功能实验结果，查实验要点和注意事项，查某类实验 protocol，设计实验组、对照、重复、盲法和统计安排，写实验计划、预实验方案或教学 Protocol，整理抗体/细胞/质粒/试剂/软件等关键资源，核对原始文件 manifest 与 SHA-256，按 MIQE/MIFlowCyt/ARRIVE/REMBI/MDAR 检查报告完整性，导出记录元数据，管理 Protocol 版本生命周期，想用写作理论检查计划、记录或讨论的写法。不用于纯生信分析记录、临床病历和论文方法学写作。
 ---
 
 # 实验记录与方案
@@ -30,9 +30,11 @@ description: 双模块生物学湿实验技能，附通用实验知识库、写�
 | 补写历史记录 / 修订已定稿记录 | 流程 C |
 | 记录编号、台账、汇编成册 | 流程 D |
 | 整理原始数据清单、核对文件存在性与 SHA-256 | 流程 D |
+| 导出记录、资源、设计和清单的 JSON/CSV 元数据 | 流程 D |
 | 填写本地机构 Word 模板 | 流程 E |
 | 分析结果、对照是否成立、失败原因 | 流程 I |
 | 查询某类实验的 Protocol 或来源 | 流程 F |
+| 检查 Protocol 状态、复核日期或替代关系 | 流程 F |
 | 设计实验组、对照、时间安排，写实验计划 | 流程 G |
 | 把成熟流程写成教学 SOP | 流程 H |
 | 查实验要点、关键参数、注意事项或失败排查 | 流程 J |
@@ -97,6 +99,13 @@ description: 双模块生物学湿实验技能，附通用实验知识库、写�
   python scripts/manifest.py verify --manifest data-manifest.json
   ```
 
+- 记录元数据导出：
+
+  ```bash
+  python scripts/export_metadata.py --record <记录.md> --manifest data-manifest.json --out metadata.json
+  python scripts/export_metadata.py --record <记录.md> --manifest data-manifest.json --format csv --out metadata
+  ```
+
 - 资源、文件角色、哈希和处理副本来源见 `references/record/resource-table.md` 与 `references/record/data-manifest.md`。
 
 ## 流程 E：本地机构 Word 模板
@@ -122,17 +131,20 @@ description: 双模块生物学湿实验技能，附通用实验知识库、写�
    python scripts/search_protocols.py --keyword "<关键词>"
    python scripts/search_protocols.py --category "<类别>" --grade A
    python scripts/search_protocols.py --action include --limit 20
+   python scripts/search_protocols.py --status active --due
    ```
 
 2. 读 `use_for` 和 `limitations`，判断是否匹配当前样本、试剂和读出指标。
-3. `include` 材料可直接读 `corpus/open/`；`link-only` 材料按原始链接访问，不转存。
-4. 找不到可靠来源时，写“以本机构 SOP、现行说明书和仪器手册为准”，不用论坛经验补位。
+3. 核对生命周期状态：`active` 可参考；`deprecated` / `superseded` / `archived` 只用于追溯历史记录。被替代来源必须读取 `superseded_by`。
+4. `include` 材料可直接读 `corpus/open/`；`link-only` 材料按原始链接访问，不转存。
+5. 找不到可靠来源时，写“以本机构 SOP、现行说明书和仪器手册为准”，不用论坛经验补位。
+6. 状态定义、复核节奏和替代规则见 `references/protocol/protocol-lifecycle.md`。
 
 ## 流程 G：实验计划
 
 1. 明确检测对象、处理因素和读出指标，用 PICOT 写一句可回答的问题，用 SMART 写带判据的预期方向；样本、分组和重复按 Fisher 三原则写清随机化、独立重复 n、区组，见 `references/writing/theory.md`。
 2. 用流程 F 选来源，记录目录编号和版本。
-3. 设计样本、分组、`n`、重复类型、对照、材料、流程、时间线、成功判据和备选方案。
+3. 设计样本、分组、`n`、重复类型、对照、随机化、盲法、统计方法、材料、流程、时间线、成功判据和备选方案；逐项核对 `references/protocol/design-checklist.md`。
 4. 生成计划初稿：
 
    ```bash
@@ -195,10 +207,11 @@ description: 双模块生物学湿实验技能，附通用实验知识库、写�
 - `references/knowledge/`：细胞培养、原代细胞、分子克隆、PCR、蛋白表达与纯化、流式、IHC/IF、微孔板功能实验、实验室安全。
 - `references/writing/`：计划、记录和讨论可用的写作理论速查（FINER/PICOT/SMART/Fisher、ALCOA+/GLP、IMRaD、Gopen & Swan、MEAL、PDCA、5 Whys、FAIR）。
 - `agents/roles/`：可选写作理论角色卡，供流程 K 使用。
-- `references/protocol/`：Protocol 目录说明和实验计划写法。
-- `references/analysis/`：结果分析流程与领域报告指南映射。
 - `assets/reporting-guidelines.json`：实验类型到 MIQE/MIFlowCyt/ARRIVE/REMBI/MDAR 检查项的映射。
-- `scripts/`：建记录、校验记录、出 Word、检索目录、检索知识库、生成计划、生成和校验数据清单。
+- `assets/design-checklist.json`：实验单元、分组、重复、对照、随机化、盲法、统计和原始数据检查项。
+- `references/protocol/`：Protocol 目录说明、实验计划写法、生命周期规则和设计清单。
+- `references/analysis/`：结果分析流程与领域报告指南映射。
+- `scripts/`：建记录、校验记录、出 Word、检索目录、检索知识库、生成计划、生成和校验数据清单、导出元数据。
 
 ## 许可
 

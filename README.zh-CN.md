@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-双模块生物学湿实验技能：实验记录与结果分析、Protocol 查询与实验计划，并附通用湿实验知识库、写作理论速查、关键资源表、领域报告指南和原始数据清单。
+双模块生物学湿实验技能：实验记录与结果分析、Protocol 查询与实验计划，并附通用湿实验知识库、写作理论速查、关键资源表、领域报告指南、原始数据清单、Protocol 生命周期和实验设计清单。
 
 ## 功能
 
@@ -16,7 +16,9 @@
 ### 模块二：Protocol 查询与实验计划
 
 - 在本地合规目录中检索开放材料、链接来源和适用限制。
+- 管理 Protocol 生命周期状态、复核日期、替代来源和仍被记录引用的保护关系。
 - 比对方法、试剂、样本要求和风险，形成实验计划、预实验方案或教学 SOP。
+- 用设计清单核对实验单元、分组、重复、对照、随机化、盲法、统计方法和排除规则。
 - 用知识库先核对关键参数、常见漏步和排查路径，再定计划。
 
 ### 写作理论速查
@@ -29,12 +31,13 @@
 - 用标准资源表统一记录抗体、细胞、质粒、试剂、仪器和软件的供应商、货号/批号、克隆/版本、工作条件、验证方式和可选标识符。
 - 按实验类型映射 MIQE、MIFlowCyt、ARRIVE 2.0、REMBI 和 MDAR 基础检查项。
 - 生成并校验原始数据 manifest，记录文件角色、路径、类型、大小、SHA-256 和处理副本来源。
+- 导出记录、资源、设计项和清单条目的 JSON 或 CSV 元数据，供台账或后续分析使用。
 - 用轻量项目目录和编号规则保持记录、分析、原始数据、Protocol 和材料可追溯。
 
 ## 目录概览
 
 - `SKILL.md`：技能主流程与触发规则。
-- `scripts/`：记录生成、严格校验、Word 汇编、Protocol 检索、知识库检索、计划生成和数据清单生成/校验脚本。
+- `scripts/`：记录生成、严格校验、Word 汇编、Protocol 检索、知识库检索、计划生成、数据清单生成/校验和元数据导出脚本。
 - `assets/`：实验类型配置、历史方法文本、报告指南映射、Protocol 目录与开放材料。
 - `references/`：记录规则、复现性清单、结果分析、Protocol 计划说明、关键资源表、数据清单、项目目录规则、`references/knowledge/` 知识库和 `references/writing/` 写作理论。
 - `tests/`：最小回归夹具和运行脚本。
@@ -50,6 +53,8 @@ python scripts/search_knowledge.py --keyword "支原体"
 python scripts/new_record.py --type "Western blot" --title "记录标题" --recorder "实验人" --outdir ./records
 python scripts/manifest.py init --record ./records/<记录>.md --out ./records/data-manifest.json
 python scripts/manifest.py verify --manifest ./records/data-manifest.json
+python scripts/export_metadata.py --record ./records/<记录>.md --manifest ./records/data-manifest.json --out ./records/metadata.json
+python scripts/export_metadata.py --record ./records/<记录>.md --manifest ./records/data-manifest.json --format csv --out ./records/metadata
 ```
 
 严格记录校验：

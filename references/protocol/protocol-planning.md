@@ -44,6 +44,8 @@ python scripts/search_protocols.py --action include --limit 20
 - 随机化或分层方式；无法随机时说明原因。
 - 样本量依据；预实验阶段可写“预实验 n=3，正式实验按预实验效应量确定”。
 
+设计缺口按 `design-checklist.md` 逐项核对：实验单元、对照、随机化、盲法、统计方法、归一化、离群值和原始数据排除规则。
+
 ### 4. 对照设计
 
 至少按实验类型核对：

@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-A dual-module wet-lab biology skill for experimental records, result analysis, protocol lookup, and experiment planning, with a shared knowledge base, writing-theory guide, key-resource table, reporting-guideline mapping, and raw-data manifest.
+A dual-module wet-lab biology skill for experimental records, result analysis, protocol lookup, and experiment planning, with a shared knowledge base, writing-theory guide, key-resource table, reporting-guideline mapping, raw-data manifest, protocol lifecycle, and design checklist.
 
 ## Features
 
@@ -16,7 +16,9 @@ A dual-module wet-lab biology skill for experimental records, result analysis, p
 ### Module 2: Protocol lookup and experiment planning
 
 - Search the local compliance catalog for open materials, linked sources, and applicable restrictions.
+- Track Protocol lifecycle status, review dates, superseding sources, and references that should be retained until records are checked.
 - Compare methods, reagents, sample requirements, and risks before drafting experiment plans, pilot studies, or teaching SOPs.
+- Use the design checklist to record experimental units, groups, replicates, controls, randomization, blinding, statistics, and exclusion rules.
 - Use the knowledge base to check key parameters, common omissions, and troubleshooting paths before committing to a plan.
 
 ### Shared writing theory
@@ -29,12 +31,13 @@ A dual-module wet-lab biology skill for experimental records, result analysis, p
 - Standardize antibodies, cells, plasmids, reagents, instruments, and software in a key-resource table with supplier, catalog/lot, clone/version, condition, validation, and optional identifiers.
 - Map experiment types to relevant reporting checklists: MIQE, MIFlowCyt, ARRIVE 2.0, REMBI, and basic MDAR items.
 - Generate and verify a raw-data manifest with file role, path, type, size, SHA-256, and processed-file provenance.
+- Export record, resource, design, and manifest metadata as JSON or CSV for later ledger or analysis use.
 - Keep records, analysis, raw data, protocols, and materials traceable through a lightweight project layout and ID convention.
 
 ## Repository layout
 
 - `SKILL.md`: main workflow and trigger rules for the skill.
-- `scripts/`: record generation, strict validation, Word compilation, protocol lookup, knowledge search, planning, and manifest generation/verification.
+- `scripts/`: record generation, strict validation, Word compilation, protocol lookup, knowledge search, planning, manifest generation/verification, and metadata export.
 - `assets/`: experiment-type profiles, anonymized legacy methods, reporting-guideline mapping, protocol catalog, and open materials.
 - `references/`: recording rules, reproducibility checklist, result analysis, protocol planning, key-resource table, data manifest, project layout, knowledge base, and writing theory.
 - `tests/`: minimal regression fixtures and runner.
@@ -50,6 +53,8 @@ python scripts/search_knowledge.py --keyword "支原体"
 python scripts/new_record.py --type "Western blot" --title "Record title" --recorder "Recorder" --outdir ./records
 python scripts/manifest.py init --record ./records/<record>.md --out ./records/data-manifest.json
 python scripts/manifest.py verify --manifest ./records/data-manifest.json
+python scripts/export_metadata.py --record ./records/<record>.md --manifest ./records/data-manifest.json --out ./records/metadata.json
+python scripts/export_metadata.py --record ./records/<record>.md --manifest ./records/data-manifest.json --format csv --out ./records/metadata
 ```
 
 Strict record validation:

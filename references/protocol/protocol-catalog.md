@@ -22,6 +22,9 @@
 | `license` | 原始材料许可证。 |
 | `redistribute`、`derivatives_allowed`、`commercial_use` | 是否允许再分发、改编、商业使用。 |
 | `github_action` | `include` 表示材料在 `corpus/open/`；`link-only` 表示只保留链接。 |
+| `owner`、`review_date`、`next_review_date` | 维护人、最近复核日期和下次复核日期。 |
+| `lifecycle_status` | `active`、`deprecated`、`superseded` 或 `archived`。 |
+| `superseded_by`、`change_note` | 替代来源编号/版本，以及版本变更原因和影响范围。 |
 | `use_for` | 可参考的实验环节。 |
 | `limitations` | 适用边界。 |
 

@@ -20,6 +20,7 @@ if hasattr(sys.stdout, "reconfigure"):
 SKILL_DIR = Path(__file__).resolve().parent.parent
 PROFILES_PATH = SKILL_DIR / "assets" / "record-profiles.json"
 GUIDELINES_PATH = SKILL_DIR / "assets" / "reporting-guidelines.json"
+DESIGN_CHECKLIST_PATH = SKILL_DIR / "assets" / "design-checklist.json"
 STATUSES = ["草稿", "待复核", "定稿", "补记"]
 EVAL_WORDS = ["良好", "较好", "很好", "成功", "明显", "符合预期", "正常", "不错", "理想"]
 
@@ -35,6 +36,15 @@ def load_guidelines() -> dict:
         return {}
     try:
         return json.loads(GUIDELINES_PATH.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return {}
+
+
+def load_design_checklist() -> dict:
+    if not DESIGN_CHECKLIST_PATH.exists():
+        return {}
+    try:
+        return json.loads(DESIGN_CHECKLIST_PATH.read_text(encoding="utf-8"))
     except json.JSONDecodeError:
         return {}
 
@@ -300,6 +310,12 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
         for check in guidelines.get("checks", []):
             rep.info("指南检查项：" + check)
 
+    design = load_design_checklist()
+    for section in design.get("sections", []):
+        rep.info(f"设计清单：{section.get('title', section.get('id', ''))}")
+        for item in section.get("items", []):
+            rep.info("设计检查项：" + item)
+
     manifest_name = fm.get("manifest", "").strip()
     if manifest_name:
         manifest_path = Path(manifest_name)
@@ -544,6 +560,10 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
             rep.warn("「讨论思考」应放在记录最后一段")
         if "结果小结" in headings and headings.index("讨论思考") < headings.index("结果小结"):
             rep.err("「讨论思考」应放在「结果小结」之后")
+
+    # 定量分组记录：统计方法需可追溯
+    if re.search(r"n\s*=|生物学重复|技术重复|分组", text) and not re.search(r"统计|检验|效应量|软件版本", text):
+        rep.warn("记录包含分组或重复，但未说明统计方法或软件版本；定量比较请按设计清单补全")
 
     # 占位符
     if re.search(r"【待补】", text):

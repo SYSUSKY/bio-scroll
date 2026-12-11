@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import datetime as dt
 import json
 import sys
 from pathlib import Path
@@ -30,13 +31,24 @@ def load_rows() -> list[dict[str, str]]:
         return list(csv.DictReader(fh))
 
 
-def matches(row: dict[str, str], keyword: str, category: str, grade: str, action: str) -> bool:
+def matches(row: dict[str, str], keyword: str, category: str, grade: str, action: str, status: str, due_only: bool) -> bool:
     if category and row["category"] != category:
         return False
     if grade and row["quality_grade"] != grade:
         return False
     if action != "all" and row["github_action"] != action:
         return False
+    if status and row.get("lifecycle_status", "active") != status:
+        return False
+    if due_only:
+        next_review = (row.get("next_review_date") or "").strip()
+        if not next_review:
+            return False
+        try:
+            if dt.date.fromisoformat(next_review) > dt.date.today():
+                return False
+        except ValueError:
+            return False
     if not keyword:
         return True
     hay = " ".join(
@@ -60,6 +72,11 @@ def fmt(row: dict[str, str]) -> dict[str, str]:
         "url": row["doi_or_url"],
         "local_path": local,
         "citation": row["citation"],
+        "owner": row.get("owner", ""),
+        "review_date": row.get("review_date", ""),
+        "next_review_date": row.get("next_review_date", ""),
+        "lifecycle_status": row.get("lifecycle_status", "active"),
+        "superseded_by": row.get("superseded_by", ""),
     }
 
 
@@ -69,12 +86,14 @@ def main() -> None:
     parser.add_argument("--category", help="按目录类别精确匹配")
     parser.add_argument("--grade", choices=["A", "A-", "B+"], help="质量等级")
     parser.add_argument("--action", choices=["include", "link-only", "all"], default="all")
+    parser.add_argument("--status", choices=["active", "deprecated", "superseded", "archived"], default="all")
+    parser.add_argument("--due", action="store_true", help="只列出已到复核日期的来源")
     parser.add_argument("--limit", type=int, default=10)
     parser.add_argument("--json", action="store_true", help="输出 JSON")
     args = parser.parse_args()
 
     rows = load_rows()
-    hits = [r for r in rows if matches(r, args.keyword or "", args.category or "", args.grade or "", args.action)]
+    hits = [r for r in rows if matches(r, args.keyword or "", args.category or "", args.grade or "", args.action, args.status, args.due)]
     hits = hits[: args.limit]
 
     if args.json:
@@ -90,6 +109,9 @@ def main() -> None:
         print(f"  用途：{item['use_for']}")
         print(f"  本地材料：{item['local_path']}")
         print(f"  链接：{item['url']}")
+        print(f"  生命周期：{item['lifecycle_status']}；维护人：{item['owner'] or '未填'}；复核：{item['review_date'] or '未填'}；下次复核：{item['next_review_date'] or '未填'}")
+        if item["superseded_by"]:
+            print(f"  替代来源：{item['superseded_by']}")
     if len(hits) == args.limit and len(rows) > args.limit:
         print("\n提示：结果被截断，可缩小关键词或提高 --limit。")
 

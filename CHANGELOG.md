@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.0 — 2026-12-12
+
+- Added `scripts/export_metadata.py` to export record header, resources, design items, and manifest entries as JSON or split CSV files.
+- Added Protocol lifecycle fields to the local catalog: owner, review date, next review date, status, superseding source, and change note; search supports status and due-review filters.
+- Added `assets/design-checklist.json` and `references/protocol/design-checklist.md` for experimental unit, groups, replicates, controls, randomization, blinding, statistics, and raw-data exclusion rules.
+- Added lifecycle guidance in `references/protocol/protocol-lifecycle.md`, covering active, deprecated, superseded, archived states, review cadence, and reference-protection rules.
+- Updated planning generation, record validation, regression fixtures, SKILL routing, bilingual READMEs, and version metadata.
+
 ## 0.6.0 — 2026-12-12
 
 - Added a standard key-resource table for antibodies, cells, plasmids, reagents, instruments, and software, with supplier, catalog/lot, clone/version, condition, validation, and optional identifiers.

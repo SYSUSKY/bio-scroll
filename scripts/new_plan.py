@@ -19,6 +19,7 @@ if hasattr(sys.stdout, "reconfigure"):
 SKILL_DIR = Path(__file__).resolve().parent.parent
 PROFILES = SKILL_DIR / "assets" / "record-profiles.json"
 GUIDELINES = SKILL_DIR / "assets" / "reporting-guidelines.json"
+DESIGN_CHECKLIST = SKILL_DIR / "assets" / "design-checklist.json"
 CATALOG = SKILL_DIR / "assets" / "protocol-library" / "catalog" / "sources.csv"
 
 
@@ -52,6 +53,15 @@ def load_guidelines() -> dict:
         return {}
 
 
+def load_design_checklist() -> dict:
+    if not DESIGN_CHECKLIST.exists():
+        return {}
+    try:
+        return json.loads(DESIGN_CHECKLIST.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return {}
+
+
 def resolve_profile(profiles: dict, type_name: str) -> tuple[str, dict]:
     if type_name in profiles:
         return type_name, profiles[type_name]
@@ -75,7 +85,7 @@ def load_sources() -> dict[str, dict[str, str]]:
         return {r["id"]: r for r in csv.DictReader(fh)}
 
 
-def build_plan(profile_key: str, prof: dict, args: argparse.Namespace, sources: list[dict[str, str]], guide: dict | None = None) -> str:
+def build_plan(profile_key: str, prof: dict, args: argparse.Namespace, sources: list[dict[str, str]], guide: dict | None = None, checklist: dict | None = None) -> str:
     date = args.date
     guide_lines = []
     if guide:
@@ -83,9 +93,14 @@ def build_plan(profile_key: str, prof: dict, args: argparse.Namespace, sources: 
         guide_lines.extend(f"- {check}" for check in guide.get("checks", []))
     else:
         guide_lines.append("【待补：按实验类型匹配报告指南检查项】")
+    checklist_lines: list[str] = []
+    for section in (checklist or {}).get("sections", []):
+        checklist_lines.append(f"**{section.get('title', section.get('id', ''))}**")
+        checklist_lines.extend(f"- {item}" for item in section.get("items", []))
     sections = [
         ("实验目的与问题", ["要回答的生物学问题：", "预期方向与判定标准："]),
         ("样本与分组设计", ["样本来源、编号、代次/周龄：", "分组、重复数 n 与随机化方式："]),
+        ("实验设计清单", checklist_lines or ["【待补：按设计清单核对实验单元、对照、重复、盲法和统计规则】"]),
         ("材料与关键试剂", ["试剂/抗体/仪器：", "货号、批号、稀释比或关键参数："]),
         ("适用报告指南", guide_lines),
         ("参考 Protocol 与来源", []),
@@ -148,6 +163,7 @@ def main() -> None:
     profiles = load_profiles()
     profile_key, prof = resolve_profile(profiles, args.type.strip())
     guide = load_guidelines().get(profile_key) or load_guidelines().get("default")
+    checklist = load_design_checklist()
     catalog = load_sources()
 
     source_ids = [x.strip() for x in args.sources.split(";") if x.strip()]
@@ -172,7 +188,7 @@ def main() -> None:
         out_path = outdir / f"plan-{type_slug}-{args.date.replace('-', '')}-{suffix:02d}.md"
         suffix += 1
 
-    out_path.write_text(build_plan(profile_key, prof, args, sources, guide), encoding="utf-8")
+    out_path.write_text(build_plan(profile_key, prof, args, sources, guide, checklist), encoding="utf-8")
     print(f"已创建实验计划：{out_path}")
     print(f"类型：{prof.get('label', profile_key)}；参考来源：{len(sources)} 条")
     print("下一步：补全样本量、对照、参数和时间安排；实验完成后用 new_record.py 建立正式记录。")
