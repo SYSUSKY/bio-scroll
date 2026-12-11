@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-双模块生物学湿实验技能：实验记录与结果分析、Protocol 查询与实验计划，并附通用湿实验知识库。
+双模块生物学湿实验技能：实验记录与结果分析、Protocol 查询与实验计划，并附通用湿实验知识库和写作理论速查。
 
 ## 功能
 
@@ -19,13 +19,18 @@
 - 比对方法、试剂、样本要求和风险，形成实验计划、预实验方案或教学 SOP。
 - 用知识库先核对关键参数、常见漏步和排查路径，再定计划。
 
+### 写作理论速查
+
+- 一组简洁框架：FINER、PICOT、SMART、Fisher 三原则、ALCOA+、GLP、IMRaD、Gopen & Swan、MEAL、PDCA/PDSA、5 Whys/Ishikawa、FAIR。
+- 每次只选 1–2 个当检查表，不把理论当模板套话。
+
 ## 目录概览
 
 - `SKILL.md`：技能主流程与触发规则。
 - `scripts/`：记录生成、严格校验、Word 汇编、Protocol 检索、知识库检索和计划生成脚本。
 - `assets/`：实验类型配置、历史方法文本、Protocol 目录与开放材料。
-- `references/`：记录规则、复现性清单、结果分析、Protocol 计划说明，以及 `references/knowledge/` 知识库。
-- `agents/`：面板元数据配置。
+- `references/`：记录规则、复现性清单、结果分析、Protocol 计划说明、`references/knowledge/` 知识库和 `references/writing/` 写作理论。
+- `agents/`：面板元数据配置，以及 `agents/roles/` 下的可选写作理论角色卡。
 
 ## 运行依赖与示例
 

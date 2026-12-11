@@ -3,8 +3,8 @@ name: bio-record
 display_name: "实验记录与方案"
 license: "Apache-2.0 AND CC-BY-4.0"
 metadata:
-  version: "0.4.0"
-description: 双模块生物学湿实验技能，附通用实验知识库。模块一按实验模板撰写、补写、校验和排版实验记录，并辅助结果判读与失败分析；模块二查询合规 Protocol 目录、比对方法和试剂、撰写实验计划或教学 SOP。知识库覆盖细胞培养、原代细胞、分子克隆、PCR、原核表达与纯化、流式、IHC/IF、微孔板功能实验和实验室安全。触发场景包括：写实验记录/记录本/实验日志，整理纸质笔记、语音、照片、仪器导出文件，补写历史记录，分析 Western blot、qPCR、流式、ELISA、ELISpot、IHC/IF、Co-IP、细胞/PBMC、动物、电镜、克隆、蛋白纯化或细胞功能实验结果，查实验要点和注意事项，查某类实验 protocol，设计实验组、对照和时间安排，写实验计划、预实验方案或教学 Protocol。不用于纯生信分析记录、临床病历和论文方法学写作。
+  version: "0.5.0"
+description: 双模块生物学湿实验技能，附通用实验知识库和写作理论速查。模块一按实验模板撰写、补写、校验和排版实验记录，并辅助结果判读与失败分析；模块二查询合规 Protocol 目录、比对方法和试剂、撰写实验计划或教学 SOP。知识库覆盖细胞培养、原代细胞、分子克隆、PCR、原核表达与纯化、流式、IHC/IF、微孔板功能实验和实验室安全；写作理论覆盖 FINER、PICOT、SMART、Fisher 三原则、ALCOA+、GLP、IMRaD、Gopen & Swan、MEAL、PDCA/PDSA、5 Whys/Ishikawa 和 FAIR。触发场景包括：写实验记录/记录本/实验日志，整理纸质笔记、语音、照片、仪器导出文件，补写历史记录，分析 Western blot、qPCR、流式、ELISA、ELISpot、IHC/IF、Co-IP、细胞/PBMC、动物、电镜、克隆、蛋白纯化或细胞功能实验结果，查实验要点和注意事项，查某类实验 protocol，设计实验组、对照和时间安排，写实验计划、预实验方案或教学 Protocol，想用写作理论检查计划、记录或讨论的写法。不用于纯生信分析记录、临床病历和论文方法学写作。
 ---
 
 # 实验记录与方案
@@ -20,6 +20,8 @@ description: 双模块生物学湿实验技能，附通用实验知识库。模�
 
 另有**通用实验知识库** `references/knowledge/`，为两个模块提供实验要点、关键参数、常见失败和排查路径。知识库是提炼后的通用参考，不替代本机构 SOP、试剂说明书和仪器手册；具体参数有冲突时，以现行说明书和本机构规范为准。
 
+**写作理论速查** `references/writing/theory.md` 用一组常用框架检查计划、记录和讨论的写法。理论只用来找漏洞和改结构，不替代本次实验事实，也不要求每篇都用全套。
+
 ## 路由
 
 | 用户意图 | 流程 |
@@ -33,6 +35,7 @@ description: 双模块生物学湿实验技能，附通用实验知识库。模�
 | 设计实验组、对照、时间安排，写实验计划 | 流程 G |
 | 把成熟流程写成教学 SOP | 流程 H |
 | 查实验要点、关键参数、注意事项或失败排查 | 流程 J |
+| 想用理论检查计划、记录或讨论的写法 | 流程 K |
 
 ## 通用规则
 
@@ -60,6 +63,7 @@ description: 双模块生物学湿实验技能，附通用实验知识库。模�
    - 实验结果：组别、n、数值、统计量、图像或原始文件名；失败也写。
    - 结果小结：2–4 句事实概括，含对照是否成立和是否达到判据。
    - 讨论思考：异常对象、可能原因（技术优先、生物学其次）、与 Protocol 的差异或漏步、可验证的下一步。
+   - 写完用 `references/writing/theory.md` 的 IMRaD、MEAL、ALCOA+ 快速过一遍，只挑与本次最相关的 1–2 项改，不堆术语。
 7. **校验与出 Word。**
 
    ```bash
@@ -98,7 +102,7 @@ description: 双模块生物学湿实验技能，附通用实验知识库。模�
 1. 先核对原始文件、对照和定量基础，再判断处理效应。
 2. 按实验类型查 `assets/protocol-library/docs/result-analysis-checklists.md`。
 3. 结果段只写事实；原因、推测和下一步放讨论思考。
-4. 讨论按四步：指出现象 → 列原因和证据 → 对照 Protocol 查漏 → 给下一步。
+4. 讨论按四步：指出现象 → 列原因和证据 → 对照 Protocol 查漏 → 给下一步。原因分析可用 5 Whys 追到可改变的操作点，下一步写成 PDSA 的下一轮 Plan，见 `references/writing/theory.md`。
 5. 分析流程和常见错误见 `references/analysis/result-analysis.md`。
 
 ## 流程 F：查询 Protocol
@@ -117,7 +121,7 @@ description: 双模块生物学湿实验技能，附通用实验知识库。模�
 
 ## 流程 G：实验计划
 
-1. 明确检测对象、处理因素和读出指标，写带判据的预期方向。
+1. 明确检测对象、处理因素和读出指标，用 PICOT 写一句可回答的问题，用 SMART 写带判据的预期方向；样本、分组和重复按 Fisher 三原则写清随机化、独立重复 n、区组，见 `references/writing/theory.md`。
 2. 用流程 F 选来源，记录目录编号和版本。
 3. 设计样本、分组、`n`、重复类型、对照、材料、流程、时间线、成功判据和备选方案。
 4. 生成计划初稿：
@@ -146,6 +150,13 @@ description: 双模块生物学湿实验技能，附通用实验知识库。模�
 3. 回答分三层：通用要点、本次样本/试剂的具体判断、还缺哪些信息。不要把所有知识库内容一次性倒给用户。
 4. 知识库没有覆盖的，回到流程 F 查合规 Protocol，或明确说“以现行说明书/本机构 SOP 为准”。
 
+## 流程 K：写作理论检查
+
+1. 先判断任务：计划用 FINER/PICOT/SMART/Fisher/PDCA；记录用 ALCOA+/GLP/IMRaD/Gopen & Swan/MEAL；讨论用 PDSA/5 Whys/Ishikawa/FAIR。
+2. 读 `references/writing/theory.md` 的对应小节，只选 1–2 个框架，不要全套堆给用户；需要角色化提示时读 `agents/roles/theory-advisor.md`。
+3. 先诊断再改：指出缺的是问题、设计、记录完整性还是段落逻辑；给 1 个改前/改后示例句。
+4. 输出三行以内能执行的建议；理论名称保留，但不写教科书式长篇解释。
+
 ## 定稿门槛
 
 - 记录头、标题、信息行、类型和实验人齐全。
@@ -172,6 +183,8 @@ description: 双模块生物学湿实验技能，附通用实验知识库。模�
 - `assets/protocol-library/docs/`：Protocol 模板、结果判读清单、评分表、覆盖矩阵、排除说明。
 - `references/record/`：字段词典、模板索引、复现性清单、风格表、记录规则、历史方法对照、数据管理。
 - `references/knowledge/`：细胞培养、原代细胞、分子克隆、PCR、蛋白表达与纯化、流式、IHC/IF、微孔板功能实验、实验室安全。
+- `references/writing/`：计划、记录和讨论可用的写作理论速查（FINER/PICOT/SMART/Fisher、ALCOA+/GLP、IMRaD、Gopen & Swan、MEAL、PDCA、5 Whys、FAIR）。
+- `agents/roles/`：可选写作理论角色卡，供流程 K 使用。
 - `references/protocol/`：Protocol 目录说明和实验计划写法。
 - `references/analysis/`：结果分析流程。
 - `scripts/`：建记录、校验记录、出 Word、检索目录、检索知识库、生成计划。

@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-A dual-module wet-lab biology skill for experimental records, result analysis, protocol lookup, and experiment planning, with a shared knowledge base covering common wet-lab methods.
+A dual-module wet-lab biology skill for experimental records, result analysis, protocol lookup, and experiment planning, with a shared knowledge base and a concise writing-theory guide.
 
 ## Features
 
@@ -19,13 +19,18 @@ A dual-module wet-lab biology skill for experimental records, result analysis, p
 - Compare methods, reagents, sample requirements, and risks before drafting experiment plans, pilot studies, or teaching SOPs.
 - Use the knowledge base to check key parameters, common omissions, and troubleshooting paths before committing to a plan.
 
+### Shared writing theory
+
+- A compact set of frameworks for planning, records, and discussion: FINER, PICOT, SMART, Fisher's design principles, ALCOA+, GLP, IMRaD, Gopen & Swan, MEAL, PDCA/PDSA, 5 Whys/Ishikawa, and FAIR.
+- Use one or two frameworks per task as a diagnostic checklist, not a rigid template.
+
 ## Repository layout
 
 - `SKILL.md`: main workflow and trigger rules for the skill.
 - `scripts/`: record generation, strict validation, Word compilation, protocol lookup, knowledge search, and planning scripts.
 - `assets/`: experiment-type profiles, anonymized legacy methods, protocol catalog, and open materials.
-- `references/`: recording rules, reproducibility checklist, result analysis, protocol planning, and the knowledge base under `references/knowledge/`.
-- `agents/`: panel metadata configuration.
+- `references/`: recording rules, reproducibility checklist, result analysis, protocol planning, the knowledge base under `references/knowledge/`, and the writing theory guide under `references/writing/`.
+- `agents/`: panel metadata configuration and an optional writing-theory role card under `agents/roles/`.
 
 ## Requirements and examples
 
