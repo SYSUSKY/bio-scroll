@@ -19,7 +19,7 @@ project/
 - 样本编号：在项目内唯一，样本编号、记录编号和原始文件前缀保持一致。
 - 任务/Issue 编号：可写入记录头 `issue_id`，用于关联实验板、Issue或外部任务。
 - Manifest 文件名：可写入记录头 `manifest`，指向原始数据清单。
-- 元数据导出：需要汇总台账或分析时，可用 `scripts/export_metadata.py` 从记录导出 JSON/CSV；导出文件不替代原始 Markdown 记录。
+- 元数据导出：需要汇总台账或分析时，可用 `scripts/export_metadata.py` 从记录导出 JSON/CSV；原始 Markdown 记录为准，导出文件用于汇总台账。
 
 ## 追溯链
 

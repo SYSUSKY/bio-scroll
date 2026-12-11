@@ -48,7 +48,7 @@ references/record/template-index.md  # 按实验类型查看必记项
 1. 不要改模板原件；`build_docx.py` 会复制一份再填。
 2. 两种填法，任选：
    - **占位符**：先把模板待填格改成 `{{字段名}}`，字段名取 frontmatter 键、章节名或表格行标题。
-   - **cell_mapping**：模板不能改时，在 `config.json` 按模板文件名写“行标题 → 单元格坐标”，`table/row/col` 从 0 开始。
+   - **cell_mapping**：模板坐标固定时，在 `config.json` 按模板文件名写“行标题 → 单元格坐标”，`table/row/col` 从 0 开始。
 
 ```json
 "cell_mapping": {

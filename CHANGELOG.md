@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.2 — 2026-12-12
+
+- Rewrote unnecessary defensive negations as direct positive statements: scope disclaimers such as “does not replace the SOP / manual” now state the governing source instead; capability denials in the knowledge notes are phrased as limits or positive actions. Safety and integrity red lines are kept intact.
+- Added three optional role cards under `agents/roles/`: record-writer, protocol-planner, and stats-figure-reviewer, each wired into flows A, G, and I in `SKILL.md`.
+- Kept the `bio-record` name; agents platform metadata structure unchanged.
+
 ## 0.9.1 — 2026-12-12
 
 - Editorial pass: removed the identical “generic summary, not a single source, no original text copied” caveat from all 13 knowledge notes. The rule now lives once in `references/knowledge/index.md`.

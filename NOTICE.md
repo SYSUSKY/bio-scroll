@@ -4,10 +4,10 @@
 
 - 脚本、配置和 JSON 数据：Apache-2.0，见 `LICENSE-CODE`。
 - 原创 Markdown 文档、模板和清单：CC BY 4.0，见 `LICENSE-DOCS`。
-- `assets/legacy-methods/` 中的历史方法文本已去除单位、人员和内部联系方式信息；仅作为通用实验步骤参考，不替代现行 SOP、试剂盒说明书或仪器手册。
-- `references/knowledge/` 为原创整理，未逐字复制培训材料或厂商手册；参数来自公开教材、通用标准、厂商公开说明书和匿名化后的实验室培训要点。该目录按 CC BY 4.0 授权，但不表示其参考的原始培训材料或厂商手册本身是开源的。关键参数使用前应以现行说明书和本机构 SOP 复核。
-- `assets/protocol-library/corpus/open/` 中的第三方材料保留原始许可证；不随技能分发 link-only 说明书或版权 PDF。
-- v0.6 新增的报告指南映射只保留与湿实验记录直接相关的检查项；MIQE、MIFlowCyt、ARRIVE、REMBI、MDAR 等完整官方清单以各自最新来源为准，本仓库不复制指南全文。
+- `assets/legacy-methods/` 中的历史方法文本已去除单位、人员和内部联系方式信息；作为通用实验步骤参考，实际操作以现行 SOP、试剂盒说明书或仪器手册为准。
+- `references/knowledge/` 为原创整理，未逐字复制培训材料或厂商手册；参数来自公开教材、通用标准、厂商公开说明书和匿名化后的实验室培训要点。该目录按 CC BY 4.0 授权；其引用的原始培训材料或厂商手册许可仍归各自权利人。关键参数使用前以现行说明书和本机构 SOP 复核。
+- `assets/protocol-library/corpus/open/` 中的第三方材料保留原始许可证；link-only 说明书与版权 PDF 以来源链接为准，不随技能分发。
+- v0.6 新增的报告指南映射只保留与湿实验记录直接相关的检查项；MIQE、MIFlowCyt、ARRIVE、REMBI、MDAR 等完整官方清单以各自最新来源为准，本仓库仅收录映射后的检查项。
 
 ## 开放许可第三方材料
 

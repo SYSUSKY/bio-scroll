@@ -47,7 +47,7 @@ A dual-module wet-lab biology skill for experimental records, result analysis, p
 - `references/`: recording rules, reproducibility checklist, result analysis, protocol planning, key-resource table, data manifest, decision log, project layout, anonymized examples, knowledge base, and writing guidance.
 - `tests/`: regression fixtures and runner.
 - `ci/`: prepared workflow definition; it is published to `.github/workflows/` after the OAuth `workflow` scope is available.
-- `agents/`: panel metadata configuration and an optional writing-theory role card under `agents/roles/`.
+- `agents/`: panel metadata configuration and optional role cards under `agents/roles/` (record writing, protocol planning, statistics and figure review, writing-theory advisor).
 
 ## Requirements and examples
 

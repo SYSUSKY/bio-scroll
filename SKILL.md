@@ -3,8 +3,8 @@ name: bio-record
 display_name: "实验记录与方案"
 license: "Apache-2.0 AND CC-BY-4.0"
 metadata:
-  version: "0.9.1"
-description: 双模块生物学湿实验技能，附通用实验知识库、写作理论速查、关键资源表、领域报告指南、原始数据清单、轻量决策日志、Protocol 生命周期和实验设计清单。模块一按实验模板撰写、补写、校验和排版实验记录，并辅助结果判读与失败分析；模块二查询合规 Protocol 目录、比对方法和试剂、撰写实验计划或教学 SOP。支持 JSON/CSV 元数据导出、Protocol 状态与复核管理、分组/对照/重复/盲法/统计设计检查、配置结构校验和证据—主张核对。知识库覆盖核酸提取与质量评估、电泳与转膜、分子克隆、PCR 变体与定量、文库构建与筛选、原核表达与纯化、细胞培养、原代细胞、流式、IHC/IF、显微成像与图像分析、微孔板功能实验和实验室安全；写作参考覆盖问题与设计框架、记录规范、中文自然化与去 AI 腔、选题与风险判断。触发场景包括：写实验记录/记录本/实验日志，整理纸质笔记、语音、照片、仪器导出文件，补写历史记录，分析 Western blot、qPCR、流式、ELISA、ELISpot、IHC/IF、Co-IP、显微成像、细胞/PBMC、动物、电镜、克隆、蛋白纯化或细胞功能实验结果，查实验要点和注意事项，查某类实验 protocol，设计实验组、对照、重复、盲法和统计安排，写实验计划、预实验方案或教学 Protocol，整理抗体/细胞/质粒/试剂/软件等关键资源，核对原始文件 manifest 与 SHA-256，记录方法替换、对照失败取舍、阈值或分析范围等决策依据，按 MIQE/MIFlowCyt/ARRIVE/REMBI/MDAR 检查报告完整性，导出记录元数据，管理 Protocol 版本生命周期，想用写作理论检查计划、记录或讨论的写法。不用于纯生信分析记录、临床病历和论文方法学写作。
+  version: "0.9.2"
+description: 双模块生物学湿实验技能，附通用实验知识库、写作理论速查、关键资源表、领域报告指南、原始数据清单、轻量决策日志、Protocol 生命周期和实验设计清单。模块一按实验模板撰写、补写、校验和排版实验记录，并辅助结果判读与失败分析；模块二查询合规 Protocol 目录、比对方法和试剂、撰写实验计划或教学 SOP。支持 JSON/CSV 元数据导出、Protocol 状态与复核管理、分组/对照/重复/盲法/统计设计检查、配置结构校验和证据—主张核对。知识库覆盖核酸提取与质量评估、电泳与转膜、分子克隆、PCR 变体与定量、文库构建与筛选、原核表达与纯化、细胞培养、原代细胞、流式、IHC/IF、显微成像与图像分析、微孔板功能实验和实验室安全；写作参考覆盖问题与设计框架、记录规范、中文自然化与去 AI 腔、选题与风险判断。触发场景包括：写实验记录/记录本/实验日志，整理纸质笔记、语音、照片、仪器导出文件，补写历史记录，分析 Western blot、qPCR、流式、ELISA、ELISpot、IHC/IF、Co-IP、显微成像、细胞/PBMC、动物、电镜、克隆、蛋白纯化或细胞功能实验结果，查实验要点和注意事项，查某类实验 protocol，设计实验组、对照、重复、盲法和统计安排，写实验计划、预实验方案或教学 Protocol，整理抗体/细胞/质粒/试剂/软件等关键资源，核对原始文件 manifest 与 SHA-256，记录方法替换、对照失败取舍、阈值或分析范围等决策依据，按 MIQE/MIFlowCyt/ARRIVE/REMBI/MDAR 检查报告完整性，导出记录元数据，管理 Protocol 版本生命周期，想用写作理论检查计划、记录或讨论的写法。适用范围限定为湿实验；纯生信分析记录、临床病历和论文方法学写作不在本技能范围内。
 ---
 
 # 实验记录与方案
@@ -16,11 +16,11 @@ description: 双模块生物学湿实验技能，附通用实验知识库、写�
 1. **模块一：实验记录与结果分析**。把已有素材整理成符合记录规范的 Markdown/Word；校验复现性；判读结果；分析异常、失败和可改进点。
 2. **模块二：Protocol 查询与实验计划**。在本地合规目录中查找方法来源，比较适用条件、参数和风险，撰写实验计划、预实验方案或教学 SOP。
 
-记录是“本次实际做了什么”，Protocol 是“标准做法和参考来源”。不要把标准步骤直接写成本次已完成事实。
+记录是“本次实际做了什么”，Protocol 是“标准做法和参考来源”。标准步骤只写进 Protocol，本次完成的事实才写入记录。
 
 另有**通用实验知识库** `references/knowledge/`，为两个模块提供实验要点、关键参数、常见失败和排查路径。参数与现行说明书冲突时，以说明书为准，并在记录里注明版本。
 
-**写作理论速查** `references/writing/theory.md` 用一组常用框架检查计划、记录和讨论的写法。理论只用来找漏洞和改结构，不替代本次实验事实，也不要求每篇都用全套。
+**写作理论速查** `references/writing/theory.md` 用一组常用框架检查计划、记录和讨论的写法。理论用于找漏洞和改结构；记录事实以本次实验为准；按需选用框架，不必全套套用。
 
 ## 路由
 
@@ -56,7 +56,7 @@ description: 双模块生物学湿实验技能，附通用实验知识库、写�
 
 1. **定类型。** 从 `assets/record-profiles.json` 选最接近的 `experiment_type`，拿到章节骨架。
 2. **读参考方法。** 按 `references/record/template-index.md` 查看该类型必记项；按 `references/record/lab-protocols.md` 找本地历史方法章节和常见漏步；按 `references/knowledge/index.md` 找对应的实验要点和排查表。外部合规目录见 `references/protocol/protocol-catalog.md`。
-3. **盘点素材。** 逐份列出照片、语音、文字、仪器文件和可提取字段；缺口合并后一次问 3–5 条，按重要性排序。
+3. **盘点素材。** 逐份列出照片、语音、文字、仪器文件和可提取字段；缺口合并后一次问 3–5 条，按重要性排序。素材零散、需要逐段成稿时，读 `agents/roles/record-writer.md`。
 4. **生成骨架。**
 
    ```bash
@@ -124,7 +124,7 @@ description: 双模块生物学湿实验技能，附通用实验知识库、写�
 2. 按实验类型查 `assets/protocol-library/docs/result-analysis-checklists.md`。
 3. 结果段只写事实；原因、推测和下一步放讨论思考。
 4. 讨论按四步：指出现象 → 列原因和证据 → 对照 Protocol 查漏 → 给下一步。原因分析可用 5 Whys 追到可改变的操作点，下一步写成 PDSA 的下一轮 Plan，见 `references/writing/theory.md`。
-5. 分析流程和常见错误见 `references/analysis/result-analysis.md`。
+5. 分析流程和常见错误见 `references/analysis/result-analysis.md`。需要核对重复类型、统计方法和图表可追溯性时，读 `agents/roles/stats-figure-reviewer.md`。
 
 ## 流程 F：查询 Protocol
 
@@ -154,7 +154,7 @@ description: 双模块生物学湿实验技能，附通用实验知识库、写�
    python scripts/new_plan.py --type "<类型>" --title "<计划名称>" --sources "<ID1;ID2>"
    ```
 
-5. 计划是草稿，不是正式记录；实验执行后再用流程 A 建档。计划写法见 `references/protocol/protocol-planning.md`。
+5. 计划是草稿，不是正式记录；实验执行后再用流程 A 建档。计划写法见 `references/protocol/protocol-planning.md`。需要安排分组、对照、重复和排期时，读 `agents/roles/protocol-planner.md`。
 
 ## 流程 H：教学 SOP
 
@@ -228,7 +228,7 @@ description: 双模块生物学湿实验技能，附通用实验知识库、写�
 - `references/examples/`：匿名合规记录、失败记录、教学 SOP 和改前/改后写法对照。
 - `references/knowledge/`：核酸提取与质量评估、电泳与转膜、分子克隆、PCR 变体与定量、文库构建与筛选、原核表达与纯化、细胞培养、原代细胞、流式、IHC/IF、显微成像、微孔板功能实验和实验室安全。
 - `references/writing/`：写作理论速查（问题与设计、记录规范、段落逻辑）、中文自然化与去 AI 腔（`references/writing/plain-language.md`）、选题与风险判断（`references/writing/experiment-strategy.md`）。
-- `agents/roles/`：可选写作理论角色卡，供流程 K 使用。
+- `agents/roles/`：可选角色卡（记录撰写、方案设计、统计与图表审阅、写作理论顾问），分别对应流程 A、G、I、K。
 - `assets/reporting-guidelines.json`：实验类型到 MIQE/MIFlowCyt/ARRIVE/REMBI/MDAR 检查项的映射。
 - `assets/design-checklist.json`：实验单元、分组、重复、对照、随机化、盲法、统计和原始数据检查项。
 - `references/protocol/`：Protocol 目录说明、实验计划写法、生命周期规则和设计清单。

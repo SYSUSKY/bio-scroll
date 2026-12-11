@@ -55,7 +55,7 @@ python scripts/search_protocols.py --action include --limit 20
 - 空白对照：无细胞/无抗体/无样本。
 - 方法学对照：Input、IgG、−RT、单染补偿、总蛋白染色。
 
-对照不成立时，本组结果不能用于判断处理效应。
+对照不成立时，本组结果不足以判断处理效应。
 
 ### 5. 流程与时间安排
 
@@ -81,14 +81,14 @@ python scripts/search_protocols.py --action include --limit 20
 python scripts/new_plan.py --type "Western blot" --title "<示例细胞系-GeneX-目标蛋白检测>" --sources "PRT-03;PRT-05"
 ```
 
-计划是草稿，不是正式记录。实验执行后再用 `scripts/new_record.py` 建档；计划中的未确认参数不能直接写成事实。
+计划是草稿，不是正式记录。实验执行后再用 `scripts/new_record.py` 建档；计划中的未确认参数标注待确认，实验确认后再记入记录。
 
 ## 三、教学 Protocol 写法
 
 教学 Protocol 要让没做过的人能照做，并知道失败时查哪里。结构按 `assets/protocol-library/docs/protocol-template.md`：
 
 1. 元数据：标题、版本、日期、作者、适用样本、引用来源、生物安全与伦理。
-2. 目的与原理：检测什么、读出是什么、不能回答什么。
+2. 目的与原理：检测什么、读出是什么、本方法不覆盖什么。
 3. 适用范围与局限：样本类型、输入量、动态范围、已知干扰。
 4. 关键材料表：试剂、供应商、货号、批号位置、仪器、耗材。
 5. 操作步骤：编号、参数、关键提示、为什么这样做。
@@ -97,7 +97,7 @@ python scripts/new_plan.py --type "Western blot" --title "<示例细胞系-GeneX
 8. 故障排查：现象、可能原因、检查顺序、修正动作。
 9. 复现性清单：原始数据、仪器版本、统计方法、归一化方式。
 
-## 四、不要做的事
+## 四、需避免的做法
 
 - 不把 link-only 说明书或版权 PDF 整段粘贴进计划。
 - 不混用不同来源的参数；某一步引用哪个来源要写清。
