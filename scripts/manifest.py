@@ -60,12 +60,12 @@ def detect_role(name: str) -> str:
     return "raw"
 
 
-def make_entry(record_id: str, sample_id: str, file_path: str) -> dict[str, object]:
+def make_entry(record_id: str, sample_id: str, file_path: str, base_dir: Path) -> dict[str, object]:
     path = Path(file_path)
-    local = Path(file_path)
+    local = path if path.is_absolute() else base_dir / path
     size = None
     digest = ""
-    if local.is_absolute() or local.exists():
+    if local.exists():
         try:
             size = local.stat().st_size
             digest = sha256_file(local)
@@ -90,12 +90,13 @@ def init_manifest(record: Path, out: Path) -> list[dict[str, object]]:
     fm, body = parse_frontmatter(text)
     record_id = fm.get("record_id", "")
     sample_ids = [x for x in re.split(r"[;,]", fm.get("sample_ids", "")) if x.strip()]
+    base_dir = record.parent.resolve()
     files = []
     for match in FILE_EXT_RE.findall(body):
         name = match.strip().strip("()（）[]【】")
         if name and name not in files:
             files.append(name)
-    entries = [make_entry(record_id, sample_ids[0] if sample_ids else "", file) for file in files]
+    entries = [make_entry(record_id, sample_ids[0] if sample_ids else "", file, base_dir) for file in files]
     manifest = {"record_id": record_id, "entries": entries}
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")

@@ -10,10 +10,14 @@ from pathlib import Path
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
 PROFILES = SKILL_DIR / "assets" / "record-profiles.json"
+PROTOCOL_MAP = SKILL_DIR / "assets" / "protocol-map.json"
 GUIDELINES = SKILL_DIR / "assets" / "reporting-guidelines.json"
 DESIGN_CHECKLIST = SKILL_DIR / "assets" / "design-checklist.json"
 CATALOG = SKILL_DIR / "assets" / "protocol-library" / "catalog" / "sources.csv"
 ALLOWED_LIFECYCLE = {"active", "deprecated", "superseded", "archived"}
+REQUIRED_TAIL_SECTIONS = {"实验结果", "结果小结", "讨论思考"}
+OPEN_LICENSES = {"CC BY 4.0", "CC BY 3.0", "CC BY-SA 3.0"}
+LINK_ONLY_LICENSES = {"Proprietary/free-access", "CC BY-NC-ND 4.0"}
 
 
 def load_json(path: Path) -> dict:
@@ -35,10 +39,24 @@ def validate_profiles(profiles: dict, errors: list[str]) -> None:
         sections = profile.get("sections")
         if not isinstance(sections, list) or not sections:
             fail(errors, f"Profile {key} must have a non-empty sections list")
+            continue
+        missing_tail = REQUIRED_TAIL_SECTIONS - set(sections)
+        if missing_tail:
+            fail(errors, f"Profile {key} is missing tail sections: {', '.join(sorted(missing_tail))}")
         if "aliases" in profile and not isinstance(profile["aliases"], list):
             fail(errors, f"Profile {key} aliases must be a list")
         if "repro" in profile and not isinstance(profile["repro"], list):
             fail(errors, f"Profile {key} repro items must be a list")
+
+
+def validate_reference_keys(profiles: dict, guidelines: dict, protocol_map: dict, errors: list[str]) -> None:
+    profile_keys = set(profiles)
+    for key in guidelines:
+        if key != "default" and key not in profile_keys:
+            fail(errors, f"Reporting guideline key {key} does not match a record profile")
+    for key in protocol_map:
+        if key != "default" and key not in profile_keys:
+            fail(errors, f"Protocol map key {key} does not match a record profile")
 
 
 def validate_guidelines(guidelines: dict, errors: list[str]) -> None:
@@ -69,13 +87,16 @@ def validate_design_checklist(checklist: dict, errors: list[str]) -> None:
         items = section.get("items")
         if not isinstance(items, list) or not items:
             fail(errors, f"Design section {section.get('title', idx)} needs non-empty items")
+        for item in items:
+            if not str(item).strip():
+                fail(errors, f"Design section {section.get('title', idx)} contains an empty item")
 
 
 def validate_catalog(errors: list[str]) -> None:
     if not CATALOG.exists():
         fail(errors, f"Protocol catalog not found: {CATALOG}")
         return
-    required = {"id", "category", "title", "license", "github_action", "lifecycle_status", "next_review_date"}
+    required = {"id", "category", "title", "license", "github_action", "lifecycle_status", "next_review_date", "github_path"}
     with CATALOG.open(encoding="utf-8-sig", newline="") as fh:
         rows = list(csv.DictReader(fh))
         if not rows:
@@ -85,24 +106,63 @@ def validate_catalog(errors: list[str]) -> None:
         if missing:
             fail(errors, f"Protocol catalog missing columns: {', '.join(sorted(missing))}")
             return
-        for row in rows:
-            row_id = row.get("id", "")
-            status = row.get("lifecycle_status", "active")
-            if status not in ALLOWED_LIFECYCLE:
-                fail(errors, f"{row_id}: invalid lifecycle status {status}")
-            for field in ("review_date", "next_review_date"):
-                value = row.get(field, "").strip()
-                if value:
-                    try:
-                        dt.date.fromisoformat(value)
-                    except ValueError:
-                        fail(errors, f"{row_id}: invalid {field} {value}")
+
+    ids: set[str] = set()
+    for row in rows:
+        row_id = row.get("id", "")
+        if not row_id:
+            fail(errors, "Catalog row is missing an ID")
+            continue
+        if row_id in ids:
+            fail(errors, f"Duplicate catalog ID: {row_id}")
+        ids.add(row_id)
+
+    for row in rows:
+        row_id = row.get("id", "")
+        status = row.get("lifecycle_status", "active")
+        if status not in ALLOWED_LIFECYCLE:
+            fail(errors, f"{row_id}: invalid lifecycle status {status}")
+        for field in ("review_date", "next_review_date"):
+            value = row.get(field, "").strip()
+            if value:
+                try:
+                    dt.date.fromisoformat(value)
+                except ValueError:
+                    fail(errors, f"{row_id}: invalid {field} {value}")
+
+        action = row.get("github_action", "")
+        license_name = row.get("license", "")
+        redistribute = row.get("redistribute", "").strip().lower()
+        if action == "include":
+            if redistribute != "yes":
+                fail(errors, f"{row_id}: include source must be marked redistributable")
+            if license_name not in OPEN_LICENSES:
+                fail(errors, f"{row_id}: include source uses non-open license {license_name}")
+            for rel in row.get("github_path", "").split(";"):
+                rel = rel.strip()
+                if not rel:
+                    fail(errors, f"{row_id}: include source has an empty bundled path")
+                    continue
+                if not (SKILL_DIR / rel).exists():
+                    fail(errors, f"{row_id}: bundled file not found: {rel}")
+        elif action == "link-only":
+            if redistribute != "no":
+                fail(errors, f"{row_id}: link-only source must not be marked redistributable")
+            if license_name not in LINK_ONLY_LICENSES:
+                fail(errors, f"{row_id}: link-only source uses unexpected license {license_name}")
+        else:
+            fail(errors, f"{row_id}: unknown github_action {action}")
+
+        superseded_by = row.get("superseded_by", "").strip()
+        if superseded_by and superseded_by not in ids:
+            fail(errors, f"{row_id}: superseded_by references missing ID {superseded_by}")
 
 
 def main() -> int:
     errors: list[str] = []
     try:
         profiles = load_json(PROFILES)
+        protocol_map = load_json(PROTOCOL_MAP)
         guidelines = load_json(GUIDELINES)
         checklist = load_json(DESIGN_CHECKLIST)
     except (OSError, json.JSONDecodeError) as exc:
@@ -110,6 +170,7 @@ def main() -> int:
         return 1
 
     validate_profiles(profiles, errors)
+    validate_reference_keys(profiles, guidelines, protocol_map, errors)
     validate_guidelines(guidelines, errors)
     validate_design_checklist(checklist, errors)
     validate_catalog(errors)

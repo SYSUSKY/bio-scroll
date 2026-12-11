@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.1 — 2026-12-12
+
+- Added a Word document generation smoke test to the regression suite.
+- Extended configuration validation for catalog IDs, bundled paths, license/action consistency, tail sections, and profile-key references.
+- Fixed manifest initialization so relative raw-data paths resolve against the record file directory.
+- Clarified strict-mode semantics: errors and warnings block validation; suggestions are advisory and reviewed before finalization.
+- Removed the unused direct `lxml` requirement; `python-docx` remains the only direct Python dependency.
+
 ## 0.8.0 — 2026-12-12
 
 - Added `scripts/validate_configs.py` to check record profiles, reporting guidelines, design checklist, and protocol catalog schema, lifecycle values, and date formats.

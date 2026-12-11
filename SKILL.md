@@ -3,7 +3,7 @@ name: bio-record
 display_name: "实验记录与方案"
 license: "Apache-2.0 AND CC-BY-4.0"
 metadata:
-  version: "0.8.0"
+  version: "0.8.1"
 description: 双模块生物学湿实验技能，附通用实验知识库、写作理论速查、关键资源表、领域报告指南、原始数据清单、Protocol 生命周期和实验设计清单。模块一按实验模板撰写、补写、校验和排版实验记录，并辅助结果判读与失败分析；模块二查询合规 Protocol 目录、比对方法和试剂、撰写实验计划或教学 SOP。支持 JSON/CSV 元数据导出、Protocol 状态与复核管理、分组/对照/重复/盲法/统计设计检查、配置结构校验和证据—主张核对。知识库覆盖细胞培养、原代细胞、分子克隆、PCR、原核表达与纯化、流式、IHC/IF、微孔板功能实验和实验室安全；写作理论覆盖 FINER、PICOT、SMART、Fisher 三原则、ALCOA+、GLP、IMRaD、Gopen & Swan、MEAL、PDCA/PDSA、5 Whys/Ishikawa 和 FAIR。触发场景包括：写实验记录/记录本/实验日志，整理纸质笔记、语音、照片、仪器导出文件，补写历史记录，分析 Western blot、qPCR、流式、ELISA、ELISpot、IHC/IF、Co-IP、细胞/PBMC、动物、电镜、克隆、蛋白纯化或细胞功能实验结果，查实验要点和注意事项，查某类实验 protocol，设计实验组、对照、重复、盲法和统计安排，写实验计划、预实验方案或教学 Protocol，整理抗体/细胞/质粒/试剂/软件等关键资源，核对原始文件 manifest 与 SHA-256，按 MIQE/MIFlowCyt/ARRIVE/REMBI/MDAR 检查报告完整性，导出记录元数据，管理 Protocol 版本生命周期，想用写作理论检查计划、记录或讨论的写法。不用于纯生信分析记录、临床病历和论文方法学写作。
 ---
 
@@ -48,7 +48,7 @@ description: 双模块生物学湿实验技能，附通用实验知识库、写�
 - **结果与讨论分开。** 结果段写现象、数值和原始文件名；小结段概括事实；讨论思考分析原因、漏步和下一步。
 - **来源可追溯。** 引用 Protocol 时写目录编号、题名、版本和链接；link-only 材料不转存、不整段复制。
 - **知识库不当挡箭牌。** 知识库只给通用要点和排查方向；写成“本次必须如何”的参数，必须有说明书、SOP 或记录依据。
-- **定稿前校验。** Markdown 定稿必须通过 `scripts/check_record.py --strict`；出现 0 错误、0 提醒后再生成 Word。
+- **定稿前校验。** Markdown 定稿必须通过 `scripts/check_record.py --strict`：0 错误、0 警告；建议项是可选提醒，应逐条复核但不阻断定稿。
 
 ## 流程 A：新建记录
 
@@ -186,7 +186,7 @@ description: 双模块生物学湿实验技能，附通用实验知识库、写�
 - 原始数据按记录路径能打开，文件名与正文一致；关键资源和处理副本已进入资源表或 manifest。
 - 适用报告指南的关键项已补齐；缺项写 `【待补：字段名】`。
 - 草稿可留 `【待补：…】`；状态改为定稿前必须清零。
-- `check_record.py --strict` 为 0 错误、0 提醒。
+- `check_record.py --strict` 为 0 错误、0 警告；建议项已复核，不阻断定稿。
 
 ## 版式
 

@@ -95,7 +95,15 @@ def main() -> int:
     if r.returncode != 0:
         failures.append("Bundled configuration validation failed")
 
-    # 9. Missing front-matter fields are rejected with a clear diagnostic.
+    # 9. Word document generation produces a non-empty .docx from the fixture record.
+    with tempfile.TemporaryDirectory() as tmp:
+        docx_path = Path(tmp) / "record.docx"
+        r = run(["scripts/build_docx.py", good, "-o", str(docx_path)])
+        print(r.stdout)
+        if r.returncode != 0 or not docx_path.exists() or docx_path.stat().st_size == 0:
+            failures.append("Word document generation smoke test failed")
+
+    # 10. Missing front-matter fields are rejected with a clear diagnostic.
     with tempfile.TemporaryDirectory() as tmp:
         invalid = Path(tmp) / "invalid-record.md"
         invalid.write_text(
@@ -107,7 +115,7 @@ def main() -> int:
         if r.returncode == 0 or "recorder" not in r.stdout or "date" not in r.stdout:
             failures.append("Invalid record did not expose recorder/date diagnostics")
 
-    # 10. Unknown protocol source IDs are rejected by plan generation.
+    # 11. Unknown protocol source IDs are rejected by plan generation.
     with tempfile.TemporaryDirectory() as tmp:
         r = run([
             "scripts/new_plan.py",

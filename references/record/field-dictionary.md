@@ -19,7 +19,7 @@
 | 记录状态 | `status` | 是 | `草稿` / `待复核` / `定稿` / `补记` | `草稿` | 定稿后不再改源文件 |
 | 记录编号 | `record_id` | 自动 | `LAB-YYYYMMDD-NN` | `LAB-YYYYMMDD-01` | 仅台账用，不进 Word |
 
-定稿前运行 `check_record.py --strict`，要求 0 错误、0 提醒；各类模板必记项见 `references/record/reproducibility-checklist.md`。
+定稿前运行 `check_record.py --strict`，要求 0 错误、0 警告；建议项逐条复核但不阻断定稿。各类模板必记项见 `references/record/reproducibility-checklist.md`。
 
 ## 一、标题与信息行
 
