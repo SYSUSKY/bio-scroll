@@ -148,7 +148,7 @@ def section_body(name: str, prof: dict) -> str:
 def build_markdown(profile_key: str, prof: dict, values: dict, title: str) -> str:
     date_compact = values["date"].replace("-", "")
     parts = ["---"]
-    for key in ["record_id", "date", "experiment_type", "recorder", "location", "project", "related", "status"]:
+    for key in ["record_id", "date", "experiment_type", "recorder", "location", "project", "related", "issue_id", "sample_ids", "manifest", "status"]:
         parts.append(f"{key}: {yaml_scalar(values.get(key, ''))}")
     parts.append("---")
     parts.append("")
@@ -192,6 +192,9 @@ def main() -> None:
     parser.add_argument("--location", default="", help="实验地点")
     parser.add_argument("--project", default="", help="所属项目")
     parser.add_argument("--related", default="", help="关联记录编号")
+    parser.add_argument("--issue-id", default="", help="任务/Issue 编号")
+    parser.add_argument("--sample-ids", default="", help="样本编号，分号分隔")
+    parser.add_argument("--manifest", default="", help="原始数据清单文件名或路径")
     parser.add_argument("--status", default="草稿", help="记录状态，默认 草稿")
     parser.add_argument("--outdir", default=".", help="记录存放目录")
     parser.add_argument("--no-ledger", action="store_true", help="不登记台账")
@@ -244,6 +247,9 @@ def main() -> None:
         "location": args.location.strip(),
         "project": args.project.strip(),
         "related": args.related.strip(),
+        "issue_id": args.issue_id.strip(),
+        "sample_ids": args.sample_ids.strip(),
+        "manifest": args.manifest.strip(),
         "status": args.status.strip(),
     }
     content = build_markdown(profile_key, prof, values, title)

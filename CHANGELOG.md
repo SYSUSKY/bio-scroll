@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0 — 2026-12-12
+
+- Added a standard key-resource table for antibodies, cells, plasmids, reagents, instruments, and software, with supplier, catalog/lot, clone/version, condition, validation, and optional identifiers.
+- Added `assets/reporting-guidelines.json` and concise checklist mappings for MIQE, MIFlowCyt, ARRIVE 2.0, REMBI, and basic MDAR items.
+- Added `scripts/manifest.py` to initialize, verify, and export a raw-data manifest with file role, path, type, size, SHA-256, and processed-file provenance.
+- Added project-layout and ID-traceability guidance, plus optional record header fields for issue ID, sample IDs, and manifest path.
+- Added minimal regression fixtures and `tests/run_regression.py` for record validation, manifest verification, knowledge/protocol search, and planning smoke tests.
+- Updated SKILL routing, field dictionary, reproducibility checklist, data-management guidance, bilingual README, and version metadata.
+
 ## 0.5.0 — 2026-12-12
 
 - Added `references/writing/theory.md`: a compact guide to FINER, PICOT, SMART, Fisher's design principles, PDCA, ALCOA+, GLP, IMRaD, Gopen & Swan, MEAL, PDSA, 5 Whys/Ishikawa, and FAIR.

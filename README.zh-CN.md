@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-双模块生物学湿实验技能：实验记录与结果分析、Protocol 查询与实验计划，并附通用湿实验知识库和写作理论速查。
+双模块生物学湿实验技能：实验记录与结果分析、Protocol 查询与实验计划，并附通用湿实验知识库、写作理论速查、关键资源表、领域报告指南和原始数据清单。
 
 ## 功能
 
@@ -24,12 +24,20 @@
 - 一组简洁框架：FINER、PICOT、SMART、Fisher 三原则、ALCOA+、GLP、IMRaD、Gopen & Swan、MEAL、PDCA/PDSA、5 Whys/Ishikawa、FAIR。
 - 每次只选 1–2 个当检查表，不把理论当模板套话。
 
+### 复现性辅助
+
+- 用标准资源表统一记录抗体、细胞、质粒、试剂、仪器和软件的供应商、货号/批号、克隆/版本、工作条件、验证方式和可选标识符。
+- 按实验类型映射 MIQE、MIFlowCyt、ARRIVE 2.0、REMBI 和 MDAR 基础检查项。
+- 生成并校验原始数据 manifest，记录文件角色、路径、类型、大小、SHA-256 和处理副本来源。
+- 用轻量项目目录和编号规则保持记录、分析、原始数据、Protocol 和材料可追溯。
+
 ## 目录概览
 
 - `SKILL.md`：技能主流程与触发规则。
-- `scripts/`：记录生成、严格校验、Word 汇编、Protocol 检索、知识库检索和计划生成脚本。
-- `assets/`：实验类型配置、历史方法文本、Protocol 目录与开放材料。
-- `references/`：记录规则、复现性清单、结果分析、Protocol 计划说明、`references/knowledge/` 知识库和 `references/writing/` 写作理论。
+- `scripts/`：记录生成、严格校验、Word 汇编、Protocol 检索、知识库检索、计划生成和数据清单生成/校验脚本。
+- `assets/`：实验类型配置、历史方法文本、报告指南映射、Protocol 目录与开放材料。
+- `references/`：记录规则、复现性清单、结果分析、Protocol 计划说明、关键资源表、数据清单、项目目录规则、`references/knowledge/` 知识库和 `references/writing/` 写作理论。
+- `tests/`：最小回归夹具和运行脚本。
 - `agents/`：面板元数据配置，以及 `agents/roles/` 下的可选写作理论角色卡。
 
 ## 运行依赖与示例
@@ -40,12 +48,20 @@
 python scripts/search_protocols.py --keyword "western blot"
 python scripts/search_knowledge.py --keyword "支原体"
 python scripts/new_record.py --type "Western blot" --title "记录标题" --recorder "实验人" --outdir ./records
+python scripts/manifest.py init --record ./records/<记录>.md --out ./records/data-manifest.json
+python scripts/manifest.py verify --manifest ./records/data-manifest.json
 ```
 
 严格记录校验：
 
 ```bash
 python scripts/check_record.py <记录.md> --strict
+```
+
+回归测试：
+
+```bash
+python tests/run_regression.py
 ```
 
 ## 材料边界

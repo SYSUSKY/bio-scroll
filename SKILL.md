@@ -3,8 +3,8 @@ name: bio-record
 display_name: "实验记录与方案"
 license: "Apache-2.0 AND CC-BY-4.0"
 metadata:
-  version: "0.5.0"
-description: 双模块生物学湿实验技能，附通用实验知识库和写作理论速查。模块一按实验模板撰写、补写、校验和排版实验记录，并辅助结果判读与失败分析；模块二查询合规 Protocol 目录、比对方法和试剂、撰写实验计划或教学 SOP。知识库覆盖细胞培养、原代细胞、分子克隆、PCR、原核表达与纯化、流式、IHC/IF、微孔板功能实验和实验室安全；写作理论覆盖 FINER、PICOT、SMART、Fisher 三原则、ALCOA+、GLP、IMRaD、Gopen & Swan、MEAL、PDCA/PDSA、5 Whys/Ishikawa 和 FAIR。触发场景包括：写实验记录/记录本/实验日志，整理纸质笔记、语音、照片、仪器导出文件，补写历史记录，分析 Western blot、qPCR、流式、ELISA、ELISpot、IHC/IF、Co-IP、细胞/PBMC、动物、电镜、克隆、蛋白纯化或细胞功能实验结果，查实验要点和注意事项，查某类实验 protocol，设计实验组、对照和时间安排，写实验计划、预实验方案或教学 Protocol，想用写作理论检查计划、记录或讨论的写法。不用于纯生信分析记录、临床病历和论文方法学写作。
+  version: "0.6.0"
+description: 双模块生物学湿实验技能，附通用实验知识库、写作理论速查、关键资源表、领域报告指南和原始数据清单。模块一按实验模板撰写、补写、校验和排版实验记录，并辅助结果判读与失败分析；模块二查询合规 Protocol 目录、比对方法和试剂、撰写实验计划或教学 SOP。知识库覆盖细胞培养、原代细胞、分子克隆、PCR、原核表达与纯化、流式、IHC/IF、微孔板功能实验和实验室安全；写作理论覆盖 FINER、PICOT、SMART、Fisher 三原则、ALCOA+、GLP、IMRaD、Gopen & Swan、MEAL、PDCA/PDSA、5 Whys/Ishikawa 和 FAIR。触发场景包括：写实验记录/记录本/实验日志，整理纸质笔记、语音、照片、仪器导出文件，补写历史记录，分析 Western blot、qPCR、流式、ELISA、ELISpot、IHC/IF、Co-IP、细胞/PBMC、动物、电镜、克隆、蛋白纯化或细胞功能实验结果，查实验要点和注意事项，查某类实验 protocol，设计实验组、对照和时间安排，写实验计划、预实验方案或教学 Protocol，整理抗体/细胞/质粒/试剂/软件等关键资源，核对原始文件 manifest 与 SHA-256，按 MIQE/MIFlowCyt/ARRIVE/REMBI/MDAR 检查报告完整性，想用写作理论检查计划、记录或讨论的写法。不用于纯生信分析记录、临床病历和论文方法学写作。
 ---
 
 # 实验记录与方案
@@ -29,6 +29,7 @@ description: 双模块生物学湿实验技能，附通用实验知识库和写�
 | 新建一条实验记录 | 流程 A |
 | 补写历史记录 / 修订已定稿记录 | 流程 C |
 | 记录编号、台账、汇编成册 | 流程 D |
+| 整理原始数据清单、核对文件存在性与 SHA-256 | 流程 D |
 | 填写本地机构 Word 模板 | 流程 E |
 | 分析结果、对照是否成立、失败原因 | 流程 I |
 | 查询某类实验的 Protocol 或来源 | 流程 F |
@@ -89,6 +90,14 @@ description: 双模块生物学湿实验技能，附通用实验知识库和写�
   ```
 
 - 追溯链：样本编号 → 处理记录 → 检测记录 → 原始数据文件；断链在台账备注标“断链”。
+- 原始数据清单：
+
+  ```bash
+  python scripts/manifest.py init --record <记录.md> --out data-manifest.json
+  python scripts/manifest.py verify --manifest data-manifest.json
+  ```
+
+- 资源、文件角色、哈希和处理副本来源见 `references/record/resource-table.md` 与 `references/record/data-manifest.md`。
 
 ## 流程 E：本地机构 Word 模板
 
@@ -162,7 +171,8 @@ description: 双模块生物学湿实验技能，附通用实验知识库和写�
 - 记录头、标题、信息行、类型和实验人齐全。
 - 对应类型的必记项逐项打勾；关键试剂有货号，关键批次有批号。
 - 尾部三段齐全：实验结果非空，结果小结 2–4 句，讨论思考有原因、漏步和下一步。
-- 原始数据按记录路径能打开，文件名与正文一致。
+- 原始数据按记录路径能打开，文件名与正文一致；关键资源和处理副本已进入资源表或 manifest。
+- 适用报告指南的关键项已补齐；缺项写 `【待补：字段名】`。
 - 草稿可留 `【待补：…】`；状态改为定稿前必须清零。
 - `check_record.py --strict` 为 0 错误、0 提醒。
 
@@ -181,13 +191,14 @@ description: 双模块生物学湿实验技能，附通用实验知识库和写�
 - `assets/legacy-methods/`：匿名化整理后的历史方法文本。
 - `assets/protocol-library/catalog/`：52 条来源目录、许可审计和引用。
 - `assets/protocol-library/docs/`：Protocol 模板、结果判读清单、评分表、覆盖矩阵、排除说明。
-- `references/record/`：字段词典、模板索引、复现性清单、风格表、记录规则、历史方法对照、数据管理。
+- `references/record/`：字段词典、模板索引、复现性清单、风格表、记录规则、历史方法对照、数据管理、关键资源表、manifest 和项目目录规则。
 - `references/knowledge/`：细胞培养、原代细胞、分子克隆、PCR、蛋白表达与纯化、流式、IHC/IF、微孔板功能实验、实验室安全。
 - `references/writing/`：计划、记录和讨论可用的写作理论速查（FINER/PICOT/SMART/Fisher、ALCOA+/GLP、IMRaD、Gopen & Swan、MEAL、PDCA、5 Whys、FAIR）。
 - `agents/roles/`：可选写作理论角色卡，供流程 K 使用。
 - `references/protocol/`：Protocol 目录说明和实验计划写法。
-- `references/analysis/`：结果分析流程。
-- `scripts/`：建记录、校验记录、出 Word、检索目录、检索知识库、生成计划。
+- `references/analysis/`：结果分析流程与领域报告指南映射。
+- `assets/reporting-guidelines.json`：实验类型到 MIQE/MIFlowCyt/ARRIVE/REMBI/MDAR 检查项的映射。
+- `scripts/`：建记录、校验记录、出 Word、检索目录、检索知识库、生成计划、生成和校验数据清单。
 
 ## 许可
 

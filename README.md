@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-A dual-module wet-lab biology skill for experimental records, result analysis, protocol lookup, and experiment planning, with a shared knowledge base and a concise writing-theory guide.
+A dual-module wet-lab biology skill for experimental records, result analysis, protocol lookup, and experiment planning, with a shared knowledge base, writing-theory guide, key-resource table, reporting-guideline mapping, and raw-data manifest.
 
 ## Features
 
@@ -24,12 +24,20 @@ A dual-module wet-lab biology skill for experimental records, result analysis, p
 - A compact set of frameworks for planning, records, and discussion: FINER, PICOT, SMART, Fisher's design principles, ALCOA+, GLP, IMRaD, Gopen & Swan, MEAL, PDCA/PDSA, 5 Whys/Ishikawa, and FAIR.
 - Use one or two frameworks per task as a diagnostic checklist, not a rigid template.
 
+### Shared reproducibility aids
+
+- Standardize antibodies, cells, plasmids, reagents, instruments, and software in a key-resource table with supplier, catalog/lot, clone/version, condition, validation, and optional identifiers.
+- Map experiment types to relevant reporting checklists: MIQE, MIFlowCyt, ARRIVE 2.0, REMBI, and basic MDAR items.
+- Generate and verify a raw-data manifest with file role, path, type, size, SHA-256, and processed-file provenance.
+- Keep records, analysis, raw data, protocols, and materials traceable through a lightweight project layout and ID convention.
+
 ## Repository layout
 
 - `SKILL.md`: main workflow and trigger rules for the skill.
-- `scripts/`: record generation, strict validation, Word compilation, protocol lookup, knowledge search, and planning scripts.
-- `assets/`: experiment-type profiles, anonymized legacy methods, protocol catalog, and open materials.
-- `references/`: recording rules, reproducibility checklist, result analysis, protocol planning, the knowledge base under `references/knowledge/`, and the writing theory guide under `references/writing/`.
+- `scripts/`: record generation, strict validation, Word compilation, protocol lookup, knowledge search, planning, and manifest generation/verification.
+- `assets/`: experiment-type profiles, anonymized legacy methods, reporting-guideline mapping, protocol catalog, and open materials.
+- `references/`: recording rules, reproducibility checklist, result analysis, protocol planning, key-resource table, data manifest, project layout, knowledge base, and writing theory.
+- `tests/`: minimal regression fixtures and runner.
 - `agents/`: panel metadata configuration and an optional writing-theory role card under `agents/roles/`.
 
 ## Requirements and examples
@@ -40,12 +48,20 @@ Install the Python dependencies listed in `requirements.txt`, then run the scrip
 python scripts/search_protocols.py --keyword "western blot"
 python scripts/search_knowledge.py --keyword "支原体"
 python scripts/new_record.py --type "Western blot" --title "Record title" --recorder "Recorder" --outdir ./records
+python scripts/manifest.py init --record ./records/<record>.md --out ./records/data-manifest.json
+python scripts/manifest.py verify --manifest ./records/data-manifest.json
 ```
 
 Strict record validation:
 
 ```bash
 python scripts/check_record.py <record.md> --strict
+```
+
+Regression tests:
+
+```bash
+python tests/run_regression.py
 ```
 
 ## Material boundary

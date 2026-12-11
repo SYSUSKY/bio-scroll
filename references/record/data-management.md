@@ -45,6 +45,15 @@
 
 原始文件设为只读；需要处理时另存 `_processed` 副本，并在记录里写处理软件/版本/参数。
 
+## 三、原始数据清单
+
+每条定稿记录建议关联 `data-manifest.json`，由 `scripts/manifest.py` 初始化和校验：
+
+- 记录原始文件、处理副本、分析脚本和产物的路径、类型、大小、SHA-256；
+- 处理副本必须写明由哪个原始文件生成；
+- 本地文件可核对存在性、大小和哈希；机构服务器或远程链接只记录位置；
+- 清单字段和命令见 `references/record/data-manifest.md`；脚本用法：`python scripts/manifest.py verify --manifest data-manifest.json`。
+
 ## 四、元数据
 
 每个原始文件至少能回答：

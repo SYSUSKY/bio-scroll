@@ -19,6 +19,7 @@ if hasattr(sys.stdout, "reconfigure"):
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
 PROFILES_PATH = SKILL_DIR / "assets" / "record-profiles.json"
+GUIDELINES_PATH = SKILL_DIR / "assets" / "reporting-guidelines.json"
 STATUSES = ["草稿", "待复核", "定稿", "补记"]
 EVAL_WORDS = ["良好", "较好", "很好", "成功", "明显", "符合预期", "正常", "不错", "理想"]
 
@@ -27,6 +28,15 @@ def load_profiles() -> dict:
     if not PROFILES_PATH.exists():
         return {"default": {"sections": []}}
     return json.loads(PROFILES_PATH.read_text(encoding="utf-8"))
+
+
+def load_guidelines() -> dict:
+    if not GUIDELINES_PATH.exists():
+        return {}
+    try:
+        return json.loads(GUIDELINES_PATH.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return {}
 
 
 def resolve_profile(profiles: dict, type_name: str) -> tuple[str, dict]:
@@ -134,6 +144,96 @@ def parse_tables(text: str) -> list[tuple[list[str], list[list[str]]]]:
     return tables
 
 
+RESOURCE_COLUMN_ALIASES: dict[str, list[str]] = {
+    "category": ["类别", "类别/类型", "资源类别", "类型"],
+    "name": ["名称", "资源名称"],
+    "supplier": ["供应商/来源", "供应商", "来源"],
+    "catalog": ["货号/编号", "货号", "编号"],
+    "lot": ["批号/克隆号", "批号", "克隆号"],
+    "identifier": ["标识符", "rrid", "cellosaurus"],
+    "version": ["版本/代次", "版本", "代次"],
+    "condition": ["工作条件/稀释比", "工作条件", "稀释比", "用量"],
+    "species": ["种属/类型", "种属", "类型"],
+    "validation": ["验证方式", "验证"],
+    "notes": ["备注"],
+}
+
+RESOURCE_REQUIRED: dict[str, list[tuple[str, str]]] = {
+    "antibody": [
+        ("supplier", "供应商/来源"),
+        ("catalog", "货号/编号"),
+        ("lot", "批号/克隆号"),
+        ("condition", "工作条件/稀释比"),
+        ("species", "种属/类型"),
+        ("validation", "验证方式"),
+    ],
+    "cell": [
+        ("supplier", "供应商/来源"),
+        ("version", "版本/代次"),
+        ("validation", "验证方式"),
+    ],
+    "plasmid": [
+        ("supplier", "供应商/来源"),
+        ("catalog", "货号/编号"),
+        ("validation", "验证方式"),
+    ],
+    "reagent": [
+        ("supplier", "供应商/来源"),
+        ("catalog", "货号/编号"),
+        ("lot", "批号/克隆号"),
+    ],
+    "software": [
+        ("name", "名称"),
+        ("version", "版本/代次"),
+    ],
+    "instrument": [
+        ("name", "名称"),
+        ("version", "版本/型号"),
+    ],
+}
+
+
+def _match_column(header: str, aliases: list[str]) -> bool:
+    h = header.strip().lower()
+    return any(a.lower() == h or a.lower() in h for a in aliases)
+
+
+def parse_resource_table(headers: list[str], rows: list[list[str]]) -> list[dict[str, str]]:
+    col_map: dict[str, int] = {}
+    for key, aliases in RESOURCE_COLUMN_ALIASES.items():
+        for idx, header in enumerate(headers):
+            if _match_column(header, aliases):
+                col_map[key] = idx
+                break
+    if "category" not in col_map or "name" not in col_map:
+        return []
+    resources: list[dict[str, str]] = []
+    for row in rows:
+        item = {key: (row[idx].strip() if idx < len(row) else "") for key, idx in col_map.items()}
+        if item.get("name"):
+            resources.append(item)
+    return resources
+
+
+def resource_category(item: dict[str, str]) -> str:
+    cat = item.get("category", "")
+    name = item.get("name", "")
+    text = f"{cat} {name}"
+    if "抗体" in text:
+        return "antibody"
+    if "细胞" in text:
+        return "cell"
+    if "质粒" in text or "菌株" in text:
+        return "plasmid"
+    if "试剂" in text or "试剂盒" in text:
+        return "reagent"
+    if "软件" in text:
+        return "software"
+    if "仪器" in text:
+        return "instrument"
+    return "other"
+
+
 class Report:
     def __init__(self) -> None:
         self.errors: list[str] = []
@@ -194,6 +294,20 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
     profile_key, prof = resolve_profile(profiles, exp_type) if exp_type else ("default", profiles.get("default", {}))
     required_sections = prof.get("sections", [])
 
+    guidelines = load_guidelines().get(profile_key) or load_guidelines().get("default")
+    if guidelines:
+        rep.info("适用报告指南：" + ", ".join(guidelines.get("guidelines", [])))
+        for check in guidelines.get("checks", []):
+            rep.info("指南检查项：" + check)
+
+    manifest_name = fm.get("manifest", "").strip()
+    if manifest_name:
+        manifest_path = Path(manifest_name)
+        if not manifest_path.is_absolute():
+            manifest_path = path.parent / manifest_path
+        if not manifest_path.exists():
+            rep.warn(f"记录头 manifest 指向的清单不存在：{manifest_name}")
+
     title_match = re.search(r"^#\s+(.+)$", body, flags=re.M)
     title = title_match.group(1).strip() if title_match else ""
     if not title:
@@ -235,6 +349,23 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
 
     sections = split_sections(body)
     found: dict[str, dict[str, str]] = {}
+
+    resources: list[dict[str, str]] = []
+    for sec in sections:
+        for header, rows in parse_tables(sec["content"]):
+            resources.extend(parse_resource_table(header, rows))
+    if resources:
+        for item in resources:
+            cat = resource_category(item)
+            required = RESOURCE_REQUIRED.get(cat)
+            if not required:
+                continue
+            missing = [label for key, label in required if not item.get(key)]
+            if missing:
+                rep.warn(f"资源表「{item.get('name', '未命名')}」缺少：" + "、".join(missing))
+    elif profile_key in {"敲低/过表达", "免疫共沉淀", "分子克隆", "Western blot", "流式细胞术"}:
+        rep.info("建议按 references/record/resource-table.md 补充关键资源表")
+
     for name in required_sections:
         sec = find_section(sections, name)
         if sec is None:
