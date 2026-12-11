@@ -219,11 +219,9 @@
 - 鉴定：菌落 PCR 引物/结果、酶切图谱、测序引物/结果/峰图文件。
 - 保存：甘油菌/质粒位置、浓度、日期。
 
-## 依据与边界
+## 依据
 
 Vazyme ClonExpress C117/C112 说明书；NEB Gibson Assembly、Q5 与末端酶切效率表；Addgene cloning guides；《分子克隆实验指南》相关章节；匿名化后的实验室分子克隆培训材料。
-
-本文件为通用要点整理，未逐条对应单一文献，也未复制原文；具体参数以现行说明书、本机构 SOP 和仪器手册为准。
 
 相关文件：核酸提取见 `nucleic-acid-prep.md`，电泳与胶回收见 `electrophoresis.md`，PCR 变体与定点突变见 `pcr-variants.md`，文库构建见 `library-screening.md`。
 

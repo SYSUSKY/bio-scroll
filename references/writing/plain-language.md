@@ -96,8 +96,8 @@
 - [ ] 最后一段是不是万能积极结尾。
 - [ ] 念一遍，有没有一句是自己平时不会这么说的。
 
-## 依据与边界
+## 依据
 
 Fischbach 与 Walsh 关于科研写作与 AI 生成文本特征的讨论（Cell, 2024, 187:1828–1833）；Wikipedia “Signs of AI writing” 条目（2026 年访问）；用户提供的科研写作与去痕整合手册；匿名化后的实验室记录改写案例。
 
-本文件只处理表达，不改变实验事实。涉及数据、统计和结论的修改，回到 `references/record/record-rules.md` 和 `references/analysis/result-analysis.md`。
+本文件只改表达。数据和统计问题回 `references/record/record-rules.md` 与 `references/analysis/result-analysis.md`。

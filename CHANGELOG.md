@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.1 — 2026-12-12
+
+- Editorial pass: removed the identical “generic summary, not a single source, no original text copied” caveat from all 13 knowledge notes. The rule now lives once in `references/knowledge/index.md`.
+- Renamed knowledge-note footers from “依据与边界” to “依据”; kept sources and file-specific limits only.
+- Trimmed repeated hedging in `SKILL.md`, `theory.md`, `plain-language.md`, and `experiment-strategy.md`.
+
 ## 0.9.0 — 2026-12-12
 
 - Added four molecular-biology knowledge notes distilled from anonymized course materials and public methods: nucleic acid preparation and quality assessment, electrophoresis and blotting, PCR variants and quantification, and library construction and screening.

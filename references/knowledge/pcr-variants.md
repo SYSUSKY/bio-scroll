@@ -153,8 +153,8 @@ PCR 产物可以直接电泳，有带无带都不影响下一步。DpnI 消化�
 - 结果：产物大小、电泳图、Ct 与熔解曲线、测序结果。
 - 对照：阳性、阴性、−RT、内参。
 
-## 十五、依据与边界
+## 十五、依据
 
 《分子克隆实验指南》PCR 与突变章节；MIQE 指南（Bustin 等，Clin Chem 2009）；NEB、TaKaRa、Stratagene/Agilent 现行说明书；OE-PCR 原始方法学文献（Stemmer 等，Gene 1995；Young 与 Dong，Nucleic Acids Res 2004）；匿名化后的实验室培训材料。
 
-本文件为通用要点整理，未逐条对应单一文献，也未复制原文；具体参数以现行说明书、本机构 SOP 和仪器手册为准。
+
