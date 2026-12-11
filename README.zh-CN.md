@@ -33,11 +33,12 @@
 - 生成并校验原始数据 manifest，记录文件角色、路径、类型、大小、SHA-256 和处理副本来源。
 - 导出记录、资源、设计项和清单条目的 JSON 或 CSV 元数据，供台账或后续分析使用。
 - 用轻量项目目录和编号规则保持记录、分析、原始数据、Protocol 和材料可追溯。
+- 校验内置记录配置、报告指南、设计清单和 Protocol 目录的结构、生命周期值与日期格式。
 
 ## 目录概览
 
 - `SKILL.md`：技能主流程与触发规则。
-- `scripts/`：记录生成、严格校验、Word 汇编、Protocol 检索、知识库检索、计划生成、数据清单生成/校验和元数据导出脚本。
+- `scripts/`：记录生成、严格校验、Word 汇编、Protocol 检索、知识库检索、计划生成、数据清单生成/校验、元数据导出和配置校验脚本。
 - `assets/`：实验类型配置、历史方法文本、报告指南映射、Protocol 目录与开放材料。
 - `references/`：记录规则、复现性清单、结果分析、Protocol 计划说明、关键资源表、数据清单、项目目录规则、`references/knowledge/` 知识库和 `references/writing/` 写作理论。
 - `tests/`：最小回归夹具和运行脚本。
@@ -57,10 +58,11 @@ python scripts/export_metadata.py --record ./records/<记录>.md --manifest ./re
 python scripts/export_metadata.py --record ./records/<记录>.md --manifest ./records/data-manifest.json --format csv --out ./records/metadata
 ```
 
-严格记录校验：
+严格记录校验与配置校验：
 
 ```bash
 python scripts/check_record.py <记录.md> --strict
+python scripts/validate_configs.py
 ```
 
 回归测试：

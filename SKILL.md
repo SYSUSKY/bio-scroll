@@ -3,8 +3,8 @@ name: bio-record
 display_name: "实验记录与方案"
 license: "Apache-2.0 AND CC-BY-4.0"
 metadata:
-  version: "0.7.0"
-description: 双模块生物学湿实验技能，附通用实验知识库、写作理论速查、关键资源表、领域报告指南、原始数据清单、Protocol 生命周期和实验设计清单。模块一按实验模板撰写、补写、校验和排版实验记录，并辅助结果判读与失败分析；模块二查询合规 Protocol 目录、比对方法和试剂、撰写实验计划或教学 SOP。支持 JSON/CSV 元数据导出、Protocol 状态与复核管理、分组/对照/重复/盲法/统计设计检查。知识库覆盖细胞培养、原代细胞、分子克隆、PCR、原核表达与纯化、流式、IHC/IF、微孔板功能实验和实验室安全；写作理论覆盖 FINER、PICOT、SMART、Fisher 三原则、ALCOA+、GLP、IMRaD、Gopen & Swan、MEAL、PDCA/PDSA、5 Whys/Ishikawa 和 FAIR。触发场景包括：写实验记录/记录本/实验日志，整理纸质笔记、语音、照片、仪器导出文件，补写历史记录，分析 Western blot、qPCR、流式、ELISA、ELISpot、IHC/IF、Co-IP、细胞/PBMC、动物、电镜、克隆、蛋白纯化或细胞功能实验结果，查实验要点和注意事项，查某类实验 protocol，设计实验组、对照、重复、盲法和统计安排，写实验计划、预实验方案或教学 Protocol，整理抗体/细胞/质粒/试剂/软件等关键资源，核对原始文件 manifest 与 SHA-256，按 MIQE/MIFlowCyt/ARRIVE/REMBI/MDAR 检查报告完整性，导出记录元数据，管理 Protocol 版本生命周期，想用写作理论检查计划、记录或讨论的写法。不用于纯生信分析记录、临床病历和论文方法学写作。
+  version: "0.8.0"
+description: 双模块生物学湿实验技能，附通用实验知识库、写作理论速查、关键资源表、领域报告指南、原始数据清单、Protocol 生命周期和实验设计清单。模块一按实验模板撰写、补写、校验和排版实验记录，并辅助结果判读与失败分析；模块二查询合规 Protocol 目录、比对方法和试剂、撰写实验计划或教学 SOP。支持 JSON/CSV 元数据导出、Protocol 状态与复核管理、分组/对照/重复/盲法/统计设计检查、配置结构校验和证据—主张核对。知识库覆盖细胞培养、原代细胞、分子克隆、PCR、原核表达与纯化、流式、IHC/IF、微孔板功能实验和实验室安全；写作理论覆盖 FINER、PICOT、SMART、Fisher 三原则、ALCOA+、GLP、IMRaD、Gopen & Swan、MEAL、PDCA/PDSA、5 Whys/Ishikawa 和 FAIR。触发场景包括：写实验记录/记录本/实验日志，整理纸质笔记、语音、照片、仪器导出文件，补写历史记录，分析 Western blot、qPCR、流式、ELISA、ELISpot、IHC/IF、Co-IP、细胞/PBMC、动物、电镜、克隆、蛋白纯化或细胞功能实验结果，查实验要点和注意事项，查某类实验 protocol，设计实验组、对照、重复、盲法和统计安排，写实验计划、预实验方案或教学 Protocol，整理抗体/细胞/质粒/试剂/软件等关键资源，核对原始文件 manifest 与 SHA-256，按 MIQE/MIFlowCyt/ARRIVE/REMBI/MDAR 检查报告完整性，导出记录元数据，管理 Protocol 版本生命周期，想用写作理论检查计划、记录或讨论的写法。不用于纯生信分析记录、临床病历和论文方法学写作。
 ---
 
 # 实验记录与方案
@@ -211,7 +211,7 @@ description: 双模块生物学湿实验技能，附通用实验知识库、写�
 - `assets/design-checklist.json`：实验单元、分组、重复、对照、随机化、盲法、统计和原始数据检查项。
 - `references/protocol/`：Protocol 目录说明、实验计划写法、生命周期规则和设计清单。
 - `references/analysis/`：结果分析流程与领域报告指南映射。
-- `scripts/`：建记录、校验记录、出 Word、检索目录、检索知识库、生成计划、生成和校验数据清单、导出元数据。
+- `scripts/`：建记录、校验记录、出 Word、检索目录、检索知识库、生成计划、生成和校验数据清单、导出元数据、校验配置。
 
 ## 许可
 

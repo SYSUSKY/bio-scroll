@@ -195,7 +195,7 @@ def main() -> None:
     parser.add_argument("--issue-id", default="", help="Task or issue ID")
     parser.add_argument("--sample-ids", default="", help="Sample IDs separated by semicolons")
     parser.add_argument("--manifest", default="", help="Raw-data manifest file name or path")
-    parser.add_argument("--status", default="草稿", help="Record status; defaults to 草稿")
+    parser.add_argument("--status", default="草稿", help="Record status; defaults to draft")
     parser.add_argument("--outdir", default=".", help="Directory for the record")
     parser.add_argument("--no-ledger", action="store_true", help="Do not append to the ledger")
     args = parser.parse_args()

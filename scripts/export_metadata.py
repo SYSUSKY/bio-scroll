@@ -20,34 +20,34 @@ if hasattr(sys.stdout, "reconfigure"):
 SKILL_DIR = Path(__file__).resolve().parent.parent
 
 RESOURCE_COLUMNS = {
-    "category": ["类别", "类别/类型", "资源类别", "类型"],
-    "name": ["名称", "资源名称"],
-    "supplier": ["供应商/来源", "供应商", "来源"],
-    "catalog": ["货号/编号", "货号", "编号"],
-    "lot": ["批号/克隆号", "批号", "克隆号"],
-    "identifier": ["标识符", "rrid", "cellosaurus"],
-    "version": ["版本/代次", "版本", "代次"],
-    "condition": ["工作条件/稀释比", "工作条件", "稀释比", "用量"],
-    "species": ["种属/类型", "种属", "类型"],
-    "validation": ["验证方式", "验证"],
-    "notes": ["备注"],
+    "category": ["类别", "类别/类型", "资源类别", "类型", "category", "type"],
+    "name": ["名称", "资源名称", "name", "resource"],
+    "supplier": ["供应商/来源", "供应商", "来源", "supplier", "source"],
+    "catalog": ["货号/编号", "货号", "编号", "catalog", "catalog number", "item no."],
+    "lot": ["批号/克隆号", "批号", "克隆号", "lot", "lot no.", "clone"],
+    "identifier": ["标识符", "rrid", "cellosaurus", "identifier"],
+    "version": ["版本/代次", "版本", "代次", "version", "passage"],
+    "condition": ["工作条件/稀释比", "工作条件", "稀释比", "用量", "condition", "dilution", "dose"],
+    "species": ["种属/类型", "种属", "类型", "species", "host"],
+    "validation": ["验证方式", "验证", "validation", "verified"],
+    "notes": ["备注", "notes", "note"],
 }
 
 DESIGN_HEADING_KEYWORDS = {
-    "experimental_unit": ["样本", "分组", "设计", "材料"],
-    "replicates": ["样本", "分组", "设计"],
-    "randomization": ["分组", "设计"],
-    "blinding": ["分组", "设计"],
-    "controls": ["对照", "设计"],
-    "statistics": ["统计", "分析", "设计", "结果"],
+    "experimental_unit": ["样本", "分组", "设计", "材料", "sample", "group", "design", "material"],
+    "replicates": ["样本", "分组", "设计", "sample", "group", "design", "replicate"],
+    "randomization": ["分组", "设计", "group", "design", "random"],
+    "blinding": ["分组", "设计", "group", "design", "blind"],
+    "controls": ["对照", "设计", "control", "design"],
+    "statistics": ["统计", "分析", "设计", "结果", "stat", "analysis", "design", "result"],
 }
 DESIGN_KEYWORDS = {
-    "experimental_unit": ["实验单元", "样本单元", "孔", "动物", "批次"],
-    "replicates": ["生物学重复", "技术重复", "重复数", "n="],
-    "randomization": ["随机化", "随机", "分层"],
-    "blinding": ["盲法", "单盲", "双盲", "编号隐藏"],
-    "controls": ["对照", "阳性", "阴性", "空白", "IgG", "NTC"],
-    "statistics": ["统计", "检验", "P 值", "效应量", "软件版本", "归一化"],
+    "experimental_unit": ["实验单元", "样本单元", "孔", "动物", "批次", "experimental unit", "well", "animal", "batch"],
+    "replicates": ["生物学重复", "技术重复", "重复数", "n=", "biological replicate", "technical replicate", "replicate"],
+    "randomization": ["随机化", "随机", "分层", "randomization", "randomized", "stratified"],
+    "blinding": ["盲法", "单盲", "双盲", "编号隐藏", "blinding", "blinded", "single-blind", "double-blind"],
+    "controls": ["对照", "阳性", "阴性", "空白", "IgG", "NTC", "control", "positive", "negative", "vehicle", "blank"],
+    "statistics": ["统计", "检验", "P 值", "效应量", "软件版本", "归一化", "statistic", "test", "p value", "effect size", "software version", "normalization"],
 }
 
 

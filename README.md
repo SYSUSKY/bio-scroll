@@ -33,11 +33,12 @@ A dual-module wet-lab biology skill for experimental records, result analysis, p
 - Generate and verify a raw-data manifest with file role, path, type, size, SHA-256, and processed-file provenance.
 - Export record, resource, design, and manifest metadata as JSON or CSV for later ledger or analysis use.
 - Keep records, analysis, raw data, protocols, and materials traceable through a lightweight project layout and ID convention.
+- Validate bundled profiles, reporting guidelines, design checklist, and protocol catalog schema, lifecycle values, and date formats.
 
 ## Repository layout
 
 - `SKILL.md`: main workflow and trigger rules for the skill.
-- `scripts/`: record generation, strict validation, Word compilation, protocol lookup, knowledge search, planning, manifest generation/verification, and metadata export.
+- `scripts/`: record generation, strict validation, Word compilation, protocol lookup, knowledge search, planning, manifest generation/verification, metadata export, and configuration validation.
 - `assets/`: experiment-type profiles, anonymized legacy methods, reporting-guideline mapping, protocol catalog, and open materials.
 - `references/`: recording rules, reproducibility checklist, result analysis, protocol planning, key-resource table, data manifest, project layout, knowledge base, and writing theory.
 - `tests/`: minimal regression fixtures and runner.
@@ -57,10 +58,11 @@ python scripts/export_metadata.py --record ./records/<record>.md --manifest ./re
 python scripts/export_metadata.py --record ./records/<record>.md --manifest ./records/data-manifest.json --format csv --out ./records/metadata
 ```
 
-Strict record validation:
+Strict record validation and configuration validation:
 
 ```bash
 python scripts/check_record.py <record.md> --strict
+python scripts/validate_configs.py
 ```
 
 Regression tests:

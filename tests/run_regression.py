@@ -89,6 +89,38 @@ def main() -> int:
         if not csv_prefix.with_suffix(".resources.csv").exists():
             failures.append("CSV resource table was not generated")
 
+    # 8. Bundled configurations load and satisfy the expected schema.
+    r = run(["scripts/validate_configs.py"])
+    print(r.stdout)
+    if r.returncode != 0:
+        failures.append("Bundled configuration validation failed")
+
+    # 9. Missing front-matter fields are rejected with a clear diagnostic.
+    with tempfile.TemporaryDirectory() as tmp:
+        invalid = Path(tmp) / "invalid-record.md"
+        invalid.write_text(
+            "---\nrecord_id: LAB-20261212-01\n---\n\n# 20261212——示例\n",
+            encoding="utf-8",
+        )
+        r = run(["scripts/check_record.py", str(invalid)])
+        print(r.stdout)
+        if r.returncode == 0 or "recorder" not in r.stdout or "date" not in r.stdout:
+            failures.append("Invalid record did not expose recorder/date diagnostics")
+
+    # 10. Unknown protocol source IDs are rejected by plan generation.
+    with tempfile.TemporaryDirectory() as tmp:
+        r = run([
+            "scripts/new_plan.py",
+            "--type", "细胞培养",
+            "--title", "invalid source",
+            "--sources", "NOT-001",
+            "--outdir", tmp,
+        ])
+        print(r.stdout)
+        combined = r.stdout + r.stderr
+        if r.returncode == 0 or "NOT-001" not in combined:
+            failures.append("Plan generation accepted an unknown protocol source ID")
+
     if failures:
         print("\nRegression failures:")
         for item in failures:

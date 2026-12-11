@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.0 — 2026-12-12
+
+- Added `scripts/validate_configs.py` to check record profiles, reporting guidelines, design checklist, and protocol catalog schema, lifecycle values, and date formats.
+- Expanded regression coverage for missing front matter, unknown plan source IDs, metadata CSV/JSON export, and bundled configuration validity.
+- Made metadata resource and design extraction accept English aliases for bilingual or mixed-language records.
+- Added an evidence-claim checklist to result analysis: evidence before claim, observation vs inference, traceable quantification, uncertainty, and retained negative/failed results.
+- Converted validator diagnostic messages to English while preserving Chinese section names, placeholders, and record schemas.
+
 ## 0.7.0 — 2026-12-12
 
 - Added `scripts/export_metadata.py` to export record header, resources, design items, and manifest entries as JSON or split CSV files.
