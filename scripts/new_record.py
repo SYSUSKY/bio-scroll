@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""新建一条实验室格式的实验记录：按实验类型生成章节骨架、编号、台账。
+"""Create a lab-format experiment record: sections, record ID, and ledger entry.
 
-用法：
-    python new_record.py --type "Western blot" --title "<对象+处理+检测指标>" \
-        --recorder "<实验人>" --location "<实验室/机位>" --outdir ./records
+Usage:
+    python new_record.py --type "Western blot" --title "<object+treatment+readout>" \
+        --recorder "<recorder>" --location "<lab/bench>" --outdir ./records
 """
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ CN_NUMS = ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十",
 
 
 def die(msg: str) -> None:
-    print(f"错误：{msg}")
+    print(f"Error: {msg}")
     sys.exit(2)
 
 
@@ -48,7 +48,7 @@ def sanitize(name: str, maxlen: int = 40) -> str:
 
 def load_profiles() -> dict:
     if not PROFILES_PATH.exists():
-        die(f"找不到实验类型配置：{PROFILES_PATH}")
+        die(f"Record profile configuration not found: {PROFILES_PATH}")
     return json.loads(PROFILES_PATH.read_text(encoding="utf-8"))
 
 
@@ -184,41 +184,41 @@ def append_ledger(ledger: Path, row: list[str]) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="新建实验室格式实验记录")
-    parser.add_argument("--type", required=True, help="实验类型，如 Western blot / 流式 / 细胞传代")
-    parser.add_argument("--title", required=True, help="实验名称（对象+处理+检测指标）")
-    parser.add_argument("--date", default=dt.date.today().isoformat(), help="实验日期 YYYY-MM-DD，默认今天")
-    parser.add_argument("--recorder", default="", help="实验人")
-    parser.add_argument("--location", default="", help="实验地点")
-    parser.add_argument("--project", default="", help="所属项目")
-    parser.add_argument("--related", default="", help="关联记录编号")
-    parser.add_argument("--issue-id", default="", help="任务/Issue 编号")
-    parser.add_argument("--sample-ids", default="", help="样本编号，分号分隔")
-    parser.add_argument("--manifest", default="", help="原始数据清单文件名或路径")
-    parser.add_argument("--status", default="草稿", help="记录状态，默认 草稿")
-    parser.add_argument("--outdir", default=".", help="记录存放目录")
-    parser.add_argument("--no-ledger", action="store_true", help="不登记台账")
+    parser = argparse.ArgumentParser(description="Create a lab-format experiment record")
+    parser.add_argument("--type", required=True, help="Experiment type, such as Western blot, flow cytometry, or cell passage")
+    parser.add_argument("--title", required=True, help="Record title: object + treatment + readout")
+    parser.add_argument("--date", default=dt.date.today().isoformat(), help="Experiment date YYYY-MM-DD; defaults to today")
+    parser.add_argument("--recorder", default="", help="Recorder name")
+    parser.add_argument("--location", default="", help="Lab or bench location")
+    parser.add_argument("--project", default="", help="Related project")
+    parser.add_argument("--related", default="", help="Related record ID")
+    parser.add_argument("--issue-id", default="", help="Task or issue ID")
+    parser.add_argument("--sample-ids", default="", help="Sample IDs separated by semicolons")
+    parser.add_argument("--manifest", default="", help="Raw-data manifest file name or path")
+    parser.add_argument("--status", default="草稿", help="Record status; defaults to 草稿")
+    parser.add_argument("--outdir", default=".", help="Directory for the record")
+    parser.add_argument("--no-ledger", action="store_true", help="Do not append to the ledger")
     args = parser.parse_args()
 
     try:
         date_obj = dt.date.fromisoformat(args.date)
     except ValueError:
-        die(f"日期格式应为 YYYY-MM-DD，收到：{args.date}")
+        die(f"Date must be YYYY-MM-DD; received: {args.date}")
     if date_obj > dt.date.today():
-        die("实验日期不能晚于今天；计划性实验请使用 protocol 模式")
+        die("The experiment date cannot be later than today; use the plan mode for future experiments")
 
     title = args.title.strip()
     if not title:
-        die("实验名称不能为空")
+        die("The record title cannot be empty")
     if len(title) > 40:
-        print("提醒：实验名称超过 40 字，建议精简为「对象 + 处理 + 检测指标」")
+        print("Warning: the title exceeds 40 characters; keep it as object + treatment + readout")
 
     profiles = load_profiles()
     profile_key, prof = resolve_profile(profiles, args.type.strip())
     protocol_map = load_protocol_map()
     protocol = protocol_map.get(profile_key) or protocol_map.get("default")
     if profile_key == "default" and args.type.strip() not in ("default", "通用", "通用湿实验"):
-        print(f"提醒：实验类型「{args.type}」未匹配到专用骨架，已使用通用湿实验骨架")
+        print(f"Warning: no dedicated profile matched '{args.type}'; the generic wet-lab profile was used")
 
     outdir = Path(args.outdir).expanduser().resolve()
     outdir.mkdir(parents=True, exist_ok=True)
@@ -229,10 +229,10 @@ def main() -> None:
     seqs = [int(rid.rsplit("-", 1)[1]) for rid in existing if rid.startswith(f"LAB-{datestr}-")]
     seq = max(seqs, default=0) + 1
     if seq > 99:
-        die(f"{datestr} 当日流水号已用尽（最多 99 条）")
+        die(f"Daily sequence exhausted for {datestr} (maximum 99 records)")
     record_id = f"LAB-{datestr}-{seq:02d}"
 
-    base = sanitize(args.type) or "实验记录"
+    base = sanitize(args.type) or "record"
     out_path = outdir / f"{base}-{datestr}.md"
     suffix = 2
     while out_path.exists():
@@ -261,25 +261,25 @@ def main() -> None:
             values["recorder"], values["status"], out_path.name, "",
         ])
 
-    print(f"已创建记录 {record_id}")
-    print(f"  文件：{out_path}")
-    print(f"  骨架：{prof.get('label', profile_key)}（{len(prof.get('sections', []))} 段）")
+    print(f"Created record {record_id}")
+    print(f"  File: {out_path}")
+    print(f"  Profile: {prof.get('label', profile_key)} ({len(prof.get('sections', []))} sections)")
     if prof.get("template"):
-        print(f"  对应模板：assets/institution/templates/{prof['template']}")
+        print(f"  Template: assets/institution/templates/{prof['template']}")
     if protocol:
-        print(f"  参考 Protocol：assets/legacy-methods/{protocol.get('doc', '')} → {protocol.get('section', '')}")
+        print(f"  Reference protocol: assets/legacy-methods/{protocol.get('doc', '')} → {protocol.get('section', '')}")
         omissions = protocol.get("omissions") or []
         if omissions:
-            print("  讨论思考可对照的常见漏步（不是本次事实，需逐条核对）：")
+            print("  Common omitted steps to check (not facts from this run; verify each one):")
             for idx, item in enumerate(omissions[:5], 1):
                 print(f"    {idx}. {item}")
     if not args.no_ledger:
-        print(f"  台账：{ledger}")
-    print("下一步：")
-    print(f"  1. 填写内容：{out_path.name}")
-    print(f"  2. 校验：python scripts/check_record.py \"{out_path}\"")
-    print(f"  3. 生成 Word：python scripts/build_docx.py \"{out_path}\" -o \"{out_path.with_suffix('.docx')}\"")
-    print("  4. 讨论思考按 references/record/lab-protocols.md 的“四步法”展开，写清漏步/差异与下一步")
+        print(f"  Ledger: {ledger}")
+    print("Next steps:")
+    print(f"  1. Fill in: {out_path.name}")
+    print(f"  2. Validate: python scripts/check_record.py \"{out_path}\"")
+    print(f"  3. Build Word: python scripts/build_docx.py \"{out_path}\" -o \"{out_path.with_suffix('.docx')}\"")
+    print("  4. Develop the discussion with the four-step method in references/record/lab-protocols.md: missed steps, deviations, causes, and next actions")
 
 
 if __name__ == "__main__":

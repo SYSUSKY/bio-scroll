@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""原始数据清单（manifest）初始化、校验和导出。
+"""Initialize, verify, and export a raw-data manifest.
 
-用法：
-    python scripts/manifest.py init --record <记录.md> --out data-manifest.json
+Usage:
+    python scripts/manifest.py init --record <record.md> --out data-manifest.json
     python scripts/manifest.py verify --manifest data-manifest.json
     python scripts/manifest.py export --manifest data-manifest.json --out data-manifest.csv
 """
@@ -115,34 +115,34 @@ def verify_manifest(manifest: Path) -> tuple[int, int, int]:
         file_path = str(entry.get("file_path", ""))
         if not file_path:
             warnings += 1
-            print("  [提醒] 存在空文件路径条目")
+            print("  [Warning] An entry has an empty file path")
             continue
         if file_path.startswith(("http://", "https://", "link-only:")):
             infos += 1
-            print(f"  [信息] 外部/链接文件，未本地校验：{file_path}")
+            print(f"  [Info] External or link-only file, not verified locally: {file_path}")
             continue
         local = Path(file_path)
         if not local.is_absolute():
             local = base / local
         if not local.exists():
             errors += 1
-            print(f"  [错误] 原始文件不存在：{file_path}")
+            print(f"  [Error] Raw file not found: {file_path}")
             continue
         recorded_size = entry.get("size_bytes")
         actual_size = local.stat().st_size
         if recorded_size is not None and recorded_size != actual_size:
             errors += 1
-            print(f"  [错误] 文件大小不一致：{file_path}（记录 {recorded_size}，实际 {actual_size}）")
+            print(f"  [Error] File size mismatch: {file_path} (recorded {recorded_size}, actual {actual_size})")
         recorded_hash = str(entry.get("sha256", ""))
         if recorded_hash:
             actual_hash = sha256_file(local)
             if recorded_hash != actual_hash:
                 errors += 1
-                print(f"  [错误] SHA-256 不一致：{file_path}")
+                print(f"  [Error] SHA-256 mismatch: {file_path}")
         else:
             infos += 1
-            print(f"  [信息] 本地文件未记录哈希：{file_path}")
-    print(f"校验完成：{len(entries)} 条；{errors} 错误，{warnings} 提醒，{infos} 信息")
+            print(f"  [Info] Local file has no recorded hash: {file_path}")
+    print(f"Verification complete: {len(entries)} entries; {errors} errors, {warnings} warnings, {infos} info")
     return errors, warnings, infos
 
 
@@ -158,19 +158,19 @@ def export_csv(manifest: Path, out: Path) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="实验原始数据清单工具")
+    parser = argparse.ArgumentParser(description="Raw-data manifest tool")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_init = sub.add_parser("init", help="从记录提取文件并生成 manifest")
-    p_init.add_argument("--record", required=True, help="实验记录 Markdown")
-    p_init.add_argument("--out", default="data-manifest.json", help="manifest 输出路径")
+    p_init = sub.add_parser("init", help="Extract files from a record and create a manifest")
+    p_init.add_argument("--record", required=True, help="Record Markdown file")
+    p_init.add_argument("--out", default="data-manifest.json", help="Manifest output path")
 
-    p_verify = sub.add_parser("verify", help="校验 manifest 中的本地文件")
-    p_verify.add_argument("--manifest", required=True, help="manifest JSON 路径")
+    p_verify = sub.add_parser("verify", help="Verify local files in the manifest")
+    p_verify.add_argument("--manifest", required=True, help="Manifest JSON path")
 
-    p_export = sub.add_parser("export", help="导出 manifest 为 CSV")
-    p_export.add_argument("--manifest", required=True, help="manifest JSON 路径")
-    p_export.add_argument("--out", required=True, help="CSV 输出路径")
+    p_export = sub.add_parser("export", help="Export the manifest to CSV")
+    p_export.add_argument("--manifest", required=True, help="Manifest JSON path")
+    p_export.add_argument("--out", required=True, help="CSV output path")
 
     args = parser.parse_args()
 
@@ -178,8 +178,8 @@ def main() -> None:
         record = Path(args.record).expanduser().resolve()
         out = Path(args.out).expanduser().resolve()
         entries = init_manifest(record, out)
-        print(f"已生成 manifest：{out}")
-        print(f"条目数：{len(entries)}")
+        print(f"Created manifest: {out}")
+        print(f"Entries: {len(entries)}")
     elif args.command == "verify":
         manifest = Path(args.manifest).expanduser().resolve()
         errors, _, _ = verify_manifest(manifest)
@@ -187,7 +187,7 @@ def main() -> None:
     elif args.command == "export":
         manifest = Path(args.manifest).expanduser().resolve()
         export_csv(manifest, Path(args.out).expanduser().resolve())
-        print(f"已导出 CSV：{args.out}")
+        print(f"Exported CSV: {args.out}")
 
 
 if __name__ == "__main__":

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""校验实验室格式实验记录。退出码 0 = 无错误，1 = 有错误。
+"""Validate a lab-format experiment record. Exit code 0 means no errors; 1 means errors.
 
-用法：
-    python check_record.py records/<记录>.md
+Usage:
+    python check_record.py records/<record>.md
     python check_record.py records/*.md --strict
 """
 from __future__ import annotations
@@ -389,7 +389,7 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
         else:
             found[name] = sec
 
-    # 跨天记录：### 日期 小标题按时间顺序，且不早于实验起始日
+    # Multi-day records: ### date headings must be chronological and not earlier than the start date.
     day_tokens = re.findall(r"^###\s+(\d{4}[-./]\d{1,2}[-./]\d{1,2})", body, flags=re.M)
     day_dates = []
     for token in day_tokens:
@@ -408,7 +408,7 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
         if earlier:
             rep.err(f"跨天小标题日期早于记录起始日：{earlier[0].isoformat()}")
 
-    # 实验目的
+    # Purpose
     purpose = find_first(sections, ["目的"]) or find_section(sections, "实验基本信息")
     if purpose is None:
         rep.err("找不到实验目的（「实验目的」或「实验基本信息」）")
@@ -419,7 +419,7 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
         elif "基本信息" in norm_heading(purpose["heading"]) and "实验目的" not in content:
             rep.warn("「实验基本信息」中未看到「实验目的」字样")
 
-    # 材料
+    # Materials
     material = find_first(sections, ["材料", "试剂准备"])
     if material is not None:
         if not material["content"].strip():
@@ -439,7 +439,7 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
                     if "比例" not in joined and "稀释" not in joined:
                         rep.warn("抗体表缺少「稀释比例」列（模板要求）")
 
-    # 关键信息表（敲低/过表达、Co-IP 等）：模板要求的行必须存在且已填
+    # Key information table: required rows must exist and be filled for knockdown/overexpression, Co-IP, etc.
     key_rows = prof.get("key_table") or []
     if key_rows:
         collected: dict[str, str] = {}
@@ -467,7 +467,7 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
         if empty_rows:
             rep.err("关键信息表仍有空值：" + "、".join(empty_rows))
 
-    # 步骤
+    # Procedure
     steps_sec = find_first(sections, ["步骤", "流程", "染色流程", "具体步骤"])
     if steps_sec is None:
         rep.err("找不到实验步骤章节")
@@ -496,7 +496,7 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
                 f"仅 {len(param_steps)}/{len(steps)} 条步骤含具体数值与单位，别人难以照此复现"
             )
 
-    # 异常点
+    # Abnormal issues
     if any("异常" in s for s in required_sections):
         abnormal = find_first(sections, ["异常"])
         if abnormal is None:
@@ -506,7 +506,7 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
         elif re.sub(r"[\s。.;；]", "", abnormal["content"]) in ("无", "没有", "未见异常", "无异常", "无明显异常"):
             rep.warn("异常点只写了「无」；请写完整句「本实验无异常。」并说明判断依据")
 
-    # 结果：只描述现象/数值，因果判断放到讨论思考
+    # Result: describe observations/values only; causal judgment belongs in the discussion.
     if any("结果" in s for s in required_sections):
         result = find_first(sections, ["实验结果"])
         if result is not None:
@@ -518,7 +518,7 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
             elif re.search(r"说明|证明|表明|因此|由此可见|提示|证实", content):
                 rep.warn("实验结果里出现因果/结论性表述；结果只写现象与数值，原因和结论放到「讨论思考」")
 
-    # 结果小结：2–4 句事实概括，不写原因/结论
+    # Summary: 2-4 factual sentences; do not write causes or conclusions.
     summary = find_section(sections, "结果小结")
     if summary is not None:
         content = summary["content"].strip()
@@ -530,7 +530,7 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
         if re.search(r"说明|证明|表明|因此|由此可见|提示|证实", content):
             rep.warn("「结果小结」里出现因果/结论性表述；小结只写事实，分析放到「讨论思考」")
 
-    # 讨论思考：必须分析失败/异常/改进，并对照常规 Protocol
+    # Discussion: analyze failure, anomalies, improvements, and protocol deviations.
     discussion = find_section(sections, "讨论思考")
     if discussion is not None:
         content = discussion["content"].strip()
@@ -545,12 +545,12 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
             if not re.search(r"Protocol|常规|步骤|漏|未做|省略|差异|偏离|按常规", content, re.I):
                 rep.warn("「讨论思考」未对照常规 Protocol/漏步；无差异请写“按常规执行”，有差异写清哪一步、可能影响什么")
 
-    # 旧版“实验结论”兼容提示
+    # Compatibility note for legacy conclusion section.
     legacy = find_section(sections, "实验结论")
     if legacy is not None:
         rep.info("检测到旧版「实验结论」；当前版本起用「结果小结 + 讨论思考」替代，建议迁移")
 
-    # 章节顺序：实验结果 → 结果小结 → 讨论思考（讨论放最后）
+    # Section order: result -> summary -> discussion; discussion remains last.
     headings = [norm_heading(s["heading"]) for s in sections]
     if "结果小结" in headings and "实验结果" in headings:
         if headings.index("结果小结") < headings.index("实验结果"):
@@ -561,11 +561,11 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
         if "结果小结" in headings and headings.index("讨论思考") < headings.index("结果小结"):
             rep.err("「讨论思考」应放在「结果小结」之后")
 
-    # 定量分组记录：统计方法需可追溯
+    # Quantitative grouped records: statistical method must be traceable.
     if re.search(r"n\s*=|生物学重复|技术重复|分组", text) and not re.search(r"统计|检验|效应量|软件版本", text):
         rep.warn("记录包含分组或重复，但未说明统计方法或软件版本；定量比较请按设计清单补全")
 
-    # 占位符
+    # Placeholders
     if re.search(r"【待补】", text):
         rep.err("存在「【待补】」未写字段名，应为「【待补：试剂批号】」")
     for bad in ["待补充", "TBD", "TODO", "XXX", "？？？", "???"]:
@@ -578,7 +578,7 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
         else:
             rep.warn(f"仍有 {len(placeholders)} 处待补/待确认：{'、'.join(placeholders[:5])}")
 
-    # 原始数据可追溯（模板要求写清数据存放位置）
+    # Raw-data traceability: record file name or storage location.
     if not re.search(
         r"原始(?:文件|数据|图)|数据储存|存储位置|存放于|[A-Za-z]:\\|\.(?:tif|tiff|fcs|xlsx|csv|czi|lsm|jpg|png|nd2|lif|wsp|bmp|gel|scn|raw)",
         text,
@@ -586,12 +586,12 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
     ):
         rep.warn("未写原始数据文件名或存放位置，结果无法追溯（模板要求）")
 
-    # 模糊用量词
+    # Vague amount words
     vague_words = [w for w in ("适量", "少许", "一些", "适当", "若干", "酌情", "必要时") if w in body]
     if vague_words:
         rep.warn("出现模糊用量词：" + "、".join(vague_words) + "；请改为具体数值")
 
-    # 模板必记项（逐类配置）
+    # Profile-specific required items
     for item in prof.get("repro", []):
         pattern = item.get("pattern", "")
         if not pattern:
@@ -602,7 +602,7 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
         except re.error:
             continue
 
-    # 单位
+    # Units
     for bad, good in [
         (r"(?<![A-Za-z])ul(?![A-Za-z])", "μL"),
         (r"(?<![A-Za-z])ug(?![A-Za-z])", "μg"),
@@ -614,7 +614,7 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
     if "℃" in text and "°C" in text:
         rep.warn("温度符号混用（℃ 与 °C），请统一")
 
-    # 补记
+    # Backfilled record
     if status == "补记" or "补记" in title:
         if not re.search(r"补记原因", text):
             rep.warn("补记记录未在异常点写明补记原因")
@@ -626,9 +626,9 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="校验实验室格式实验记录")
-    parser.add_argument("files", nargs="+", help="一个或多个 .md 记录文件")
-    parser.add_argument("--strict", action="store_true", help="提醒也视为错误")
+    parser = argparse.ArgumentParser(description="Validate a lab-format experiment record")
+    parser.add_argument("files", nargs="+", help="One or more .md record files")
+    parser.add_argument("--strict", action="store_true", help="Treat warnings as errors")
     args = parser.parse_args()
 
     profiles = load_profiles()
@@ -636,19 +636,19 @@ def main() -> None:
     for item in args.files:
         path = Path(item).expanduser()
         rep = check_file(path, profiles, args.strict)
-        print(f"\n校验：{path}")
+        print(f"\nValidate: {path}")
         if not rep.errors and not rep.warnings:
-            print("  全部通过")
+            print("  All checks passed")
         for msg in rep.errors:
-            print(f"  [错误] {msg}")
+            print(f"  [Error] {msg}")
         for msg in rep.warnings:
-            print(f"  [提醒] {msg}")
+            print(f"  [Warning] {msg}")
         for msg in rep.infos:
-            print(f"  [建议] {msg}")
+            print(f"  [Suggestion] {msg}")
         if rep.errors:
-            print(f"  结论：未通过（{len(rep.errors)} 错误，{len(rep.warnings)} 提醒）")
+            print(f"  Result: failed ({len(rep.errors)} errors, {len(rep.warnings)} warnings)")
         else:
-            print(f"  结论：通过（{len(rep.warnings)} 提醒，{len(rep.infos)} 建议）")
+            print(f"  Result: passed ({len(rep.warnings)} warnings, {len(rep.infos)} suggestions)")
         total_errors += len(rep.errors)
 
     sys.exit(1 if total_errors else 0)

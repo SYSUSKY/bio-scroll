@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""bio-record 最小回归测试。
+"""Minimal regression tests for bio-record.
 
-运行：
+Run:
     python tests/run_regression.py
 """
 from __future__ import annotations
@@ -23,51 +23,51 @@ def run(args: list[str], cwd: Path = SKILL_DIR) -> subprocess.CompletedProcess[s
 def main() -> int:
     failures: list[str] = []
 
-    # 1. 合规记录应通过严格校验
+    # 1. A compliant record passes strict validation.
     good = "tests/fixtures/records/good-cell-culture.md"
     r = run(["scripts/check_record.py", good, "--strict"])
     print(r.stdout)
     if r.returncode != 0:
-        failures.append("合规记录未通过严格校验")
+        failures.append("Compliant record failed strict validation")
 
-    # 2. 缺资源信息的记录应被严格校验拦截
+    # 2. A record missing resource metadata is blocked in strict mode.
     missing = "tests/fixtures/records/missing-resource-wb.md"
     r = run(["scripts/check_record.py", missing, "--strict"])
     print(r.stdout)
     if r.returncode == 0:
-        failures.append("缺资源信息记录未被拦截")
+        failures.append("Record missing resource metadata was not blocked")
 
-    # 3. 测试 manifest 应通过存在性、大小和哈希校验
+    # 3. The test manifest passes existence, size, and hash verification.
     manifest = "tests/fixtures/records/data-manifest.json"
     r = run(["scripts/manifest.py", "verify", "--manifest", manifest])
     print(r.stdout)
     if r.returncode != 0:
-        failures.append("测试 manifest 未通过校验")
+        failures.append("Test manifest failed verification")
 
-    # 4. 知识库检索可用
+    # 4. Knowledge-base search works.
     r = run(["scripts/search_knowledge.py", "--list"])
     print(r.stdout)
     if r.returncode != 0:
-        failures.append("知识库列表检索失败")
+        failures.append("Knowledge-base list search failed")
 
-    # 5. Protocol 目录检索与生命周期状态可用
+    # 5. Protocol catalog search and lifecycle status work.
     r = run(["scripts/search_protocols.py", "--keyword", "细胞", "--status", "active", "--limit", "3"])
     print(r.stdout)
     if r.returncode != 0:
-        failures.append("Protocol 目录检索失败")
+        failures.append("Protocol catalog search failed")
 
-    # 6. 计划生成冒烟测试，并检查设计清单已写入
+    # 6. Plan generation smoke test; verify design checklist is written.
     with tempfile.TemporaryDirectory() as tmp:
         r = run(["scripts/new_plan.py", "--type", "细胞培养", "--title", "示例计划", "--outdir", tmp])
         print(r.stdout)
         if r.returncode != 0:
-            failures.append("实验计划生成失败")
+            failures.append("Experiment plan generation failed")
         plan_path = next(Path(tmp).glob("plan-*.md"))
         plan_text = plan_path.read_text(encoding="utf-8")
         if "实验设计清单" not in plan_text or "统计设计" not in plan_text:
-            failures.append("实验计划缺少设计清单内容")
+            failures.append("Plan missing design checklist content")
 
-    # 7. 记录元数据 JSON/CSV 导出可用
+    # 7. Record metadata JSON/CSV export works.
     with tempfile.TemporaryDirectory() as tmp:
         record = SKILL_DIR / "tests/fixtures/records/good-cell-culture.md"
         manifest = SKILL_DIR / "tests/fixtures/records/data-manifest.json"
@@ -75,26 +75,26 @@ def main() -> int:
         r = run(["scripts/export_metadata.py", "--record", str(record), "--manifest", str(manifest), "--out", str(json_out)])
         print(r.stdout)
         if r.returncode != 0 or not json_out.exists():
-            failures.append("记录元数据 JSON 导出失败")
+            failures.append("Record metadata JSON export failed")
         else:
             metadata = json.loads(json_out.read_text(encoding="utf-8"))
             if not metadata["resources"] or not metadata["manifest"]["entries"]:
-                failures.append("元数据导出缺少资源或清单条目")
+                failures.append("Metadata export missing resources or manifest entries")
 
         csv_prefix = Path(tmp) / "metadata"
         r = run(["scripts/export_metadata.py", "--record", str(record), "--manifest", str(manifest), "--format", "csv", "--out", str(csv_prefix)])
         print(r.stdout)
         if r.returncode != 0:
-            failures.append("记录元数据 CSV 导出失败")
+            failures.append("Record metadata CSV export failed")
         if not csv_prefix.with_suffix(".resources.csv").exists():
-            failures.append("CSV 资源表未生成")
+            failures.append("CSV resource table was not generated")
 
     if failures:
-        print("\n回归失败：")
+        print("\nRegression failures:")
         for item in failures:
             print(f"- {item}")
         return 1
-    print("\n全部回归测试通过。")
+    print("\nAll regression tests passed.")
     return 0
 
 

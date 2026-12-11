@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""把 Markdown 实验记录渲染为实验室格式 A4 Word。
+"""Render a Markdown record into an A4 lab-format Word document.
 
-用法：
+Usage:
     python build_docx.py record.md -o record.docx
-    python build_docx.py --compile a.md b.md -o book.docx --project "<课题名称>"
-    python build_docx.py record.md -o record.docx --template "<可选机构 Word 模板>"
+    python build_docx.py --compile a.md b.md -o book.docx --project "<project>"
+    python build_docx.py record.md -o record.docx --template "<optional institutional Word template>"
 """
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ try:
     from docx.oxml.ns import qn
     from docx.shared import Cm, Pt, RGBColor
 except ImportError:
-    print("缺少 python-docx，请先运行：python -m pip install -r requirements.txt")
+    print("python-docx is required; run: python -m pip install -r requirements.txt")
     sys.exit(2)
 
 if hasattr(sys.stdout, "reconfigure"):
@@ -57,7 +57,7 @@ def load_config(path: Path | None) -> dict:
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
         except json.JSONDecodeError as exc:
-            print(f"错误：配置文件不是合法 JSON：{path}（{exc}）")
+            print(f"Error: invalid JSON configuration: {path} ({exc})")
             sys.exit(2)
         for key, value in data.items():
             if isinstance(value, dict) and isinstance(cfg.get(key), dict):
@@ -663,20 +663,20 @@ def fill_template(template: Path, out_path: Path, rec: dict, cfg: dict) -> None:
             table = doc.tables[int(pos["table"])]
             cell = table.rows[int(pos["row"])].cells[int(pos["col"])]
         except (KeyError, IndexError, ValueError, TypeError):
-            print(f"提醒：cell_mapping 定位失败，跳过：{key}")
+            print(f"Warning: cell_mapping position unavailable, skipped: {key}")
             continue
         cell.text = ""
         set_run_text(cell.paragraphs[0].add_run(), value)
         filled += 1
     doc.save(out_path)
     if filled or missing:
-        print(f"表格填充：{filled} 格")
+        print(f"Table cells filled: {filled}")
     if missing:
-        print("待补格：" + "；".join(missing))
+        print("Cells pending: " + "；".join(missing))
 
 
 def clean_core_metadata(doc) -> None:
-    """去掉默认生成说明和未填写的最后修改人，避免遗留模板元数据。"""
+    """Remove default generator comments and blank last-modified-by metadata."""
     core = doc.core_properties._element
     dc_ns = "http://purl.org/dc/elements/1.1/"
     for tag in (f"{{{dc_ns}}}description", f"{{{dc_ns}}}comments"):
@@ -690,7 +690,7 @@ def build_single(path: Path, out_path: Path, cfg: dict, template: Path | None) -
     out_path.parent.mkdir(parents=True, exist_ok=True)
     if template:
         fill_template(template, out_path, rec, cfg)
-        print(f"已生成（机构模板）：{out_path}")
+        print(f"Generated (institutional template): {out_path}")
         return
 
     doc = Document()
@@ -706,7 +706,7 @@ def build_single(path: Path, out_path: Path, cfg: dict, template: Path | None) -
     doc.core_properties.author = rec["fm"].get("recorder", "")
     clean_core_metadata(doc)
     doc.save(out_path)
-    print(f"已生成：{out_path}")
+    print(f"Generated: {out_path}")
 
 
 def build_compile(paths: list[Path], out_path: Path, cfg: dict,
@@ -732,30 +732,30 @@ def build_compile(paths: list[Path], out_path: Path, cfg: dict,
         render_record(doc, rec, cfg, page_break_before=True)
 
     enable_update_fields(doc)
-    doc.core_properties.title = f"{project or '实验'}记录本"
+    doc.core_properties.title = f"{project or 'Experiment'} notebook"
     doc.core_properties.author = recorder
     clean_core_metadata(doc)
     doc.save(out_path)
-    print(f"已生成汇编：{out_path}（{len(recs)} 条记录）")
+    print(f"Generated notebook: {out_path} ({len(recs)} records)")
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Markdown 实验记录 → 实验室格式 Word")
-    parser.add_argument("files", nargs="+", help="一个或多个 .md 记录文件")
-    parser.add_argument("-o", "--output", required=True, help="输出 .docx 路径")
-    parser.add_argument("--compile", action="store_true", help="汇编成记录本（封面+目录）")
-    parser.add_argument("--template", help="机构 Word 模板（含 {{字段名}} 占位符或配合 cell_mapping）")
-    parser.add_argument("--no-template", action="store_true", help="忽略配置中的机构模板")
-    parser.add_argument("--config", help="机构配置文件，默认 assets/institution/config.json")
-    parser.add_argument("--project", default="", help="汇编封面：课题/项目")
-    parser.add_argument("--recorder", default="", help="汇编封面：实验人")
-    parser.add_argument("--notebook", default="", help="汇编封面：记录本编号")
+    parser = argparse.ArgumentParser(description="Convert Markdown records to lab-format Word")
+    parser.add_argument("files", nargs="+", help="One or more .md record files")
+    parser.add_argument("-o", "--output", required=True, help="Output .docx path")
+    parser.add_argument("--compile", action="store_true", help="Compile records into a notebook with cover and TOC")
+    parser.add_argument("--template", help="Institutional Word template with {{field}} placeholders or cell_mapping")
+    parser.add_argument("--no-template", action="store_true", help="Ignore the configured institutional template")
+    parser.add_argument("--config", help="Institutional configuration; defaults to assets/institution/config.json")
+    parser.add_argument("--project", default="", help="Compiled cover: project name")
+    parser.add_argument("--recorder", default="", help="Compiled cover: recorder")
+    parser.add_argument("--notebook", default="", help="Compiled cover: notebook ID")
     args = parser.parse_args()
 
     files = [Path(f).expanduser() for f in args.files]
     missing = [str(f) for f in files if not f.exists()]
     if missing:
-        print(f"错误：文件不存在：{'、'.join(missing)}")
+        print(f"Error: files not found: {'、'.join(missing)}")
         sys.exit(2)
 
     config_path = Path(args.config).expanduser() if args.config else DEFAULT_CONFIG
@@ -770,25 +770,25 @@ def main() -> None:
             if candidate and candidate.exists():
                 template = candidate
         if template and not template.exists():
-            print(f"错误：找不到机构模板：{template}")
+            print(f"Error: institutional template not found: {template}")
             sys.exit(2)
 
     out_path = Path(args.output).expanduser()
 
     if args.compile:
         if template:
-            print("提醒：汇编模式不支持固定表格模板，已使用内置版式")
+            print("Warning: compile mode does not use a fixed table template; the built-in layout is used")
         project = args.project or (parse_record(files[0])["fm"].get("project", "") if files else "")
         recorder = args.recorder or (parse_record(files[0])["fm"].get("recorder", "") if files else "")
         notebook = args.notebook or (cfg.get("extra_fields") or {}).get("记录本编号", "")
         build_compile(files, out_path, cfg, project, recorder, notebook)
     else:
         if len(files) > 1:
-            print("错误：非汇编模式只接受一个文件；多条记录请加 --compile")
+            print("Error: non-compile mode accepts one file; use --compile for multiple records")
             sys.exit(2)
         build_single(files[0], out_path, cfg, template)
 
-    print("提示：目录与页码域首次打开时可能需要按 F9 更新；已在文档设置中开启自动更新。")
+    print("Note: TOC and page fields may require F9 on first open; automatic field update is enabled in document settings.")
 
 
 if __name__ == "__main__":

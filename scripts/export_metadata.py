@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""导出记录、资源和清单的结构化元数据。
+"""Export structured metadata for a record, resources, and manifest.
 
-用法：
-    python scripts/export_metadata.py --record <记录.md> --out metadata.json
-    python scripts/export_metadata.py --record <记录.md> --manifest data-manifest.json --format csv --out metadata
+Usage:
+    python scripts/export_metadata.py --record <record.md> --out metadata.json
+    python scripts/export_metadata.py --record <record.md> --manifest data-manifest.json --format csv --out metadata
 """
 from __future__ import annotations
 
@@ -145,7 +145,7 @@ def load_manifest(path: Path | None) -> dict[str, object] | None:
     try:
         return json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError:
-        return {"error": "manifest JSON 解析失败", "path": str(path)}
+        return {"error": "Manifest JSON parse failed", "path": str(path)}
 
 
 def build_metadata(record: Path, manifest_path: Path | None) -> dict[str, object]:
@@ -178,11 +178,11 @@ def write_csv(records: list[dict[str, object]], out: Path) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="导出实验记录结构化元数据")
-    parser.add_argument("--record", required=True, help="实验记录 Markdown")
-    parser.add_argument("--manifest", help="原始数据 manifest JSON")
+    parser = argparse.ArgumentParser(description="Export structured record metadata")
+    parser.add_argument("--record", required=True, help="Record Markdown file")
+    parser.add_argument("--manifest", help="Raw-data manifest JSON")
     parser.add_argument("--format", choices=["json", "csv"], default="json")
-    parser.add_argument("--out", help="输出文件或 CSV 前缀")
+    parser.add_argument("--out", help="Output file or CSV prefix")
     parser.add_argument("--section", choices=["record", "resources", "manifest", "all"], default="all")
     args = parser.parse_args()
 
@@ -194,7 +194,7 @@ def main() -> None:
         out = Path(args.out).expanduser().resolve() if args.out else record.with_suffix(".metadata.json")
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
-        print(f"已导出 JSON：{out}")
+        print(f"Exported JSON: {out}")
         return
 
     base = Path(args.out).expanduser().resolve() if args.out else record.with_suffix(".metadata")
@@ -209,7 +209,7 @@ def main() -> None:
     for section in selected:
         suffix = f".{section}.csv" if args.section == "all" else ".csv"
         write_csv(sections[section], base.with_suffix(suffix))
-        print(f"已导出 {section} CSV：{base.with_suffix(suffix)}")
+        print(f"Exported {section} CSV: {base.with_suffix(suffix)}")
 
 
 if __name__ == "__main__":

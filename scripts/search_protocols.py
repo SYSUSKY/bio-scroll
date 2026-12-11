@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""检索合规 Protocol 目录。
+"""Search the local protocol catalog.
 
-只读取本地 catalog；不联网下载版权材料。link-only 来源只输出题录和原始链接。
+Only the local catalog is read; copyrighted materials are not downloaded.
+Link-only sources return citation metadata and the original URL.
 
-用法：
+Usage:
     python scripts/search_protocols.py --keyword "Western blot"
-    python scripts/search_protocols.py --category "流式细胞术" --grade A
+    python scripts/search_protocols.py --category "flow cytometry" --grade A
     python scripts/search_protocols.py --action include --limit 20
 """
 from __future__ import annotations
@@ -26,7 +27,7 @@ CATALOG = SKILL_DIR / "assets" / "protocol-library" / "catalog" / "sources.csv"
 
 def load_rows() -> list[dict[str, str]]:
     if not CATALOG.exists():
-        raise SystemExit(f"找不到 Protocol 目录：{CATALOG}")
+        raise SystemExit(f"Protocol catalog not found: {CATALOG}")
     with CATALOG.open(encoding="utf-8-sig", newline="") as fh:
         return list(csv.DictReader(fh))
 
@@ -58,7 +59,7 @@ def matches(row: dict[str, str], keyword: str, category: str, grade: str, action
 
 
 def fmt(row: dict[str, str]) -> dict[str, str]:
-    local = row["github_path"] if row["github_action"] == "include" else "link-only: 原始链接，不随技能分发"
+    local = row["github_path"] if row["github_action"] == "include" else "link-only: original URL; not bundled with the skill"
     return {
         "id": row["id"],
         "category": row["category"],
@@ -81,15 +82,15 @@ def fmt(row: dict[str, str]) -> dict[str, str]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="检索本地合规 Protocol 目录")
-    parser.add_argument("--keyword", help="标题、作者、用途或类别关键词")
-    parser.add_argument("--category", help="按目录类别精确匹配")
-    parser.add_argument("--grade", choices=["A", "A-", "B+"], help="质量等级")
+    parser = argparse.ArgumentParser(description="Search the local protocol catalog")
+    parser.add_argument("--keyword", help="Keyword in title, authors, use, or category")
+    parser.add_argument("--category", help="Exact catalog category")
+    parser.add_argument("--grade", choices=["A", "A-", "B+"], help="Quality grade")
     parser.add_argument("--action", choices=["include", "link-only", "all"], default="all")
     parser.add_argument("--status", choices=["active", "deprecated", "superseded", "archived"], default="all")
-    parser.add_argument("--due", action="store_true", help="只列出已到复核日期的来源")
+    parser.add_argument("--due", action="store_true", help="List only sources due for review")
     parser.add_argument("--limit", type=int, default=10)
-    parser.add_argument("--json", action="store_true", help="输出 JSON")
+    parser.add_argument("--json", action="store_true", help="Output JSON")
     args = parser.parse_args()
 
     rows = load_rows()
@@ -100,20 +101,20 @@ def main() -> None:
         print(json.dumps([fmt(r) for r in hits], ensure_ascii=False, indent=2))
         return
 
-    print(f"命中 {len(hits)} 条（目录共 {len(rows)} 条）")
+    print(f"Matched {len(hits)} sources (catalog total: {len(rows)})")
     for row in hits:
         item = fmt(row)
         print("\n" + f"[{item['id']}] {item['title']}")
-        print(f"  类别：{item['category']}；等级：{item['grade']}；许可：{item['license']}")
-        print(f"  作者/机构：{item['authors']}；年份：{item['year']}")
-        print(f"  用途：{item['use_for']}")
-        print(f"  本地材料：{item['local_path']}")
-        print(f"  链接：{item['url']}")
-        print(f"  生命周期：{item['lifecycle_status']}；维护人：{item['owner'] or '未填'}；复核：{item['review_date'] or '未填'}；下次复核：{item['next_review_date'] or '未填'}")
+        print(f"  Category: {item['category']}; Grade: {item['grade']}; License: {item['license']}")
+        print(f"  Authors/Organization: {item['authors']}; Year: {item['year']}")
+        print(f"  Use: {item['use_for']}")
+        print(f"  Local material: {item['local_path']}")
+        print(f"  URL: {item['url']}")
+        print(f"  Lifecycle: {item['lifecycle_status']}; Owner: {item['owner'] or 'not set'}; Review: {item['review_date'] or 'not set'}; Next review: {item['next_review_date'] or 'not set'}")
         if item["superseded_by"]:
-            print(f"  替代来源：{item['superseded_by']}")
+            print(f"  Superseded by: {item['superseded_by']}")
     if len(hits) == args.limit and len(rows) > args.limit:
-        print("\n提示：结果被截断，可缩小关键词或提高 --limit。")
+        print("\nNote: results are truncated; narrow the keyword or increase --limit.")
 
 
 if __name__ == "__main__":

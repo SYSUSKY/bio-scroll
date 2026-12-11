@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""检索本地实验知识库。
+"""Search the local wet-lab knowledge base.
 
-知识库是提炼后的通用实验要点，不含版权全文；需要原始出处时按文件末尾的
-“依据”回查 assets/protocol-library/catalog/sources.csv 或原始链接。
+The knowledge base contains distilled general guidance, not copyrighted full texts.
+For original sources, follow the citations at the end of each note or check
+assets/protocol-library/catalog/sources.csv.
 
-用法：
+Usage:
     python scripts/search_knowledge.py --list
-    python scripts/search_knowledge.py --keyword "支原体"
-    python scripts/search_knowledge.py --category cell-culture --keyword "胰酶"
-    python scripts/search_knowledge.py --keyword "同源重组" --json
+    python scripts/search_knowledge.py --keyword "mycoplasma"
+    python scripts/search_knowledge.py --category cell-culture --keyword "trypsin"
+    python scripts/search_knowledge.py --keyword "homologous recombination" --json
 """
 from __future__ import annotations
 
@@ -26,7 +27,7 @@ KNOWLEDGE_DIR = SKILL_DIR / "references" / "knowledge"
 
 def load_files() -> list[Path]:
     if not KNOWLEDGE_DIR.exists():
-        raise SystemExit(f"找不到知识库目录：{KNOWLEDGE_DIR}")
+        raise SystemExit(f"Knowledge-base directory not found: {KNOWLEDGE_DIR}")
     return sorted(p for p in KNOWLEDGE_DIR.glob("*.md") if p.name != "index.md")
 
 
@@ -51,19 +52,19 @@ def snippets(path: Path, keyword: str, max_hits: int = 3) -> list[str]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="检索本地实验知识库")
-    parser.add_argument("--keyword", help="关键词，大小写不敏感")
-    parser.add_argument("--category", help="文件名词干，如 cell-culture、molecular-cloning")
-    parser.add_argument("--list", action="store_true", help="列出全部知识文件")
+    parser = argparse.ArgumentParser(description="Search the local wet-lab knowledge base")
+    parser.add_argument("--keyword", help="Case-insensitive keyword")
+    parser.add_argument("--category", help="File stem, such as cell-culture or molecular-cloning")
+    parser.add_argument("--list", action="store_true", help="List all knowledge files")
     parser.add_argument("--limit", type=int, default=10)
-    parser.add_argument("--json", action="store_true", help="输出 JSON")
+    parser.add_argument("--json", action="store_true", help="Output JSON")
     args = parser.parse_args()
 
     files = load_files()
     if args.category:
         files = [p for p in files if p.stem == args.category]
         if not files:
-            raise SystemExit(f"没有这个类别：{args.category}（用 --list 查看）")
+            raise SystemExit(f"Category not found: {args.category} (use --list to see available categories)")
 
     rows = []
     for path in files:
@@ -84,22 +85,22 @@ def main() -> None:
         return
 
     if args.list:
-        print(f"知识库共 {len(files)} 个文件：")
+        print(f"Knowledge base contains {len(files)} files:")
         for path in files:
             print(f"- {path.stem}: {title_of(path)}")
         return
 
     if not rows:
-        print("没有命中。可换关键词，或先用 --list 查看知识库范围。")
+        print("No matches. Try another keyword or use --list to inspect the knowledge base.")
         return
 
-    print(f"命中 {len(rows)} 个知识文件：")
+    print(f"Matched {len(rows)} knowledge files:")
     for row in rows:
         print(f"\n[{row['category']}] {row['title']}")
-        print(f"  文件：{row['path']}")
+        print(f"  File: {row['path']}")
         for hit in row["hits"]:
             print(f"  {hit}")
-    print("\n提示：知识库是提炼要点；写记录/计划时仍需结合本机构模板与试剂说明书。")
+    print("\nNote: the knowledge base gives distilled guidance; follow local templates and reagent manuals for final records and plans.")
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""生成实验计划初稿（模块二）。
+"""Generate a draft experiment plan (module two).
 
-计划不是正式实验记录；执行后再用 new_record.py 建档。
+A plan is not a final record. After the experiment, create a formal record with new_record.py.
 """
 from __future__ import annotations
 
@@ -145,20 +145,20 @@ def build_plan(profile_key: str, prof: dict, args: argparse.Namespace, sources: 
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="生成实验计划初稿")
-    parser.add_argument("--type", default="通用湿实验", help="实验类型，参考 record-profiles.json")
-    parser.add_argument("--title", required=True, help="计划名称：对象 + 处理 + 检测指标")
-    parser.add_argument("--date", default=dt.date.today().isoformat(), help="计划日期 YYYY-MM-DD")
-    parser.add_argument("--recorder", default="", help="记录人")
-    parser.add_argument("--project", default="", help="所属项目")
-    parser.add_argument("--sources", default="", help="Protocol 目录 ID，分号分隔，如 PRT-03;FLW-03")
-    parser.add_argument("--outdir", default=".", help="输出目录")
+    parser = argparse.ArgumentParser(description="Generate a draft experiment plan")
+    parser.add_argument("--type", default="通用湿实验", help="Experiment type; see record-profiles.json")
+    parser.add_argument("--title", required=True, help="Plan title: object + treatment + readout")
+    parser.add_argument("--date", default=dt.date.today().isoformat(), help="Plan date YYYY-MM-DD")
+    parser.add_argument("--recorder", default="", help="Recorder name")
+    parser.add_argument("--project", default="", help="Related project")
+    parser.add_argument("--sources", default="", help="Protocol catalog IDs separated by semicolons, such as PRT-03;FLW-03")
+    parser.add_argument("--outdir", default=".", help="Output directory")
     args = parser.parse_args()
 
     try:
         dt.date.fromisoformat(args.date)
     except ValueError:
-        raise SystemExit("日期应为 YYYY-MM-DD")
+        raise SystemExit("Date must be YYYY-MM-DD")
 
     profiles = load_profiles()
     profile_key, prof = resolve_profile(profiles, args.type.strip())
@@ -176,7 +176,7 @@ def main() -> None:
         else:
             missing.append(sid)
     if missing:
-        raise SystemExit(f"目录中未找到来源 ID：{', '.join(missing)}")
+        raise SystemExit(f"Source IDs not found in catalog: {', '.join(missing)}")
 
     outdir = Path(args.outdir).expanduser().resolve()
     outdir.mkdir(parents=True, exist_ok=True)
@@ -189,9 +189,9 @@ def main() -> None:
         suffix += 1
 
     out_path.write_text(build_plan(profile_key, prof, args, sources, guide, checklist), encoding="utf-8")
-    print(f"已创建实验计划：{out_path}")
-    print(f"类型：{prof.get('label', profile_key)}；参考来源：{len(sources)} 条")
-    print("下一步：补全样本量、对照、参数和时间安排；实验完成后用 new_record.py 建立正式记录。")
+    print(f"Created plan: {out_path}")
+    print(f"Type: {prof.get('label', profile_key)}; references: {len(sources)}")
+    print("Next: complete sample size, controls, parameters, and schedule; after the experiment, create a formal record with new_record.py.")
 
 
 if __name__ == "__main__":
