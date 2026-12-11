@@ -216,8 +216,7 @@
       "RT-PCR",
       "RNA提取",
       "定量PCR",
-      "逆转录",
-      "PCR"
+      "逆转录"
     ],
     "repro": [
       {
@@ -862,6 +861,287 @@
       {
         "label": "检测程序",
         "pattern": "程序|循环|measure"
+      }
+    ]
+  },
+  "分子克隆": {
+    "label": "分子克隆（酶切/连接/转化/鉴定）",
+    "sections": [
+      "实验目的",
+      "实验材料与仪器",
+      "构建关键信息记录",
+      "实验步骤",
+      "实验结果",
+      "结果小结",
+      "讨论思考"
+    ],
+    "template": null,
+    "multi_day": true,
+    "aliases": [
+      "克隆",
+      "酶切",
+      "连接",
+      "转化",
+      "质粒构建",
+      "重组",
+      "菌落PCR",
+      "质粒提取"
+    ],
+    "material_table": [
+      "试剂或材料名称",
+      "供应商",
+      "货号",
+      "批号"
+    ],
+    "key_table": [
+      "载体名称",
+      "载体编号/来源",
+      "插入片段",
+      "酶切位点",
+      "连接/重组方法",
+      "载体与插入摩尔比",
+      "感受态菌株",
+      "抗生素",
+      "筛选标记",
+      "测序引物"
+    ],
+    "repro": [
+      {
+        "label": "载体与插入片段",
+        "pattern": "载体|插入片段|片段"
+      },
+      {
+        "label": "酶与反应条件",
+        "pattern": "酶切|限制酶|连接|重组|T4|同源"
+      },
+      {
+        "label": "转化条件",
+        "pattern": "转化|热激|感受态|42"
+      },
+      {
+        "label": "克隆数与鉴定",
+        "pattern": "克隆|菌落|菌落PCR|酶切鉴定"
+      },
+      {
+        "label": "测序结果",
+        "pattern": "测序|峰图|\\.ab1|Sanger"
+      }
+    ]
+  },
+  "PCR扩增": {
+    "label": "PCR 扩增与产物回收",
+    "sections": [
+      "实验目的",
+      "实验材料与仪器",
+      "引物与反应体系",
+      "扩增程序",
+      "产物检测与回收",
+      "实验结果",
+      "结果小结",
+      "讨论思考"
+    ],
+    "template": null,
+    "multi_day": false,
+    "aliases": [
+      "PCR",
+      "高保真PCR",
+      "菌液PCR",
+      "扩增"
+    ],
+    "repro": [
+      {
+        "label": "模板与引物",
+        "pattern": "模板|引物|primer"
+      },
+      {
+        "label": "聚合酶与反应体系",
+        "pattern": "聚合酶|Mix|dNTP|Mg"
+      },
+      {
+        "label": "退火温度与循环数",
+        "pattern": "退火|循环|°C"
+      },
+      {
+        "label": "产物大小与回收",
+        "pattern": "bp|产物|回收|胶"
+      }
+    ]
+  },
+  "原核表达与纯化": {
+    "label": "原核表达与蛋白纯化",
+    "sections": [
+      "实验目的",
+      "实验材料与仪器",
+      "表达构建与条件",
+      "诱导表达",
+      "蛋白纯化",
+      "实验结果",
+      "结果小结",
+      "讨论思考"
+    ],
+    "template": null,
+    "multi_day": true,
+    "aliases": [
+      "原核表达",
+      "蛋白表达",
+      "纯化",
+      "Ni-NTA",
+      "GST",
+      "包涵体"
+    ],
+    "key_table": [
+      "表达载体",
+      "宿主菌株",
+      "标签",
+      "诱导条件",
+      "纯化方法",
+      "缓冲液",
+      "洗脱条件"
+    ],
+    "repro": [
+      {
+        "label": "表达载体与宿主",
+        "pattern": "载体|宿主|BL21|Rosetta|Origami"
+      },
+      {
+        "label": "诱导条件",
+        "pattern": "IPTG|诱导|OD600|°C"
+      },
+      {
+        "label": "溶解度",
+        "pattern": "上清|沉淀|可溶|包涵体"
+      },
+      {
+        "label": "纯化与纯度",
+        "pattern": "纯化|Ni-NTA|GST|SDS-PAGE|纯度"
+      }
+    ]
+  },
+  "细胞增殖与毒性": {
+    "label": "细胞增殖与毒性检测",
+    "sections": [
+      "实验目的",
+      "实验材料",
+      "细胞接种与处理",
+      "检测步骤",
+      "实验结果",
+      "结果小结",
+      "讨论思考"
+    ],
+    "template": null,
+    "multi_day": false,
+    "aliases": [
+      "CCK-8",
+      "MTT",
+      "细胞活力",
+      "增殖",
+      "毒性",
+      "BrdU",
+      "EdU",
+      "CFSE"
+    ],
+    "repro": [
+      {
+        "label": "细胞数与板型",
+        "pattern": "细胞数|个/孔|96孔|板"
+      },
+      {
+        "label": "药物浓度与时间",
+        "pattern": "浓度|μM|mM|h"
+      },
+      {
+        "label": "检测试剂与波长",
+        "pattern": "CCK-8|MTT|BrdU|EdU|CFSE|nm"
+      },
+      {
+        "label": "空白与对照",
+        "pattern": "空白|对照|溶剂"
+      },
+      {
+        "label": "活率或抑制率",
+        "pattern": "活率|抑制率|增殖"
+      }
+    ]
+  },
+  "细胞迁移与侵袭": {
+    "label": "细胞迁移与侵袭",
+    "sections": [
+      "实验目的",
+      "实验材料",
+      "细胞准备",
+      "迁移或侵袭实验",
+      "实验结果",
+      "结果小结",
+      "讨论思考"
+    ],
+    "template": null,
+    "multi_day": false,
+    "aliases": [
+      "Transwell",
+      "迁移",
+      "侵袭",
+      "划痕",
+      "wound healing"
+    ],
+    "repro": [
+      {
+        "label": "小室与包被",
+        "pattern": "小室|Transwell|孔径|Matrigel|包被"
+      },
+      {
+        "label": "细胞数与趋化剂",
+        "pattern": "细胞数|血清|趋化"
+      },
+      {
+        "label": "时间与条件",
+        "pattern": "h|时间|37"
+      },
+      {
+        "label": "固定染色与计数",
+        "pattern": "固定|结晶紫|计数|视野"
+      }
+    ]
+  },
+  "细胞凋亡检测": {
+    "label": "细胞凋亡检测",
+    "sections": [
+      "实验目的",
+      "实验材料",
+      "诱导与收集",
+      "染色与检测",
+      "实验结果",
+      "结果小结",
+      "讨论思考"
+    ],
+    "template": null,
+    "multi_day": false,
+    "aliases": [
+      "凋亡",
+      "Annexin V",
+      "TUNEL",
+      "caspase",
+      "PI"
+    ],
+    "repro": [
+      {
+        "label": "诱导条件",
+        "pattern": "诱导|浓度|时间|h"
+      },
+      {
+        "label": "收集方式",
+        "pattern": "收集|上清|消化|EDTA"
+      },
+      {
+        "label": "染料与缓冲液",
+        "pattern": "Annexin|PI|7-AAD|TUNEL|caspase|缓冲液"
+      },
+      {
+        "label": "孵育与上机",
+        "pattern": "孵育|min|上机|流式"
+      },
+      {
+        "label": "对照",
+        "pattern": "对照|单染|空白"
       }
     ]
   }

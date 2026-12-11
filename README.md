@@ -2,27 +2,29 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-A dual-module wet-lab biology skill for experimental records, result analysis, protocol lookup, and experiment planning.
+A dual-module wet-lab biology skill for experimental records, result analysis, protocol lookup, and experiment planning, with a shared knowledge base covering common wet-lab methods.
 
 ## Features
 
 ### Module 1: Experimental records and result analysis
 
-- Generate record skeletons by experiment type and validate required fields, reproducibility, and traceability chains.
+- Generate record skeletons from 27 record profiles (including a generic fallback) and validate required fields, reproducibility, and traceability chains.
 - Organize observations, measurements, source file names, negative results, anomalies, and rework records.
 - Help analyze missing signals, contamination, abnormal bands, invalid controls, and other issues, then propose verifiable next steps.
+- Cover cell culture, primary cells, molecular cloning, PCR, protein expression and purification, flow cytometry, IHC/IF, plate-based functional assays, and lab safety.
 
 ### Module 2: Protocol lookup and experiment planning
 
 - Search the local compliance catalog for open materials, linked sources, and applicable restrictions.
 - Compare methods, reagents, sample requirements, and risks before drafting experiment plans, pilot studies, or teaching SOPs.
+- Use the knowledge base to check key parameters, common omissions, and troubleshooting paths before committing to a plan.
 
 ## Repository layout
 
 - `SKILL.md`: main workflow and trigger rules for the skill.
-- `scripts/`: record generation, strict validation, Word compilation, protocol lookup, and planning scripts.
+- `scripts/`: record generation, strict validation, Word compilation, protocol lookup, knowledge search, and planning scripts.
 - `assets/`: experiment-type profiles, anonymized legacy methods, protocol catalog, and open materials.
-- `references/`: field dictionary, recording rules, reproducibility checklist, result analysis, and protocol planning guidance.
+- `references/`: recording rules, reproducibility checklist, result analysis, protocol planning, and the knowledge base under `references/knowledge/`.
 - `agents/`: panel metadata configuration.
 
 ## Requirements and examples
@@ -31,6 +33,7 @@ Install the Python dependencies listed in `requirements.txt`, then run the scrip
 
 ```bash
 python scripts/search_protocols.py --keyword "western blot"
+python scripts/search_knowledge.py --keyword "支原体"
 python scripts/new_record.py --type "Western blot" --title "Record title" --recorder "Recorder" --outdir ./records
 ```
 
@@ -43,6 +46,7 @@ python scripts/check_record.py <record.md> --strict
 ## Material boundary
 
 - `assets/protocol-library/corpus/open/` contains only redistributable open-license materials.
+- `references/knowledge/` is an original synthesis of public manuals, standards, and anonymized training notes; it does not reproduce the source documents. See `NOTICE.md` for provenance and limits.
 - Copyrighted materials, free-access web pages, and CC BY-NC-ND sources are retained as citations, links, and license judgments only; their text or PDFs are not copied into this repository.
 - Third-party attribution, sources, and licenses are listed in `NOTICE.md` and `assets/protocol-library/LICENSES/`.
 

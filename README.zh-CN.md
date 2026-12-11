@@ -2,27 +2,29 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-双模块生物学湿实验技能：实验记录与结果分析、Protocol 查询与实验计划。
+双模块生物学湿实验技能：实验记录与结果分析、Protocol 查询与实验计划，并附通用湿实验知识库。
 
 ## 功能
 
 ### 模块一：实验记录与结果分析
 
-- 按实验类型生成记录骨架，校验必记项、复现性和追溯链。
+- 按 27 种记录配置（含通用骨架）生成记录骨架，校验必记项、复现性和追溯链。
 - 整理现象、数值、原始文件名、阴性结果、异常和返工记录。
 - 辅助分析无信号、污染、条带异常、对照不成立等问题，并给出可验证的下一步。
+- 覆盖细胞培养、原代细胞、分子克隆、PCR、蛋白表达与纯化、流式、IHC/IF、微孔板功能实验和实验室安全。
 
 ### 模块二：Protocol 查询与实验计划
 
 - 在本地合规目录中检索开放材料、链接来源和适用限制。
 - 比对方法、试剂、样本要求和风险，形成实验计划、预实验方案或教学 SOP。
+- 用知识库先核对关键参数、常见漏步和排查路径，再定计划。
 
 ## 目录概览
 
 - `SKILL.md`：技能主流程与触发规则。
-- `scripts/`：记录生成、严格校验、Word 汇编、Protocol 检索和计划生成脚本。
+- `scripts/`：记录生成、严格校验、Word 汇编、Protocol 检索、知识库检索和计划生成脚本。
 - `assets/`：实验类型配置、历史方法文本、Protocol 目录与开放材料。
-- `references/`：字段词典、记录规则、复现性清单、结果分析和 Protocol 计划说明。
+- `references/`：记录规则、复现性清单、结果分析、Protocol 计划说明，以及 `references/knowledge/` 知识库。
 - `agents/`：面板元数据配置。
 
 ## 运行依赖与示例
@@ -31,6 +33,7 @@
 
 ```bash
 python scripts/search_protocols.py --keyword "western blot"
+python scripts/search_knowledge.py --keyword "支原体"
 python scripts/new_record.py --type "Western blot" --title "记录标题" --recorder "实验人" --outdir ./records
 ```
 
@@ -43,6 +46,7 @@ python scripts/check_record.py <记录.md> --strict
 ## 材料边界
 
 - `assets/protocol-library/corpus/open/` 仅保留可分发的开放许可材料。
+- `references/knowledge/` 是对公开说明书、标准和匿名化培训要点的原创整理，不复制原文；来源与边界见 `NOTICE.md`。
 - 版权材料、免费访问网页和 CC BY-NC-ND 材料只保留题录、链接和许可判断，不转存正文或 PDF。
 - 第三方材料的署名、来源和许可证见 `NOTICE.md` 与 `assets/protocol-library/LICENSES/`。
 

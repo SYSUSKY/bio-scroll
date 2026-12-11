@@ -3,8 +3,8 @@ name: bio-record
 display_name: "实验记录与方案"
 license: "Apache-2.0 AND CC-BY-4.0"
 metadata:
-  version: "0.3.1-release"
-description: 双模块生物学湿实验技能。模块一按实验模板撰写、补写、校验和排版实验记录，并辅助结果判读与失败分析；模块二查询合规 Protocol 目录、比对方法和试剂、撰写实验计划或教学 SOP。触发场景包括：写实验记录/记录本/实验日志，整理纸质笔记、语音、照片、仪器导出文件，补写历史记录，分析 Western blot、qPCR、流式、ELISA、ELISpot、IHC/IF、Co-IP、细胞/PBMC、动物或电镜结果，查某类实验 protocol，设计实验组、对照和时间安排，写实验计划、预实验方案或教学 Protocol。不用于纯生信分析记录、临床病历和论文方法学写作。
+  version: "0.4.0"
+description: 双模块生物学湿实验技能，附通用实验知识库。模块一按实验模板撰写、补写、校验和排版实验记录，并辅助结果判读与失败分析；模块二查询合规 Protocol 目录、比对方法和试剂、撰写实验计划或教学 SOP。知识库覆盖细胞培养、原代细胞、分子克隆、PCR、原核表达与纯化、流式、IHC/IF、微孔板功能实验和实验室安全。触发场景包括：写实验记录/记录本/实验日志，整理纸质笔记、语音、照片、仪器导出文件，补写历史记录，分析 Western blot、qPCR、流式、ELISA、ELISpot、IHC/IF、Co-IP、细胞/PBMC、动物、电镜、克隆、蛋白纯化或细胞功能实验结果，查实验要点和注意事项，查某类实验 protocol，设计实验组、对照和时间安排，写实验计划、预实验方案或教学 Protocol。不用于纯生信分析记录、临床病历和论文方法学写作。
 ---
 
 # 实验记录与方案
@@ -18,6 +18,8 @@ description: 双模块生物学湿实验技能。模块一按实验模板撰写�
 
 记录是“本次实际做了什么”，Protocol 是“标准做法和参考来源”。不要把标准步骤直接写成本次已完成事实。
 
+另有**通用实验知识库** `references/knowledge/`，为两个模块提供实验要点、关键参数、常见失败和排查路径。知识库是提炼后的通用参考，不替代本机构 SOP、试剂说明书和仪器手册；具体参数有冲突时，以现行说明书和本机构规范为准。
+
 ## 路由
 
 | 用户意图 | 流程 |
@@ -30,6 +32,7 @@ description: 双模块生物学湿实验技能。模块一按实验模板撰写�
 | 查询某类实验的 Protocol 或来源 | 流程 F |
 | 设计实验组、对照、时间安排，写实验计划 | 流程 G |
 | 把成熟流程写成教学 SOP | 流程 H |
+| 查实验要点、关键参数、注意事项或失败排查 | 流程 J |
 
 ## 通用规则
 
@@ -38,12 +41,13 @@ description: 双模块生物学湿实验技能。模块一按实验模板撰写�
 - **失败和异常必须记录。** 无信号、污染、条带异常、操作失误、返工都要写；阴性结果同样是数据。
 - **结果与讨论分开。** 结果段写现象、数值和原始文件名；小结段概括事实；讨论思考分析原因、漏步和下一步。
 - **来源可追溯。** 引用 Protocol 时写目录编号、题名、版本和链接；link-only 材料不转存、不整段复制。
+- **知识库不当挡箭牌。** 知识库只给通用要点和排查方向；写成“本次必须如何”的参数，必须有说明书、SOP 或记录依据。
 - **定稿前校验。** Markdown 定稿必须通过 `scripts/check_record.py --strict`；出现 0 错误、0 提醒后再生成 Word。
 
 ## 流程 A：新建记录
 
 1. **定类型。** 从 `assets/record-profiles.json` 选最接近的 `experiment_type`，拿到章节骨架。
-2. **读参考方法。** 按 `references/record/template-index.md` 查看该类型必记项；按 `references/record/lab-protocols.md` 找本地历史方法章节。外部合规目录见 `references/protocol/protocol-catalog.md`。
+2. **读参考方法。** 按 `references/record/template-index.md` 查看该类型必记项；按 `references/record/lab-protocols.md` 找本地历史方法章节和常见漏步；按 `references/knowledge/index.md` 找对应的实验要点和排查表。外部合规目录见 `references/protocol/protocol-catalog.md`。
 3. **盘点素材。** 逐份列出照片、语音、文字、仪器文件和可提取字段；缺口合并后一次问 3–5 条，按重要性排序。
 4. **生成骨架。**
 
@@ -128,6 +132,20 @@ description: 双模块生物学湿实验技能。模块一按实验模板撰写�
 
 把成熟流程整理成别人可照做的 Protocol。结构参考 `assets/protocol-library/docs/protocol-template.md`：元数据、目的原理、适用范围、材料表、步骤、质控点、预期结果、故障排查、复现性清单。教学 Protocol 要写清关键参数、对照、预期结果和失败排查，不写空泛注意事项。
 
+## 流程 J：知识库查询
+
+1. 先看索引，再决定读哪份：
+
+   ```bash
+   python scripts/search_knowledge.py --list
+   python scripts/search_knowledge.py --keyword "<关键词>"
+   python scripts/search_knowledge.py --category molecular-cloning --keyword "同源臂"
+   ```
+
+2. 读命中文件的对应小节；需要原始出处时，按文件末尾“依据”回查目录编号或说明书。
+3. 回答分三层：通用要点、本次样本/试剂的具体判断、还缺哪些信息。不要把所有知识库内容一次性倒给用户。
+4. 知识库没有覆盖的，回到流程 F 查合规 Protocol，或明确说“以现行说明书/本机构 SOP 为准”。
+
 ## 定稿门槛
 
 - 记录头、标题、信息行、类型和实验人齐全。
@@ -152,10 +170,11 @@ description: 双模块生物学湿实验技能。模块一按实验模板撰写�
 - `assets/legacy-methods/`：匿名化整理后的历史方法文本。
 - `assets/protocol-library/catalog/`：52 条来源目录、许可审计和引用。
 - `assets/protocol-library/docs/`：Protocol 模板、结果判读清单、评分表、覆盖矩阵、排除说明。
-- `references/record/`：字段词典、模板索引、复现性清单、风格表、记录规则和历史方法对照。
+- `references/record/`：字段词典、模板索引、复现性清单、风格表、记录规则、历史方法对照、数据管理。
+- `references/knowledge/`：细胞培养、原代细胞、分子克隆、PCR、蛋白表达与纯化、流式、IHC/IF、微孔板功能实验、实验室安全。
 - `references/protocol/`：Protocol 目录说明和实验计划写法。
 - `references/analysis/`：结果分析流程。
-- `scripts/`：建记录、校验记录、出 Word、检索目录、生成计划。
+- `scripts/`：建记录、校验记录、出 Word、检索目录、检索知识库、生成计划。
 
 ## 许可
 
