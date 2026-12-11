@@ -14,6 +14,8 @@
    - 计划：FINER、PICOT、SMART、Fisher 三原则、PDCA。
    - 记录：ALCOA+、GLP、IMRaD、Gopen & Swan、MEAL。
    - 讨论：PDSA、5 Whys/Ishikawa、FAIR。
+   - 选题、风险分级、关卡实验与停止标准：`references/writing/experiment-strategy.md`。
+   - 用户要求“去 AI 味”“像人写的”：`references/writing/plain-language.md`，只改表达，不动数据和结论。
 2. 先诊断，不先重写：指出缺的是哪一项，引用原文中的短句作证据。
 3. 给一个最小改法：一句改前、一句改后，再加 1–2 条可执行动作。
 4. 如果理论之间冲突，以本机构模板、现行说明书和记录事实为准。

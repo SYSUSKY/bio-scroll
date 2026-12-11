@@ -1,6 +1,6 @@
 # 湿实验知识库索引
 
-本目录把细胞培养、原代细胞、分子克隆、流式、组化、微孔板检测、安全与数据管理的通用知识集中整理，供模块一的记录撰写、模块二的方法选择和教学 SOP 共用。
+本目录把核酸提取、电泳与转膜、分子克隆、PCR 变体、文库筛选、细胞培养、原代细胞、流式、组化、微孔板检测、安全与数据管理的通用知识集中整理，供模块一的记录撰写、模块二的方法选择和教学 SOP 共用。
 
 知识库回答“这类实验通常怎么做、关键参数在哪里、失败先查什么”，不替代本机构现行 SOP、试剂盒说明书和仪器手册。记录里仍写本次实际做了什么，不能把这里的标准步骤当成已完成事实。
 
@@ -10,10 +10,15 @@
 |---|---|---|---|
 | 细胞培养与细胞库 | `cell-culture.md` | 配液、传代、冻存复苏、细胞状态判断、污染排查 | 细胞培养、传代冻存 |
 | 原代细胞与免疫细胞 | `primary-cells.md` | PBMC、单核巨噬、DC、中性粒、组织消化、磁珠分选、T/B 培养 | 分血、原代细胞分离、B/T 细胞培养 |
-| 分子克隆 | `molecular-cloning.md` | 引物/载体设计、PCR、酶切、连接/重组、转化、菌落 PCR、质粒鉴定 | 分子克隆、PCR 扩增、敲低/过表达 |
+| 核酸提取与质量评估 | `nucleic-acid-prep.md` | 质粒碱裂解、基因组 DNA、RNA 提取、纯度判断、无 RNase 操作 | 分子克隆、RNA 提取与 qPCR、PCR 扩增 |
+| 电泳与转膜 | `electrophoresis.md` | 琼脂糖胶浓度与电压、SDS-PAGE、转膜、封闭、显影与再生 | 分子克隆、PCR 扩增、Western blot |
+| 分子克隆 | `molecular-cloning.md` | 引物/载体设计、酶切、连接/重组、转化、菌落 PCR、质粒鉴定 | 分子克隆、PCR 扩增、敲低/过表达 |
+| PCR 的变体与定量 | `pcr-variants.md` | 引物设计、保真度、RT-PCR、qPCR、RACE、定点突变、易错 PCR、OE-PCR | PCR 扩增、RNA 提取与 qPCR、分子克隆 |
+| 文库构建与筛选 | `library-screening.md` | 基因组/cDNA/宏基因组文库、覆盖度、滴度、杂交/PCR/功能筛选 | 分子克隆、PCR 扩增 |
 | 原核表达与纯化 | `protein-expression.md` | 诱导表达、溶解度判断、Ni-NTA 纯化、透析与定量 | 原核表达与纯化 |
 | 流式细胞术 | `flow-cytometry.md` | panel 设计、补偿、表面/胞内染色、周期/凋亡、分选、marker 选择 | 流式细胞术、流式分选、细胞凋亡检测 |
 | 免疫组化与免疫荧光 | `ihc-if.md` | 取材固定、抗原修复、封闭、抗体、显色、多标、对照与判读 | 免疫组化/免疫荧光 |
+| 显微成像与图像分析 | `microscopy-imaging.md` | 物镜倍率、通道、曝光、原始图、ROI/阈值、对照与图像处理链 | 显微成像与图像分析 |
 | 微孔板与细胞功能 | `plate-assays.md` | MTT/CCK-8、BrdU/CFSE、Transwell、划痕、ELISA/ELISpot、Seahorse | 细胞增殖与毒性、细胞迁移与侵袭、ELISA、ELISpot、Seahorse |
 | 实验室安全 | `lab-safety.md` | 生物/化学安全、离心、液氮、灭菌、废物、急救 | 所有类型 |
 | 数据管理 | `../record/data-management.md` | 原始数据命名、双索引、备份、归档、交接 | 所有类型 |
@@ -32,6 +37,7 @@
 - 考试题里的口语化猜测、带有“不知道为什么”的答案。
 - 仪器操作界面的逐屏截图说明和厂商完整手册；只提炼通用原则，手册本身不转存。
 - 含真实姓名、单位、患者信息、内部流程的表单和 PPT。
+- 课程讲义、课件只提炼通用原理、参数和排查路径；授课人、机构、课程编号、学生名单一律不进知识库。
 - 有版权但无再分发许可的全文；只保留题录和链接。
 
 ## 三、使用方式
@@ -41,7 +47,18 @@
 - 写教学 SOP：以 `assets/protocol-library/docs/protocol-template.md` 为骨架，从本目录取参数和故障排查，不要整段复制教材或说明书。
 - 结果分析：先看对照是否成立，再按 `assets/protocol-library/docs/result-analysis-checklists.md` 排查；本目录只补充“这一步为什么关键”。
 
-## 四、引用与许可
+## 四、按流程找文件
+
+| 阶段 | 先读 | 再读 |
+|---|---|---|
+| 取材、核酸制备与质检 | `nucleic-acid-prep.md` | `electrophoresis.md`（完整性判断） |
+| 扩增、定量与突变 | `pcr-variants.md` | `molecular-cloning.md`（引物与位点） |
+| 酶切、连接、转化、鉴定 | `molecular-cloning.md` | `nucleic-acid-prep.md`（质粒质量） |
+| 分离、转膜与显影 | `electrophoresis.md` | `protein-expression.md`（表达检测） |
+| 表达与纯化 | `protein-expression.md` | `electrophoresis.md`（纯度判断） |
+| 建库与筛选 | `library-screening.md` | `nucleic-acid-prep.md`（DNA 质量） |
+
+## 五、引用与许可
 
 本目录为原创整理，按 CC BY 4.0 授权；事实和参数来自公开教材、通用标准、厂商公开说明书，以及匿名化后的实验室培训材料。未复制受版权保护的原文；引用培训材料时只保留通用参数，不附原文。引用时写：
 

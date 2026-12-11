@@ -3,8 +3,8 @@ name: bio-record
 display_name: "实验记录与方案"
 license: "Apache-2.0 AND CC-BY-4.0"
 metadata:
-  version: "0.8.2"
-description: 双模块生物学湿实验技能，附通用实验知识库、写作理论速查、关键资源表、领域报告指南、原始数据清单、Protocol 生命周期和实验设计清单。模块一按实验模板撰写、补写、校验和排版实验记录，并辅助结果判读与失败分析；模块二查询合规 Protocol 目录、比对方法和试剂、撰写实验计划或教学 SOP。支持 JSON/CSV 元数据导出、Protocol 状态与复核管理、分组/对照/重复/盲法/统计设计检查、配置结构校验和证据—主张核对。知识库覆盖细胞培养、原代细胞、分子克隆、PCR、原核表达与纯化、流式、IHC/IF、微孔板功能实验和实验室安全；写作理论覆盖 FINER、PICOT、SMART、Fisher 三原则、ALCOA+、GLP、IMRaD、Gopen & Swan、MEAL、PDCA/PDSA、5 Whys/Ishikawa 和 FAIR。触发场景包括：写实验记录/记录本/实验日志，整理纸质笔记、语音、照片、仪器导出文件，补写历史记录，分析 Western blot、qPCR、流式、ELISA、ELISpot、IHC/IF、Co-IP、细胞/PBMC、动物、电镜、克隆、蛋白纯化或细胞功能实验结果，查实验要点和注意事项，查某类实验 protocol，设计实验组、对照、重复、盲法和统计安排，写实验计划、预实验方案或教学 Protocol，整理抗体/细胞/质粒/试剂/软件等关键资源，核对原始文件 manifest 与 SHA-256，按 MIQE/MIFlowCyt/ARRIVE/REMBI/MDAR 检查报告完整性，导出记录元数据，管理 Protocol 版本生命周期，想用写作理论检查计划、记录或讨论的写法。不用于纯生信分析记录、临床病历和论文方法学写作。
+  version: "0.9.0"
+description: 双模块生物学湿实验技能，附通用实验知识库、写作理论速查、关键资源表、领域报告指南、原始数据清单、轻量决策日志、Protocol 生命周期和实验设计清单。模块一按实验模板撰写、补写、校验和排版实验记录，并辅助结果判读与失败分析；模块二查询合规 Protocol 目录、比对方法和试剂、撰写实验计划或教学 SOP。支持 JSON/CSV 元数据导出、Protocol 状态与复核管理、分组/对照/重复/盲法/统计设计检查、配置结构校验和证据—主张核对。知识库覆盖核酸提取与质量评估、电泳与转膜、分子克隆、PCR 变体与定量、文库构建与筛选、原核表达与纯化、细胞培养、原代细胞、流式、IHC/IF、显微成像与图像分析、微孔板功能实验和实验室安全；写作参考覆盖问题与设计框架、记录规范、中文自然化与去 AI 腔、选题与风险判断。触发场景包括：写实验记录/记录本/实验日志，整理纸质笔记、语音、照片、仪器导出文件，补写历史记录，分析 Western blot、qPCR、流式、ELISA、ELISpot、IHC/IF、Co-IP、显微成像、细胞/PBMC、动物、电镜、克隆、蛋白纯化或细胞功能实验结果，查实验要点和注意事项，查某类实验 protocol，设计实验组、对照、重复、盲法和统计安排，写实验计划、预实验方案或教学 Protocol，整理抗体/细胞/质粒/试剂/软件等关键资源，核对原始文件 manifest 与 SHA-256，记录方法替换、对照失败取舍、阈值或分析范围等决策依据，按 MIQE/MIFlowCyt/ARRIVE/REMBI/MDAR 检查报告完整性，导出记录元数据，管理 Protocol 版本生命周期，想用写作理论检查计划、记录或讨论的写法。不用于纯生信分析记录、临床病历和论文方法学写作。
 ---
 
 # 实验记录与方案
@@ -30,6 +30,7 @@ description: 双模块生物学湿实验技能，附通用实验知识库、写�
 | 补写历史记录 / 修订已定稿记录 | 流程 C |
 | 记录编号、台账、汇编成册 | 流程 D |
 | 整理原始数据清单、核对文件存在性与 SHA-256 | 流程 D |
+| 记录方法替换、对照失败后的取舍、阈值或分析范围等决策依据 | 流程 D |
 | 导出记录、资源、设计和清单的 JSON/CSV 元数据 | 流程 D |
 | 填写本地机构 Word 模板 | 流程 E |
 | 分析结果、对照是否成立、失败原因 | 流程 I |
@@ -107,6 +108,7 @@ description: 双模块生物学湿实验技能，附通用实验知识库、写�
   python scripts/export_metadata.py --record <记录.md> --manifest data-manifest.json --format csv --out metadata
   ```
 
+- 关键决策、理由、依据和复核事项写入可选决策日志，字段与示例见 `references/record/decision-log.md`。
 - 资源、文件角色、哈希和处理副本来源见 `references/record/resource-table.md` 与 `references/record/data-manifest.md`。
 
 ## 流程 E：本地机构 Word 模板
@@ -174,10 +176,11 @@ description: 双模块生物学湿实验技能，附通用实验知识库、写�
 
 ## 流程 K：写作理论检查
 
-1. 先判断任务：计划用 FINER/PICOT/SMART/Fisher/PDCA；记录用 ALCOA+/GLP/IMRaD/Gopen & Swan/MEAL；讨论用 PDSA/5 Whys/Ishikawa/FAIR。
+1. 先判断任务：计划用 FINER/PICOT/SMART/Fisher/PDCA；记录用 ALCOA+/GLP/IMRaD/Gopen & Swan/MEAL；讨论用 PDSA/5 Whys/Ishikawa/FAIR。需要判断选题、风险分级、是否该停，读 `references/writing/experiment-strategy.md`。
 2. 读 `references/writing/theory.md` 的对应小节，只选 1–2 个框架，不要全套堆给用户；需要角色化提示时读 `agents/roles/theory-advisor.md`。
 3. 先诊断再改：指出缺的是问题、设计、记录完整性还是段落逻辑；给 1 个改前/改后示例句。
-4. 输出三行以内能执行的建议；理论名称保留，但不写教科书式长篇解释。
+4. 用户要求“去 AI 味”“自然一点”“像人写的”，按 `references/writing/plain-language.md` 改：删铺垫和总结、把形容词换成数字、拆掉三段式对称。改完逐项确认数值、单位、样本量、显著性和结论方向未变。
+5. 输出三行以内能执行的建议；理论名称保留，但不写教科书式长篇解释。
 
 ## 流程 L：版本检查与升级
 
@@ -221,9 +224,10 @@ description: 双模块生物学湿实验技能，附通用实验知识库、写�
 - `assets/legacy-methods/`：匿名化整理后的历史方法文本。
 - `assets/protocol-library/catalog/`：52 条来源目录、许可审计和引用。
 - `assets/protocol-library/docs/`：Protocol 模板、结果判读清单、评分表、覆盖矩阵、排除说明。
-- `references/record/`：字段词典、模板索引、复现性清单、风格表、记录规则、历史方法对照、数据管理、关键资源表、manifest 和项目目录规则。
-- `references/knowledge/`：细胞培养、原代细胞、分子克隆、PCR、蛋白表达与纯化、流式、IHC/IF、微孔板功能实验、实验室安全。
-- `references/writing/`：计划、记录和讨论可用的写作理论速查（FINER/PICOT/SMART/Fisher、ALCOA+/GLP、IMRaD、Gopen & Swan、MEAL、PDCA、5 Whys、FAIR）。
+- `references/record/`：字段词典、模板索引、复现性清单、风格表、记录规则、历史方法对照、数据管理、关键资源表、manifest、决策日志和项目目录规则。
+- `references/examples/`：匿名合规记录、失败记录、教学 SOP 和改前/改后写法对照。
+- `references/knowledge/`：核酸提取与质量评估、电泳与转膜、分子克隆、PCR 变体与定量、文库构建与筛选、原核表达与纯化、细胞培养、原代细胞、流式、IHC/IF、显微成像、微孔板功能实验和实验室安全。
+- `references/writing/`：写作理论速查（问题与设计、记录规范、段落逻辑）、中文自然化与去 AI 腔（`references/writing/plain-language.md`）、选题与风险判断（`references/writing/experiment-strategy.md`）。
 - `agents/roles/`：可选写作理论角色卡，供流程 K 使用。
 - `assets/reporting-guidelines.json`：实验类型到 MIQE/MIFlowCyt/ARRIVE/REMBI/MDAR 检查项的映射。
 - `assets/design-checklist.json`：实验单元、分组、重复、对照、随机化、盲法、统计和原始数据检查项。

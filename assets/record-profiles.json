@@ -399,6 +399,55 @@
       }
     ]
   },
+  "显微成像与图像分析": {
+    "label": "显微成像与图像分析",
+    "sections": [
+      "实验基本信息",
+      "实验材料与仪器",
+      "成像与采集条件",
+      "图像分析设置",
+      "实验结果",
+      "结果小结",
+      "讨论思考"
+    ],
+    "template": null,
+    "multi_day": false,
+    "aliases": [
+      "明场成像",
+      "相差成像",
+      "荧光成像",
+      "共聚焦",
+      "显微照片",
+      "图像分析",
+      "microscopy"
+    ],
+    "repro": [
+      {
+        "label": "样本/切片编号",
+        "pattern": "样本|切片|编号|S-"
+      },
+      {
+        "label": "物镜或放大倍数",
+        "pattern": "物镜|放大倍数|×|倍镜"
+      },
+      {
+        "label": "通道、染料或曝光参数",
+        "pattern": "通道|染料|荧光|曝光|增益"
+      },
+      {
+        "label": "原始图像文件",
+        "pattern": "原始图像|原始文件|\\.(tif|tiff|fcs|czi|lif|nd2|jpg|png|bmp|scn|raw)"
+      },
+      {
+        "label": "分析软件与版本",
+        "pattern": "软件|版本|ImageJ|FIJI|CellProfiler|analysis"
+      },
+      {
+        "label": "对照或未染对照",
+        "pattern": "对照|未染|阳性对照|阴性对照"
+      }
+    ]
+  },
   "流式细胞术": {
     "label": "流式细胞术检测",
     "sections": [

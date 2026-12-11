@@ -1,6 +1,8 @@
 {
   "default": {
-    "guidelines": ["MDAR-BASIC"],
+    "guidelines": [
+      "MDAR-BASIC"
+    ],
     "checks": [
       "材料供应商、货号和批号/版本可追溯",
       "采集或分析软件版本已记录",
@@ -8,7 +10,9 @@
     ]
   },
   "RNA提取与qPCR": {
-    "guidelines": ["MIQE"],
+    "guidelines": [
+      "MIQE"
+    ],
     "checks": [
       "引物/探针序列或文件位置、扩增子信息",
       "RNA 浓度、纯度和完整性",
@@ -18,7 +22,9 @@
     ]
   },
   "流式细胞术": {
-    "guidelines": ["MIFlowCyt"],
+    "guidelines": [
+      "MIFlowCyt"
+    ],
     "checks": [
       "样本、仪器、荧光 panel 和抗体用量",
       "补偿、门控策略和采集事件数",
@@ -27,7 +33,9 @@
     ]
   },
   "流式分选": {
-    "guidelines": ["MIFlowCyt"],
+    "guidelines": [
+      "MIFlowCyt"
+    ],
     "checks": [
       "分选门、喷嘴/压力、得率和纯度",
       "样本过滤、细胞浓度和分选后培养条件",
@@ -35,7 +43,9 @@
     ]
   },
   "动物实验": {
-    "guidelines": ["ARRIVE-2.0"],
+    "guidelines": [
+      "ARRIVE-2.0"
+    ],
     "checks": [
       "伦理批号、品系/性别/周龄/体重",
       "实验单元、样本量、纳入排除标准",
@@ -44,7 +54,9 @@
     ]
   },
   "免疫组化/免疫荧光": {
-    "guidelines": ["REMBI"],
+    "guidelines": [
+      "REMBI"
+    ],
     "checks": [
       "样本制备、切片类型和厚度",
       "一抗/二抗、通道和染色条件",
@@ -53,7 +65,9 @@
     ]
   },
   "电镜": {
-    "guidelines": ["REMBI"],
+    "guidelines": [
+      "REMBI"
+    ],
     "checks": [
       "固定、包埋、切片厚度和染色条件",
       "加速电压、放大倍数和成像设备",
@@ -61,7 +75,9 @@
     ]
   },
   "Seahorse": {
-    "guidelines": ["MDAR-BASIC"],
+    "guidelines": [
+      "MDAR-BASIC"
+    ],
     "checks": [
       "板型、水化条件、接种细胞数",
       "注射药物、浓度和检测程序",
@@ -69,7 +85,9 @@
     ]
   },
   "分子克隆": {
-    "guidelines": ["MDAR-BASIC"],
+    "guidelines": [
+      "MDAR-BASIC"
+    ],
     "checks": [
       "载体编号、插入片段、引物或酶切位点",
       "连接/重组摩尔比、转化条件",
@@ -77,7 +95,9 @@
     ]
   },
   "PCR扩增": {
-    "guidelines": ["MDAR-BASIC"],
+    "guidelines": [
+      "MDAR-BASIC"
+    ],
     "checks": [
       "模板来源和模板量",
       "引物序列、聚合酶、退火温度和循环数",
@@ -85,11 +105,25 @@
     ]
   },
   "原核表达与纯化": {
-    "guidelines": ["MDAR-BASIC"],
+    "guidelines": [
+      "MDAR-BASIC"
+    ],
     "checks": [
       "载体、宿主、诱导条件和 OD600",
       "上清/沉淀、纯化条件和纯度鉴定",
       "蛋白原始数据文件"
+    ]
+  },
+  "显微成像与图像分析": {
+    "guidelines": [
+      "REMBI"
+    ],
+    "checks": [
+      "样本/切片编号、物镜倍率和成像设备",
+      "通道、染料、曝光或增益等采集参数",
+      "未裁剪原始图像文件和采集软件版本",
+      "ROI、阈值、计数或强度分析设置",
+      "未染对照、阳性或阴性对照"
     ]
   }
 }

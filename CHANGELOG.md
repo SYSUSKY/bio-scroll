@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.9.0 — 2026-12-12
+
+- Added four molecular-biology knowledge notes distilled from anonymized course materials and public methods: nucleic acid preparation and quality assessment, electrophoresis and blotting, PCR variants and quantification, and library construction and screening.
+- Extended the plasmid and protein-purification notes with end-protection bases for restriction digestion, DEAE cycling and gel-filtration practice.
+- Added `references/writing/plain-language.md`, an operational guide to removing formulaic AI phrasing from Chinese records without changing numbers, units, sample sizes, significance, or conclusions.
+- Added `references/writing/experiment-strategy.md` for question choice, risk levels, gate experiments, parameter fixing, and stop rules, linked to the decision log.
+- Extended `references/writing/theory.md` with the five-stage working cycle, six design principles, and a five-category failure-attribution table.
+- Simplified the writing-guidance section in both READMEs: framework names are no longer enumerated, pointers live in the reference files.
+- Kept the knowledge-base quality gate: course slides contribute principles and parameters only, with instructors, institutions, course codes, and student lists removed.
+
+## 0.8.3 — 2026-12-12
+
+- Added an optional lightweight decision log for method choices, invalid-control outcomes, excluded samples, thresholds, and analysis-scope decisions, with rationale, evidence, and follow-up review fields.
+- Added anonymized public examples: a compliant record, a failed-control record, a teaching SOP, and a before/after wording comparison.
+- Added a microscopy and image-analysis record profile, knowledge note, and REMBI-aligned checklist covering magnification, channels, exposure, raw images, ROI/threshold settings, software version, and controls.
+- Extended plan generation with a decision-record section and updated bilingual READMEs, reference indexes, field dictionary, and project-layout guidance.
+
 ## 0.8.2 — 2026-12-12
 
 - Added `scripts/update_skill.py` to check the SYSUSKY private repository for a newer release and install a verified, backup-preserving update when requested. Network or authentication failures fall back to an English latest-version message without blocking the workflow.

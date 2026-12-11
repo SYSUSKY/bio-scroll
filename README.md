@@ -8,10 +8,10 @@ A dual-module wet-lab biology skill for experimental records, result analysis, p
 
 ### Module 1: Experimental records and result analysis
 
-- Generate record skeletons from 27 record profiles (including a generic fallback) and validate required fields, reproducibility, and traceability chains.
+- Generate record skeletons from 28 record profiles (including a generic fallback) and validate required fields, reproducibility, and traceability chains.
 - Organize observations, measurements, source file names, negative results, anomalies, and rework records.
 - Help analyze missing signals, contamination, abnormal bands, invalid controls, and other issues, then propose verifiable next steps.
-- Cover cell culture, primary cells, molecular cloning, PCR, protein expression and purification, flow cytometry, IHC/IF, plate-based functional assays, and lab safety.
+- Cover cell culture, primary cells, molecular cloning, PCR, protein expression and purification, flow cytometry, IHC/IF, microscopy and image analysis, plate-based functional assays, and lab safety.
 
 ### Module 2: Protocol lookup and experiment planning
 
@@ -21,10 +21,11 @@ A dual-module wet-lab biology skill for experimental records, result analysis, p
 - Use the design checklist to record experimental units, groups, replicates, controls, randomization, blinding, statistics, and exclusion rules.
 - Use the knowledge base to check key parameters, common omissions, and troubleshooting paths before committing to a plan.
 
-### Shared writing theory
+### Shared writing guidance
 
-- A compact set of frameworks for planning, records, and discussion: FINER, PICOT, SMART, Fisher's design principles, ALCOA+, GLP, IMRaD, Gopen & Swan, MEAL, PDCA/PDSA, 5 Whys/Ishikawa, and FAIR.
-- Use one or two frameworks per task as a diagnostic checklist, not a rigid template.
+- A short, task-based guide for framing questions, structuring records, and writing discussions. Frameworks stay as checklists, not templates.
+- A plain-language pass that removes filler, formulaic symmetry, and unsupported claims without touching numbers, units, sample sizes, or conclusions.
+- A decision guide for question choice, risk levels, gate experiments, and stop rules, linked to the decision log.
 
 ### Shared reproducibility aids
 
@@ -33,6 +34,7 @@ A dual-module wet-lab biology skill for experimental records, result analysis, p
 - Generate and verify a raw-data manifest with file role, path, type, size, SHA-256, and processed-file provenance.
 - Export record, resource, design, and manifest metadata as JSON or CSV for later ledger or analysis use.
 - Keep records, analysis, raw data, protocols, and materials traceable through a lightweight project layout and ID convention.
+- Record method choices, invalid-control outcomes, excluded samples, thresholds, and analysis-scope decisions in an optional lightweight decision log with rationale, evidence, and follow-up review.
 - Validate bundled profiles, reporting guidelines, design checklist, and protocol catalog schema, lifecycle values, and date formats.
 - Check the organization private repository for a newer release and install a verified backup-preserving update when requested.
 - Build a clean, tested release archive with a SHA-256 checksum and extracted-package regression verification.
@@ -42,7 +44,7 @@ A dual-module wet-lab biology skill for experimental records, result analysis, p
 - `SKILL.md`: main workflow and trigger rules for the skill.
 - `scripts/`: record generation, strict validation, Word compilation, protocol lookup, knowledge search, planning, manifest generation/verification, metadata export, configuration validation, update check, and release packaging.
 - `assets/`: experiment-type profiles, anonymized legacy methods, reporting-guideline mapping, metadata schema, protocol catalog, and open materials.
-- `references/`: recording rules, reproducibility checklist, result analysis, protocol planning, key-resource table, data manifest, metadata export schema, project layout, knowledge base, and writing theory.
+- `references/`: recording rules, reproducibility checklist, result analysis, protocol planning, key-resource table, data manifest, decision log, project layout, anonymized examples, knowledge base, and writing guidance.
 - `tests/`: regression fixtures and runner.
 - `ci/`: prepared workflow definition; it is published to `.github/workflows/` after the OAuth `workflow` scope is available.
 - `agents/`: panel metadata configuration and an optional writing-theory role card under `agents/roles/`.

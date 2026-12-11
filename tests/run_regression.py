@@ -71,8 +71,42 @@ def main() -> int:
         plan_text = plan_path.read_text(encoding="utf-8")
         if "实验设计清单" not in plan_text or "统计设计" not in plan_text:
             failures.append("Plan missing design checklist content")
+        if "决策记录" not in plan_text:
+            failures.append("Plan missing decision-record section")
 
-    # 7. Record metadata JSON/CSV export works.
+    # 7. Microscopy profile and anonymized examples load correctly.
+    with tempfile.TemporaryDirectory() as tmp:
+        r = run([
+            "scripts/new_record.py",
+            "--type", "荧光成像",
+            "--title", "显微成像示例",
+            "--recorder", "匿名记录人",
+            "--date", "2026-12-12",
+            "--outdir", tmp,
+        ])
+        print(r.stdout)
+        if r.returncode != 0:
+            failures.append("Microscopy record generation failed")
+        record_path = next(Path(tmp).glob("*.md"), None)
+        if record_path is None:
+            failures.append("Microscopy record was not created")
+        else:
+            record_text = record_path.read_text(encoding="utf-8")
+            if "成像与采集条件" not in record_text or "图像分析设置" not in record_text:
+                failures.append("Microscopy record missing collection or analysis sections")
+
+    example_files = [
+        "references/examples/compliant-record.md",
+        "references/examples/failed-control-record.md",
+        "references/examples/teaching-sop.md",
+        "references/examples/before-after-wording.md",
+    ]
+    for relative in example_files:
+        path = SKILL_DIR / relative
+        if not path.exists():
+            failures.append(f"Anonymized example missing: {relative}")
+
+    # 8. Record metadata JSON/CSV export works.
     with tempfile.TemporaryDirectory() as tmp:
         record = SKILL_DIR / "tests/fixtures/records/good-cell-culture.md"
         manifest = SKILL_DIR / "tests/fixtures/records/data-manifest.json"
@@ -101,13 +135,13 @@ def main() -> int:
         if not csv_prefix.with_suffix(".resources.csv").exists():
             failures.append("CSV resource table was not generated")
 
-    # 8. Bundled configurations load and satisfy the expected schema.
+    # 9. Bundled configurations load and satisfy the expected schema.
     r = run(["scripts/validate_configs.py"])
     print(r.stdout)
     if r.returncode != 0:
         failures.append("Bundled configuration validation failed")
 
-    # 9. Word document generation produces a non-empty .docx from the fixture record.
+    # 10. Word document generation produces a non-empty .docx from the fixture record.
     with tempfile.TemporaryDirectory() as tmp:
         docx_path = Path(tmp) / "record.docx"
         r = run(["scripts/build_docx.py", good, "-o", str(docx_path)])
@@ -115,7 +149,7 @@ def main() -> int:
         if r.returncode != 0 or not docx_path.exists() or docx_path.stat().st_size == 0:
             failures.append("Word document generation smoke test failed")
 
-    # 10. Missing front-matter fields are rejected with a clear diagnostic.
+    # 11. Missing front-matter fields are rejected with a clear diagnostic.
     with tempfile.TemporaryDirectory() as tmp:
         invalid = Path(tmp) / "invalid-record.md"
         invalid.write_text(
@@ -127,7 +161,7 @@ def main() -> int:
         if r.returncode == 0 or "recorder" not in r.stdout or "date" not in r.stdout:
             failures.append("Invalid record did not expose recorder/date diagnostics")
 
-    # 11. Unknown protocol source IDs are rejected by plan generation.
+    # 12. Unknown protocol source IDs are rejected by plan generation.
     with tempfile.TemporaryDirectory() as tmp:
         r = run([
             "scripts/new_plan.py",
@@ -141,7 +175,7 @@ def main() -> int:
         if r.returncode == 0 or "NOT-001" not in combined:
             failures.append("Plan generation accepted an unknown protocol source ID")
 
-    # 12. Configuration validator catches malformed profile and checklist cases.
+    # 13. Configuration validator catches malformed profile and checklist cases.
     validator_errors: list[str] = []
     vc.validate_profiles(
         {
@@ -159,7 +193,7 @@ def main() -> int:
     if not any("empty item" in item for item in validator_errors):
         failures.append("Validator did not report an empty design checklist item")
 
-    # 13. Catalog validator rejects duplicate, license-action, path, and reference errors.
+    # 14. Catalog validator rejects duplicate, license-action, path, and reference errors.
     with tempfile.TemporaryDirectory() as tmp:
         catalog_path = Path(tmp) / "sources.csv"
         columns = [
@@ -222,7 +256,7 @@ def main() -> int:
             if not any(expected in item for item in catalog_errors):
                 failures.append(f"Catalog validator did not report: {expected}")
 
-    # 14. Manifest initialization resolves relative paths against the record directory.
+    # 15. Manifest initialization resolves relative paths against the record directory.
     with tempfile.TemporaryDirectory() as tmp:
         record_dir = Path(tmp) / "record"
         data_dir = Path(tmp) / "data"
@@ -251,13 +285,57 @@ def main() -> int:
             if verify.returncode != 0:
                 failures.append("Relative manifest verification failed")
 
-    # 15. Update helper compares semantic versions without relying on network access.
+    # 16. Update helper compares semantic versions without relying on network access.
     if not updater.is_newer("0.8.2", "0.8.1"):
         failures.append("Update helper did not recognize a newer remote version")
     if updater.is_newer("0.8.1", "0.8.1"):
         failures.append("Update helper treated the same version as newer")
     if updater.is_newer("0.8.1", "0.8.2"):
         failures.append("Update helper treated an older remote version as newer")
+
+    # 17. Molecular knowledge notes are present, indexed, and searchable.
+    knowledge_notes = [
+        "nucleic-acid-prep.md",
+        "electrophoresis.md",
+        "pcr-variants.md",
+        "library-screening.md",
+    ]
+    for name in knowledge_notes:
+        if not (SKILL_DIR / "references" / "knowledge" / name).exists():
+            failures.append(f"Knowledge note missing: {name}")
+
+    r = run(["scripts/search_knowledge.py", "--list"])
+    print(r.stdout)
+    for name in knowledge_notes:
+        if name.removesuffix(".md") not in r.stdout:
+            failures.append(f"Knowledge note not listed by search_knowledge: {name}")
+
+    r = run(["scripts/search_knowledge.py", "--category", "pcr-variants", "--keyword", "DpnI"])
+    print(r.stdout)
+    if r.returncode != 0 or "DpnI" not in r.stdout:
+        failures.append("Knowledge search failed for pcr-variants/DpnI")
+
+    r = run(["scripts/search_knowledge.py", "--keyword", "保护碱基"])
+    print(r.stdout)
+    if r.returncode != 0 or "molecular-cloning" not in r.stdout:
+        failures.append("Knowledge search did not find end-protection bases in molecular-cloning")
+
+    # 18. Writing guidance files exist, theory links to them, READMEs stay high-level.
+    for name in ("plain-language.md", "experiment-strategy.md"):
+        if not (SKILL_DIR / "references" / "writing" / name).exists():
+            failures.append(f"Writing guidance missing: {name}")
+
+    theory_text = (SKILL_DIR / "references" / "writing" / "theory.md").read_text(encoding="utf-8")
+    for name in ("plain-language.md", "experiment-strategy.md"):
+        if name not in theory_text:
+            failures.append(f"theory.md does not link to {name}")
+
+    readme_en = (SKILL_DIR / "README.md").read_text(encoding="utf-8")
+    readme_zh = (SKILL_DIR / "README.zh-CN.md").read_text(encoding="utf-8")
+    if "Shared writing guidance" not in readme_en or "FINER" in readme_en:
+        failures.append("English README writing section is not simplified")
+    if "### 写作辅助" not in readme_zh or "FINER" in readme_zh:
+        failures.append("Chinese README writing section is not simplified")
 
     if failures:
         print("\nRegression failures:")
