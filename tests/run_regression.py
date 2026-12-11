@@ -330,12 +330,15 @@ def main() -> int:
         if name not in theory_text:
             failures.append(f"theory.md does not link to {name}")
 
-    readme_en = (SKILL_DIR / "README.md").read_text(encoding="utf-8")
-    readme_zh = (SKILL_DIR / "README.zh-CN.md").read_text(encoding="utf-8")
-    if "Shared writing guidance" not in readme_en or "FINER" in readme_en:
-        failures.append("English README writing section is not simplified")
-    if "### 写作辅助" not in readme_zh or "FINER" in readme_zh:
-        failures.append("Chinese README writing section is not simplified")
+    readme_en_path = SKILL_DIR / "README.md"
+    readme_zh_path = SKILL_DIR / "README.zh-CN.md"
+    if readme_en_path.exists() and readme_zh_path.exists():
+        readme_en = readme_en_path.read_text(encoding="utf-8")
+        readme_zh = readme_zh_path.read_text(encoding="utf-8")
+        if "Shared writing guidance" not in readme_en or "FINER" in readme_en:
+            failures.append("English README writing section is not simplified")
+        if "### 写作辅助" not in readme_zh or "FINER" in readme_zh:
+            failures.append("Chinese README writing section is not simplified")
 
     if failures:
         print("\nRegression failures:")

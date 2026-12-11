@@ -5,6 +5,7 @@
 - Rewrote unnecessary defensive negations as direct positive statements: scope disclaimers such as “does not replace the SOP / manual” now state the governing source instead; capability denials in the knowledge notes are phrased as limits or positive actions. Safety and integrity red lines are kept intact.
 - Added three optional role cards under `agents/roles/`: record-writer, protocol-planner, and stats-figure-reviewer, each wired into flows A, G, and I in `SKILL.md`.
 - Kept the `bio-record` name; agents platform metadata structure unchanged.
+- Regression README simplification checks skip installed packages, where READMEs are excluded from the update copy.
 
 ## 0.9.1 — 2026-12-12
 
