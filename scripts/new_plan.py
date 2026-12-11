@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""生成实验计划初稿（模块二）。
+
+计划不是正式实验记录；执行后再用 new_record.py 建档。
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import datetime as dt
+import json
+import re
+import sys
+from pathlib import Path
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
+
+SKILL_DIR = Path(__file__).resolve().parent.parent
+PROFILES = SKILL_DIR / "assets" / "record-profiles.json"
+CATALOG = SKILL_DIR / "assets" / "protocol-library" / "catalog" / "sources.csv"
+
+
+def sanitize(name: str, maxlen: int = 40) -> str:
+    s = re.sub(r'[\\/:*?"<>|\r\n\t]', "", name).strip()
+    s = re.sub(r"\s+", " ", s)
+    return s[:maxlen].rstrip(" .") or "experiment-plan"
+
+
+def yaml_scalar(value: str) -> str:
+    value = "" if value is None else str(value).strip()
+    if not value:
+        return '""'
+    if re.search(r"[:#\[\]{}&*!|>'\"%@`]", value):
+        return '"' + value.replace('"', '\\"') + '"'
+    return value
+
+
+def load_profiles() -> dict:
+    if not PROFILES.exists():
+        return {}
+    return json.loads(PROFILES.read_text(encoding="utf-8"))
+
+
+def resolve_profile(profiles: dict, type_name: str) -> tuple[str, dict]:
+    if type_name in profiles:
+        return type_name, profiles[type_name]
+    low = type_name.strip().lower()
+    for key, prof in profiles.items():
+        if key.lower() == low:
+            return key, prof
+        for alias in prof.get("aliases", []):
+            if alias.lower() == low:
+                return key, prof
+    for key, prof in profiles.items():
+        if key != "default" and (key in type_name or type_name in key):
+            return key, prof
+    return "default", profiles.get("default", {"label": "通用湿实验"})
+
+
+def load_sources() -> dict[str, dict[str, str]]:
+    if not CATALOG.exists():
+        return {}
+    with CATALOG.open(encoding="utf-8-sig", newline="") as fh:
+        return {r["id"]: r for r in csv.DictReader(fh)}
+
+
+def build_plan(profile_key: str, prof: dict, args: argparse.Namespace, sources: list[dict[str, str]]) -> str:
+    date = args.date
+    sections = [
+        ("实验目的与问题", ["要回答的生物学问题：", "预期方向与判定标准："]),
+        ("样本与分组设计", ["样本来源、编号、代次/周龄：", "分组、重复数 n 与随机化方式："]),
+        ("材料与关键试剂", ["试剂/抗体/仪器：", "货号、批号、稀释比或关键参数："]),
+        ("参考 Protocol 与来源", []),
+        ("实验流程与时间安排", ["1. ", ""]),
+        ("对照与判据", ["阳性/阴性/空白对照：", "成立判据："]),
+        ("风险与备选", ["可能失败点：", "备选方案："]),
+        ("结果记录与分析安排", ["原始数据文件名与存放位置：", "统计方法与归一化方式："]),
+        ("待补信息", ["【待补：未确认的试剂批号、样本量、仪器条件】"]),
+    ]
+
+    parts = ["---"]
+    meta = {
+        "doc_type": "experiment-plan",
+        "status": "草稿",
+        "date": date,
+        "experiment_type": profile_key,
+        "recorder": args.recorder,
+        "project": args.project,
+        "sources": ";".join(s["id"] for s in sources),
+    }
+    for k, v in meta.items():
+        parts.append(f"{k}: {yaml_scalar(v)}")
+    parts += ["---", "", f"# {date}——{args.title}", ""]
+
+    for title, body_lines in sections:
+        parts.append(f"## {title}")
+        if title == "参考 Protocol 与来源":
+            if sources:
+                for s in sources:
+                    parts.append(f"- [{s['id']}] {s['title']}（{s['license']}）")
+                    parts.append(f"  - {s['citation']}")
+            else:
+                parts.append("【待补：检索并选择匹配的 Protocol 来源】")
+            parts.append("")
+            continue
+        for line in body_lines:
+            parts.append(line)
+        parts.append("")
+
+    return "\n".join(parts).rstrip() + "\n"
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="生成实验计划初稿")
+    parser.add_argument("--type", default="通用湿实验", help="实验类型，参考 record-profiles.json")
+    parser.add_argument("--title", required=True, help="计划名称：对象 + 处理 + 检测指标")
+    parser.add_argument("--date", default=dt.date.today().isoformat(), help="计划日期 YYYY-MM-DD")
+    parser.add_argument("--recorder", default="", help="记录人")
+    parser.add_argument("--project", default="", help="所属项目")
+    parser.add_argument("--sources", default="", help="Protocol 目录 ID，分号分隔，如 PRT-03;FLW-03")
+    parser.add_argument("--outdir", default=".", help="输出目录")
+    args = parser.parse_args()
+
+    try:
+        dt.date.fromisoformat(args.date)
+    except ValueError:
+        raise SystemExit("日期应为 YYYY-MM-DD")
+
+    profiles = load_profiles()
+    profile_key, prof = resolve_profile(profiles, args.type.strip())
+    catalog = load_sources()
+
+    source_ids = [x.strip() for x in args.sources.split(";") if x.strip()]
+    sources = []
+    missing = []
+    for sid in source_ids:
+        row = catalog.get(sid)
+        if row:
+            sources.append(row)
+        else:
+            missing.append(sid)
+    if missing:
+        raise SystemExit(f"目录中未找到来源 ID：{', '.join(missing)}")
+
+    outdir = Path(args.outdir).expanduser().resolve()
+    outdir.mkdir(parents=True, exist_ok=True)
+    base = sanitize(args.title)
+    type_slug = re.sub(r"\s+", "-", sanitize(profile_key)).lower()
+    out_path = outdir / f"plan-{type_slug}-{args.date.replace('-', '')}.md"
+    suffix = 2
+    while out_path.exists():
+        out_path = outdir / f"plan-{type_slug}-{args.date.replace('-', '')}-{suffix:02d}.md"
+        suffix += 1
+
+    out_path.write_text(build_plan(profile_key, prof, args, sources), encoding="utf-8")
+    print(f"已创建实验计划：{out_path}")
+    print(f"类型：{prof.get('label', profile_key)}；参考来源：{len(sources)} 条")
+    print("下一步：补全样本量、对照、参数和时间安排；实验完成后用 new_record.py 建立正式记录。")
+
+
+if __name__ == "__main__":
+    main()

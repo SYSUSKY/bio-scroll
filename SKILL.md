@@ -1,0 +1,164 @@
+---
+name: bio-record
+display_name: "实验记录与方案"
+license: "Apache-2.0 AND CC-BY-4.0"
+metadata:
+  version: "0.3.1-release"
+description: 双模块生物学湿实验技能。模块一按实验模板撰写、补写、校验和排版实验记录，并辅助结果判读与失败分析；模块二查询合规 Protocol 目录、比对方法和试剂、撰写实验计划或教学 SOP。触发场景包括：写实验记录/记录本/实验日志，整理纸质笔记、语音、照片、仪器导出文件，补写历史记录，分析 Western blot、qPCR、流式、ELISA、ELISpot、IHC/IF、Co-IP、细胞/PBMC、动物或电镜结果，查某类实验 protocol，设计实验组、对照和时间安排，写实验计划、预实验方案或教学 Protocol。不用于纯生信分析记录、临床病历和论文方法学写作。
+---
+
+# 实验记录与方案
+
+## 适用范围
+
+本技能处理两类工作：
+
+1. **模块一：实验记录与结果分析**。把已有素材整理成符合记录规范的 Markdown/Word；校验复现性；判读结果；分析异常、失败和可改进点。
+2. **模块二：Protocol 查询与实验计划**。在本地合规目录中查找方法来源，比较适用条件、参数和风险，撰写实验计划、预实验方案或教学 SOP。
+
+记录是“本次实际做了什么”，Protocol 是“标准做法和参考来源”。不要把标准步骤直接写成本次已完成事实。
+
+## 路由
+
+| 用户意图 | 流程 |
+|---|---|
+| 新建一条实验记录 | 流程 A |
+| 补写历史记录 / 修订已定稿记录 | 流程 C |
+| 记录编号、台账、汇编成册 | 流程 D |
+| 填写本地机构 Word 模板 | 流程 E |
+| 分析结果、对照是否成立、失败原因 | 流程 I |
+| 查询某类实验的 Protocol 或来源 | 流程 F |
+| 设计实验组、对照、时间安排，写实验计划 | 流程 G |
+| 把成熟流程写成教学 SOP | 流程 H |
+
+## 通用规则
+
+- **模板优先。** 先读对应实验类型的必记项；本地私有模板只作粒度参考，模板与样例冲突时以现行规范和素材事实为准。
+- **不补造参数。** 素材没有的批号、浓度、时间、温度、样本编号，写 `【待补：字段名】`；不用“适量”“常规”“少许”替代。
+- **失败和异常必须记录。** 无信号、污染、条带异常、操作失误、返工都要写；阴性结果同样是数据。
+- **结果与讨论分开。** 结果段写现象、数值和原始文件名；小结段概括事实；讨论思考分析原因、漏步和下一步。
+- **来源可追溯。** 引用 Protocol 时写目录编号、题名、版本和链接；link-only 材料不转存、不整段复制。
+- **定稿前校验。** Markdown 定稿必须通过 `scripts/check_record.py --strict`；出现 0 错误、0 提醒后再生成 Word。
+
+## 流程 A：新建记录
+
+1. **定类型。** 从 `assets/record-profiles.json` 选最接近的 `experiment_type`，拿到章节骨架。
+2. **读参考方法。** 按 `references/record/template-index.md` 查看该类型必记项；按 `references/record/lab-protocols.md` 找本地历史方法章节。外部合规目录见 `references/protocol/protocol-catalog.md`。
+3. **盘点素材。** 逐份列出照片、语音、文字、仪器文件和可提取字段；缺口合并后一次问 3–5 条，按重要性排序。
+4. **生成骨架。**
+
+   ```bash
+   python scripts/new_record.py --type "<类型>" --title "<对象+处理+指标>" --recorder "<实验人>" --outdir <目录>
+   ```
+
+5. **填写内容。** 字段写法见 `references/record/field-dictionary.md`，单位和命名见 `references/record/style-sheet.md`，素材转写规则见 `references/record/writing-guide.md`。跨天实验用 `### YYYY-MM-DD` 分日。
+6. **写尾部三段。**
+   - 实验结果：组别、n、数值、统计量、图像或原始文件名；失败也写。
+   - 结果小结：2–4 句事实概括，含对照是否成立和是否达到判据。
+   - 讨论思考：异常对象、可能原因（技术优先、生物学其次）、与 Protocol 的差异或漏步、可验证的下一步。
+7. **校验与出 Word。**
+
+   ```bash
+   python scripts/check_record.py <记录.md> --strict
+   python scripts/build_docx.py <记录.md> -o <记录.docx>
+   ```
+
+8. **回报缺口。** 列出待补字段、待确认参数和缺失原始数据。
+
+## 流程 C：补写与修订
+
+- 补写：标题后加 `（补记 YYYY-MM-DD）`；`date` 写实验发生日期，信息行记录时间写补录日期；异常点写补记原因。只能依据可核实素材。
+- 修订：先读原文件再改；已定稿记录按 `references/record/record-rules.md` 划改，保留原文。用户手动改过文件时，必须重新读取，不得凭上下文覆盖。
+
+## 流程 D：台账与汇编
+
+- 记录编号 `LAB-YYYYMMDD-NN` 由 `new_record.py` 自动生成，只进台账，不进 Word 正文。
+- 台账 `lab-ledger.csv` 字段：记录编号、日期、实验类型、实验名称、实验人、状态、文件路径、备注。
+- 汇编：
+
+  ```bash
+  python scripts/build_docx.py --compile <a.md> <b.md> ... -o <记录本.docx> --project <课题>
+  ```
+
+- 追溯链：样本编号 → 处理记录 → 检测记录 → 原始数据文件；断链在台账备注标“断链”。
+
+## 流程 E：本地机构 Word 模板
+
+- 公开包不附带内部填好的样例和私有 Word 模板；如本机另有私有模板，可放入 `assets/institution/templates/` 并在配置中引用。
+- 不改模板原件；`build_docx.py --template <模板路径>` 复制后填写。
+- 可把待填格改成 `{{字段名}}` 占位符；或在 `assets/institution/config.json` 的 `cell_mapping` 写行标题到表格/行/列的映射。
+- 生成后逐格核对：模板示例值（细胞名、编号、XX、序列）必须被替换或标待补。细节见 `references/record/institution-adapter.md`。
+
+## 流程 I：结果分析
+
+1. 先核对原始文件、对照和定量基础，再判断处理效应。
+2. 按实验类型查 `assets/protocol-library/docs/result-analysis-checklists.md`。
+3. 结果段只写事实；原因、推测和下一步放讨论思考。
+4. 讨论按四步：指出现象 → 列原因和证据 → 对照 Protocol 查漏 → 给下一步。
+5. 分析流程和常见错误见 `references/analysis/result-analysis.md`。
+
+## 流程 F：查询 Protocol
+
+1. 检索本地目录：
+
+   ```bash
+   python scripts/search_protocols.py --keyword "<关键词>"
+   python scripts/search_protocols.py --category "<类别>" --grade A
+   python scripts/search_protocols.py --action include --limit 20
+   ```
+
+2. 读 `use_for` 和 `limitations`，判断是否匹配当前样本、试剂和读出指标。
+3. `include` 材料可直接读 `corpus/open/`；`link-only` 材料按原始链接访问，不转存。
+4. 找不到可靠来源时，写“以本机构 SOP、现行说明书和仪器手册为准”，不用论坛经验补位。
+
+## 流程 G：实验计划
+
+1. 明确检测对象、处理因素和读出指标，写带判据的预期方向。
+2. 用流程 F 选来源，记录目录编号和版本。
+3. 设计样本、分组、`n`、重复类型、对照、材料、流程、时间线、成功判据和备选方案。
+4. 生成计划初稿：
+
+   ```bash
+   python scripts/new_plan.py --type "<类型>" --title "<计划名称>" --sources "<ID1;ID2>"
+   ```
+
+5. 计划是草稿，不是正式记录；实验执行后再用流程 A 建档。计划写法见 `references/protocol/protocol-planning.md`。
+
+## 流程 H：教学 SOP
+
+把成熟流程整理成别人可照做的 Protocol。结构参考 `assets/protocol-library/docs/protocol-template.md`：元数据、目的原理、适用范围、材料表、步骤、质控点、预期结果、故障排查、复现性清单。教学 Protocol 要写清关键参数、对照、预期结果和失败排查，不写空泛注意事项。
+
+## 定稿门槛
+
+- 记录头、标题、信息行、类型和实验人齐全。
+- 对应类型的必记项逐项打勾；关键试剂有货号，关键批次有批号。
+- 尾部三段齐全：实验结果非空，结果小结 2–4 句，讨论思考有原因、漏步和下一步。
+- 原始数据按记录路径能打开，文件名与正文一致。
+- 草稿可留 `【待补：…】`；状态改为定稿前必须清零。
+- `check_record.py --strict` 为 0 错误、0 提醒。
+
+## 版式
+
+- 默认按 `assets/institution/config.json`：A4，页边距 2.54 / 2.54 / 3.17 / 3.17 cm，宋体 12 pt，1.5 倍行距，标题 16 pt 加粗居中。
+- 单条记录默认无页眉页脚；汇编成册时加封面、目录和连续页码。
+- 标题格式 `YYYYMMDD——实验名称`；信息行 `实验人：… 记录时间：… 实验地点：…`。
+- 表格表头浅灰底、跨页重复表头；`【待补：…】` 显示为红色加粗。
+- 改版式只改 `config.json`，不改脚本。
+
+## 资源索引
+
+- `assets/record-profiles.json`：实验类型、章节骨架和必记项。
+- `assets/protocol-map.json`：实验类型到本地历史方法章节和常见漏步。
+- `assets/legacy-methods/`：匿名化整理后的历史方法文本。
+- `assets/protocol-library/catalog/`：52 条来源目录、许可审计和引用。
+- `assets/protocol-library/docs/`：Protocol 模板、结果判读清单、评分表、覆盖矩阵、排除说明。
+- `references/record/`：字段词典、模板索引、复现性清单、风格表、记录规则和历史方法对照。
+- `references/protocol/`：Protocol 目录说明和实验计划写法。
+- `references/analysis/`：结果分析流程。
+- `scripts/`：建记录、校验记录、出 Word、检索目录、生成计划。
+
+## 许可
+
+- 代码、配置和 JSON：Apache-2.0，见 `LICENSE-CODE`。
+- 原创 Markdown 文档和模板：CC BY 4.0，见 `LICENSE-DOCS`。
+- 第三方开放材料按 `NOTICE.md` 和 `assets/protocol-library/LICENSES/` 保留原始许可证。

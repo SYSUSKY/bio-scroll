@@ -1,0 +1,868 @@
+{
+  "default": {
+    "label": "通用湿实验",
+    "sections": [
+      "实验基本信息",
+      "实验材料与仪器",
+      "实验步骤",
+      "注意事项",
+      "异常点",
+      "实验结果",
+      "结果小结",
+      "讨论思考"
+    ],
+    "template": null,
+    "multi_day": false,
+    "aliases": [],
+    "repro": [
+      {
+        "label": "样本或分组信息",
+        "pattern": "样本|样品|分组|组别"
+      },
+      {
+        "label": "原始数据文件或存放位置",
+        "pattern": "原始文件|原始数据|数据储存|存储位置|存放于|\\.(tif|tiff|fcs|xlsx|csv|czi|lsm|jpg|png|nd2|lif|wsp|bmp|gel|scn|raw)"
+      }
+    ]
+  },
+  "细胞培养": {
+    "label": "细胞培养与状态记录",
+    "sections": [
+      "实验目的",
+      "实验材料",
+      "实验步骤",
+      "细胞状态记录",
+      "注意事项",
+      "实验结果",
+      "结果小结",
+      "讨论思考"
+    ],
+    "template": null,
+    "multi_day": true,
+    "aliases": [
+      "培养",
+      "细胞状态",
+      "成纤维细胞",
+      "髓系细胞"
+    ],
+    "repro": [
+      {
+        "label": "培养基与血清（含批号）",
+        "pattern": "培养基|DMEM|RPMI|1640"
+      },
+      {
+        "label": "细胞代次",
+        "pattern": "P\\d+|第\\s*\\d+\\s*代|代次"
+      },
+      {
+        "label": "接种密度或细胞数",
+        "pattern": "密度|个/|×10|cells"
+      },
+      {
+        "label": "培养条件（温度/CO2）",
+        "pattern": "37\\s*°?C|5%\\s*CO|CO₂|CO2"
+      }
+    ]
+  },
+  "传代冻存": {
+    "label": "细胞传代、冻存与复苏",
+    "sections": [
+      "实验基本信息",
+      "实验材料",
+      "实验步骤",
+      "注意事项",
+      "异常点",
+      "实验结果",
+      "结果小结",
+      "讨论思考"
+    ],
+    "template": null,
+    "multi_day": false,
+    "aliases": [
+      "传代",
+      "冻存",
+      "复苏",
+      "细胞传代",
+      "细胞复苏"
+    ],
+    "repro": [
+      {
+        "label": "消化条件",
+        "pattern": "胰酶|Trypsin|消化"
+      },
+      {
+        "label": "离心条件",
+        "pattern": "离心|×g|rpm"
+      },
+      {
+        "label": "冻存液配比",
+        "pattern": "DMSO|冻存液"
+      },
+      {
+        "label": "代次或复苏活率",
+        "pattern": "代次|活率|存活率|P\\d+"
+      }
+    ]
+  },
+  "细胞转染/感染": {
+    "label": "转染与病毒感染",
+    "sections": [
+      "实验目的",
+      "实验材料",
+      "实验步骤",
+      "注意事项",
+      "异常点",
+      "实验结果",
+      "结果小结",
+      "讨论思考"
+    ],
+    "template": null,
+    "multi_day": false,
+    "aliases": [
+      "转染",
+      "感染",
+      "病毒包装",
+      "慢病毒"
+    ],
+    "repro": [
+      {
+        "label": "质粒或病毒用量",
+        "pattern": "μg|MOI|病毒"
+      },
+      {
+        "label": "转染试剂与比例",
+        "pattern": "PEI|Lipofectamine|脂质体"
+      },
+      {
+        "label": "细胞融合度",
+        "pattern": "融合度|confluen|70%|80%"
+      },
+      {
+        "label": "换液或收毒时间",
+        "pattern": "48\\s*h|72\\s*h|收毒|换液"
+      }
+    ]
+  },
+  "敲低/过表达": {
+    "label": "细胞系敲低与过表达构建",
+    "sections": [
+      "实验目的",
+      "实验所使用的关键材料和仪器",
+      "构建关键信息记录",
+      "实验步骤",
+      "实验结果",
+      "结果小结",
+      "讨论思考"
+    ],
+    "template": null,
+    "multi_day": true,
+    "aliases": [
+      "敲低",
+      "过表达",
+      "shRNA",
+      "sgRNA",
+      "稳转",
+      "构建"
+    ],
+    "material_table": [
+      "试剂或材料名称",
+      "供应商",
+      "货号"
+    ],
+    "key_table": [
+      "细胞系名称",
+      "基因名称/gene symbol",
+      "操作类型",
+      "载体名称",
+      "载体编号",
+      "筛选标记",
+      "筛选条件",
+      "ShRNA/sgRNA序列"
+    ],
+    "repro": [
+      {
+        "label": "载体与编号",
+        "pattern": "载体|pLKO|Addgene"
+      },
+      {
+        "label": "筛选条件",
+        "pattern": "筛选|Puromycin|嘌呤霉素|μg/mL"
+      },
+      {
+        "label": "敲低或过表达效率验证",
+        "pattern": "敲低效率|过表达效率|qPCR|Western|验证"
+      },
+      {
+        "label": "shRNA/sgRNA 序列",
+        "pattern": "shRNA|sgRNA|序列"
+      }
+    ]
+  },
+  "RNA提取与qPCR": {
+    "label": "RNA 提取、逆转录与定量 PCR",
+    "sections": [
+      "实验目的",
+      "样品与RNA提取",
+      "逆转录",
+      "qPCR反应",
+      "实验结果",
+      "结果小结",
+      "讨论思考"
+    ],
+    "template": null,
+    "multi_day": false,
+    "aliases": [
+      "qPCR",
+      "RT-PCR",
+      "RNA提取",
+      "定量PCR",
+      "逆转录",
+      "PCR"
+    ],
+    "repro": [
+      {
+        "label": "引物序列或引物文件",
+        "pattern": "引物|primer"
+      },
+      {
+        "label": "反应体系",
+        "pattern": "SYBR|反应体系|Mix"
+      },
+      {
+        "label": "内参与待测基因",
+        "pattern": "内参|GAPDH|Actin"
+      },
+      {
+        "label": "点样顺序或板位",
+        "pattern": "点样|384|96孔|板位"
+      },
+      {
+        "label": "数据命名或存放位置",
+        "pattern": "命名|数据储存|原始文件"
+      },
+      {
+        "label": "Ct 或相对表达量",
+        "pattern": "Ct|Cq|2-ΔΔ|2−ΔΔ|相对表达|RQ"
+      }
+    ]
+  },
+  "Western blot": {
+    "label": "Western blot",
+    "sections": [
+      "实验基本信息",
+      "实验材料与仪器",
+      "实验步骤",
+      "注意事项",
+      "异常点",
+      "实验结果",
+      "结果小结",
+      "讨论思考"
+    ],
+    "template": null,
+    "multi_day": false,
+    "aliases": [
+      "WB",
+      "免疫印迹",
+      "蛋白印迹",
+      "Western"
+    ],
+    "repro": [
+      {
+        "label": "抗体表（公司/货号/稀释比/种属）",
+        "pattern": "稀释比例|1:\\d+|货号"
+      },
+      {
+        "label": "凝胶浓度与上样量",
+        "pattern": "上样|分离胶|浓缩胶|μg"
+      },
+      {
+        "label": "转膜条件",
+        "pattern": "转膜|mA|恒流"
+      },
+      {
+        "label": "曝光时间",
+        "pattern": "曝光|显影\\s*\\d|s\\b|min"
+      },
+      {
+        "label": "样品排布或上样顺序",
+        "pattern": "样品排布|上样顺序|孔"
+      },
+      {
+        "label": "原始图像或存放位置",
+        "pattern": "原始文件|\\.tif|数据储存|存放于"
+      },
+      {
+        "label": "与常规 Protocol 的差异（无则写“按常规”）",
+        "pattern": "与常规|常规\\s*Protocol|不同之处|差异|无改动|按常规"
+      }
+    ]
+  },
+  "免疫共沉淀": {
+    "label": "免疫共沉淀（Co-IP）",
+    "sections": [
+      "实验目的",
+      "实验所使用的关键材料和仪器",
+      "实验关键信息记录",
+      "实验步骤",
+      "实验结果",
+      "结果小结",
+      "讨论思考"
+    ],
+    "template": null,
+    "multi_day": false,
+    "aliases": [
+      "Co-IP",
+      "CoIP",
+      "免疫沉淀",
+      "IP"
+    ],
+    "material_table": [
+      "试剂或材料名称",
+      "供应商",
+      "货号"
+    ],
+    "key_table": [
+      "细胞系名称",
+      "细胞系状态",
+      "探究的互作分子",
+      "裂解条件",
+      "细胞处理条件",
+      "细胞用量",
+      "抗体名称、用量及货号",
+      "IP类型",
+      "质粒类型及转染用量"
+    ],
+    "repro": [
+      {
+        "label": "裂解条件",
+        "pattern": "裂解|Triton|NP-40|RIPA"
+      },
+      {
+        "label": "抗体用量",
+        "pattern": "抗体.*(μL|μl|μg)|用量"
+      },
+      {
+        "label": "Input 或 IgG 对照",
+        "pattern": "Input|IgG|对照"
+      },
+      {
+        "label": "洗脱或变性上样",
+        "pattern": "洗脱|煮沸|loading|上样"
+      },
+      {
+        "label": "互作分子",
+        "pattern": "互作|相互作用"
+      }
+    ]
+  },
+  "免疫组化/免疫荧光": {
+    "label": "免疫组化与免疫荧光",
+    "sections": [
+      "实验目的",
+      "试剂准备",
+      "实验步骤",
+      "染色方案",
+      "实验结果",
+      "结果小结",
+      "讨论思考"
+    ],
+    "template": null,
+    "multi_day": true,
+    "aliases": [
+      "免疫组化",
+      "IHC",
+      "免疫荧光",
+      "IF",
+      "组化",
+      "多重免疫组化",
+      "多重组化"
+    ],
+    "repro": [
+      {
+        "label": "修复液与修复条件",
+        "pattern": "修复|EDTA|柠檬酸|pH"
+      },
+      {
+        "label": "一抗浓度与孵育条件",
+        "pattern": "一抗|4\\s*°?C|过夜|稀释"
+      },
+      {
+        "label": "显色与复染时间",
+        "pattern": "DAB|苏木素|显色"
+      },
+      {
+        "label": "切片类型或厚度",
+        "pattern": "石蜡|冰冻|切片|μm"
+      },
+      {
+        "label": "拍照或原始图",
+        "pattern": "拍照|显微镜|原始|倍"
+      }
+    ]
+  },
+  "流式细胞术": {
+    "label": "流式细胞术检测",
+    "sections": [
+      "实验目的",
+      "试剂准备",
+      "染色流程",
+      "染色方案",
+      "实验结果",
+      "结果小结",
+      "讨论思考"
+    ],
+    "template": null,
+    "multi_day": false,
+    "aliases": [
+      "流式",
+      "FACS",
+      "流式检测",
+      "Flow"
+    ],
+    "repro": [
+      {
+        "label": "染色方案（通道/抗体/用量）",
+        "pattern": "通道|μL/test|μl/test"
+      },
+      {
+        "label": "补偿设置",
+        "pattern": "补偿|单染|Compensation"
+      },
+      {
+        "label": "固定破膜体系",
+        "pattern": "固定|破膜|Fixation|Perm"
+      },
+      {
+        "label": "上机细胞数与仪器",
+        "pattern": "1×10|细胞数|上机|CytoFLEX|BD|Beckman"
+      },
+      {
+        "label": "分析软件或门策略",
+        "pattern": "FlowJo|门|gating|分析"
+      }
+    ]
+  },
+  "流式分选": {
+    "label": "流式细胞分选",
+    "sections": [
+      "实验目的",
+      "试剂准备",
+      "细胞准备",
+      "染色方案",
+      "具体步骤",
+      "细胞得率与纯度",
+      "实验结果",
+      "结果小结",
+      "讨论思考"
+    ],
+    "template": null,
+    "multi_day": false,
+    "aliases": [
+      "分选",
+      "sorting",
+      "流式分选"
+    ],
+    "repro": [
+      {
+        "label": "分选标记或门",
+        "pattern": "门|marker|CD\\d"
+      },
+      {
+        "label": "喷嘴或压力",
+        "pattern": "喷嘴|nozzle|压力|psi"
+      },
+      {
+        "label": "得率与纯度",
+        "pattern": "得率|纯度|%"
+      },
+      {
+        "label": "分选后培养",
+        "pattern": "培养|培养基|收集"
+      }
+    ]
+  },
+  "ELISA": {
+    "label": "ELISA",
+    "sections": [
+      "实验基本信息",
+      "实验材料与试剂",
+      "实验步骤",
+      "注意事项",
+      "异常点",
+      "实验结果",
+      "结果小结",
+      "讨论思考"
+    ],
+    "template": null,
+    "multi_day": false,
+    "aliases": [
+      "酶联免疫",
+      "ELISA检测"
+    ],
+    "repro": [
+      {
+        "label": "抗体稀释体积",
+        "pattern": "稀释|1:\\d+|μL.*mL|ul.*ml"
+      },
+      {
+        "label": "标准曲线",
+        "pattern": "标准曲线|标准品|R2|R²"
+      },
+      {
+        "label": "样品排布或命名",
+        "pattern": "样品排布|排布|命名"
+      },
+      {
+        "label": "双波长 OD",
+        "pattern": "OD\\s*450|450\\s*nm|570"
+      },
+      {
+        "label": "原始 OD 文件",
+        "pattern": "原始\\s*OD|OD\\s*值|Excel|原始数据"
+      },
+      {
+        "label": "与常规 Protocol 的差异（无则写“按常规”）",
+        "pattern": "与常规|常规\\s*Protocol|不同之处|差异|无改动|按常规"
+      }
+    ]
+  },
+  "ELISpot": {
+    "label": "ELISpot",
+    "sections": [
+      "实验目的",
+      "实验材料",
+      "实验步骤",
+      "实验结果",
+      "结果小结",
+      "讨论思考"
+    ],
+    "template": null,
+    "multi_day": false,
+    "aliases": [
+      "酶联免疫斑点",
+      "ELISPOT"
+    ],
+    "repro": [
+      {
+        "label": "包被抗体与浓度",
+        "pattern": "包被|coating|μg"
+      },
+      {
+        "label": "细胞数与刺激条件",
+        "pattern": "细胞数|×10|刺激|PMA|peptide"
+      },
+      {
+        "label": "斑点计数方法",
+        "pattern": "斑点|spot|计数"
+      },
+      {
+        "label": "对照与背景",
+        "pattern": "对照|背景|negative"
+      }
+    ]
+  },
+  "动物实验": {
+    "label": "小动物实验",
+    "sections": [
+      "实验目的",
+      "实验材料与设备",
+      "实验流程与方法",
+      "实验结果",
+      "结果小结",
+      "讨论思考"
+    ],
+    "template": null,
+    "multi_day": true,
+    "aliases": [
+      "小鼠",
+      "动物",
+      "成瘤",
+      "荷瘤",
+      "给药"
+    ],
+    "repro": [
+      {
+        "label": "品系/性别/周龄/体重",
+        "pattern": "C57|BALB|品系|周龄|体重"
+      },
+      {
+        "label": "伦理批号",
+        "pattern": "伦理|IACUC|批准"
+      },
+      {
+        "label": "给药或注射剂量与体积",
+        "pattern": "剂量|mg/kg|μL|注射"
+      },
+      {
+        "label": "分组与数量",
+        "pattern": "分组|n\\s*=|只"
+      },
+      {
+        "label": "终点或存活情况",
+        "pattern": "终点|存活|死亡|安乐"
+      }
+    ]
+  },
+  "组织蛋白提取": {
+    "label": "组织蛋白提取",
+    "sections": [
+      "实验基本信息",
+      "实验材料",
+      "实验步骤",
+      "注意事项",
+      "异常点",
+      "实验结果",
+      "结果小结",
+      "讨论思考"
+    ],
+    "template": null,
+    "multi_day": false,
+    "aliases": [
+      "蛋白提取",
+      "组织裂解"
+    ],
+    "repro": [
+      {
+        "label": "组织重量与裂解液体积",
+        "pattern": "mg|裂解液|μL"
+      },
+      {
+        "label": "样本/裂解液比例",
+        "pattern": "比例|1:\\d+|mg.*μL"
+      },
+      {
+        "label": "裂解液类型",
+        "pattern": "RIPA|LB|NP-40|Triton"
+      },
+      {
+        "label": "样本编号或命名",
+        "pattern": "Mice|Human|编号|命名"
+      },
+      {
+        "label": "是否转管或组织剩余",
+        "pattern": "转管|剩余"
+      },
+      {
+        "label": "与常规 Protocol 的差异（无则写“按常规”）",
+        "pattern": "与常规|常规\\s*Protocol|不同之处|差异|无改动|按常规"
+      }
+    ]
+  },
+  "原代细胞分离": {
+    "label": "原代组织免疫细胞分离与培养",
+    "sections": [
+      "实验目的",
+      "实验材料",
+      "实验流程",
+      "实验结果",
+      "结果小结",
+      "讨论思考"
+    ],
+    "template": null,
+    "multi_day": true,
+    "aliases": [
+      "原代分离",
+      "组织消化",
+      "免疫细胞分离"
+    ],
+    "repro": [
+      {
+        "label": "组织来源与消化酶",
+        "pattern": "组织|消化|胶原酶|Collagenase|胰酶"
+      },
+      {
+        "label": "消化时间与温度",
+        "pattern": "min|°C|℃|水浴|摇床"
+      },
+      {
+        "label": "筛网与离心",
+        "pattern": "筛网|400目|70μm|离心"
+      },
+      {
+        "label": "细胞计数或活率",
+        "pattern": "计数|活率|×10"
+      }
+    ]
+  },
+  "分血": {
+    "label": "外周血免疫细胞分离",
+    "sections": [
+      "实验目的",
+      "实验材料",
+      "实验流程",
+      "实验结果",
+      "结果小结",
+      "讨论思考"
+    ],
+    "template": null,
+    "multi_day": false,
+    "aliases": [
+      "PBMC",
+      "外周血",
+      "密度梯度离心"
+    ],
+    "repro": [
+      {
+        "label": "抗凝剂与采血量",
+        "pattern": "EDTA|肝素|抗凝|mL"
+      },
+      {
+        "label": "密度梯度液",
+        "pattern": "Ficoll|Percoll|分层液"
+      },
+      {
+        "label": "离心条件",
+        "pattern": "离心|×g|rpm|min"
+      },
+      {
+        "label": "白膜层或细胞数",
+        "pattern": "白膜|PBMC|计数"
+      }
+    ]
+  },
+  "B细胞培养": {
+    "label": "B 细胞分选与培养",
+    "sections": [
+      "实验目的",
+      "实验设计与安排",
+      "实验步骤",
+      "实验结果",
+      "结果小结",
+      "讨论思考"
+    ],
+    "template": null,
+    "multi_day": true,
+    "aliases": [
+      "B细胞",
+      "CD19"
+    ],
+    "repro": [
+      {
+        "label": "分选方法与纯度",
+        "pattern": "分选|磁珠|纯度|%"
+      },
+      {
+        "label": "培养基与细胞因子",
+        "pattern": "培养基|IL-2|IL-7|IL-4|CD40"
+      },
+      {
+        "label": "刺激或激活条件",
+        "pattern": "刺激|激活|anti-|LPS"
+      },
+      {
+        "label": "细胞密度与换液",
+        "pattern": "密度|×10|换液"
+      }
+    ]
+  },
+  "T细胞培养": {
+    "label": "T 细胞分选与培养",
+    "sections": [
+      "实验目的",
+      "实验设计与安排",
+      "实验步骤",
+      "实验结果",
+      "结果小结",
+      "讨论思考"
+    ],
+    "template": null,
+    "multi_day": true,
+    "aliases": [
+      "T细胞",
+      "CD3",
+      "CD8"
+    ],
+    "repro": [
+      {
+        "label": "分选方法与纯度",
+        "pattern": "分选|磁珠|纯度|%"
+      },
+      {
+        "label": "培养基与细胞因子",
+        "pattern": "培养基|IL-2|IL-7|IL-15"
+      },
+      {
+        "label": "刺激或激活条件",
+        "pattern": "刺激|激活|anti-CD3|CD28"
+      },
+      {
+        "label": "细胞密度与换液",
+        "pattern": "密度|×10|换液"
+      }
+    ]
+  },
+  "电镜": {
+    "label": "电镜与免疫电镜",
+    "sections": [
+      "实验目的",
+      "实验材料",
+      "实验步骤",
+      "实验结果",
+      "结果小结",
+      "讨论思考"
+    ],
+    "template": null,
+    "multi_day": false,
+    "aliases": [
+      "透射电镜",
+      "免疫电镜",
+      "EM"
+    ],
+    "repro": [
+      {
+        "label": "固定液与固定步骤",
+        "pattern": "固定|戊二醛|锇酸|多聚甲醛"
+      },
+      {
+        "label": "切片厚度",
+        "pattern": "切片|nm|厚度"
+      },
+      {
+        "label": "加速电压或仪器",
+        "pattern": "kV|电压|电镜|TEM"
+      },
+      {
+        "label": "拍照或原始图",
+        "pattern": "拍照|原始|图像"
+      }
+    ]
+  },
+  "Seahorse": {
+    "label": "Seahorse 代谢检测",
+    "sections": [
+      "实验目的",
+      "实验设计与安排",
+      "实验材料",
+      "实验步骤",
+      "实验结果",
+      "结果小结",
+      "讨论思考"
+    ],
+    "template": null,
+    "multi_day": false,
+    "aliases": [
+      "代谢",
+      "ECAR",
+      "OCR",
+      "细胞外酸化"
+    ],
+    "repro": [
+      {
+        "label": "细胞数与板型",
+        "pattern": "细胞数|×10|96孔|板"
+      },
+      {
+        "label": "探针校正或水化",
+        "pattern": "校正|水化|探针|cartridge"
+      },
+      {
+        "label": "药物浓度与注射",
+        "pattern": "药物|μM|注射|port"
+      },
+      {
+        "label": "检测程序",
+        "pattern": "程序|循环|measure"
+      }
+    ]
+  }
+}

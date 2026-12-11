@@ -1,0 +1,6 @@
+interface:
+  display_name: "实验记录与方案"
+  short_description: "湿实验记录、Protocol 查询与实验计划"
+  default_prompt: "使用 bio-record 帮我整理实验记录并查询 Protocol"
+policy:
+  allow_implicit_invocation: true

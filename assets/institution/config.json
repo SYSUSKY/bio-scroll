@@ -1,0 +1,20 @@
+{
+  "institution": "示例机构",
+  "org_line": "",
+  "font_body": "宋体",
+  "font_heading": "宋体",
+  "size_body": 12,
+  "size_title": 16,
+  "line_spacing": 1.5,
+  "margin_cm": {
+    "top": 2.54,
+    "bottom": 2.54,
+    "left": 3.17,
+    "right": 3.17
+  },
+  "show_header": false,
+  "show_page_number": false,
+  "footer_text": "",
+  "templates_dir": "templates",
+  "extra_fields": {}
+}

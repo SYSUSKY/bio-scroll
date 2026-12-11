@@ -1,0 +1,936 @@
+常规实验方法
+2004年3月
+目 录
+一 细胞培养常用试剂配制
+1.1 细胞培养液配制
+材料
+成分
+配制方法：
+1.2常用试剂配制方法
+常用缓冲液配制
+1.2.2 10 PBS储备液
+胰蛋白酶
+肝素
+红细胞裂解液
+1.2.6 0.5% 台盼蓝（Trypanblue）染色液
+洗液的配制
+二 细胞学实验常用技术
+2.1 常用细胞株目录
+2.2 细胞冻存和复苏
+细胞的冻存
+冻存细胞的复苏
+2.3 贴壁细胞消化
+2.4 MTT法检测细胞活力
+2.5 Hoechst33258荧光单染观察染色体状态
+2.6 Mycoplasma test of cell line
+2.7 Giemsa stain
+三 免疫学实验常用技术
+3.1 Ficoll密度梯度离心法分离外周血单个核细胞
+3.2 Isolation and Generation of human Dendritic cells
+3.3 Culture for Antigen-induced T Cell Proliferation
+3.4 Culture for One-way Mixed Lymphocyte Reaction
+3.5 Culture for Autologous Mixed Lymphocyte Reaction
+3.6 Human Cytokine ELISA Protocol
+试剂配制
+实验步骤
+3.7 FACS analysis
+Human淋巴细胞表面分子的FACS荧光染色
+I单染检测细胞周期（凋亡）
+nnexinV/PI双染检测细胞凋亡
+四 生化及分子生物学常用技术
+4.1 真核基因组DNA的制备
+试剂配制
+实验步骤
+4.2 真核生物总RNA的制备
+试剂
+用品
+样品制备
+RNA提取
+测OD
+电泳检测RNA纯度
+4.3 RT-PCR
+First-strand cDNA synthesis
+CR (20(l system)
+4.4 Standard Procedure for Western Blot
+试剂配制
+实验步骤
+4.5 Procedure for NF-B EMSA (Electrophoretic Mobility Assay)
+Reagents
+rocedures
+五 抗体制备
+5.1 免疫法制备多克隆抗体
+5.2 免疫法制备单克隆抗体
+抗原免疫
+细胞融合成杂交瘤细胞方法
+5.3 ELISA 法测抗体
+六 仪器操作说明
+6.1 流式细胞仪使用
+一，细胞培养常用试剂配制：
+1.1 细胞培养液配制
+材料：
+以下物品需湿热灭菌：血清瓶，装好滤膜并包装好的过滤器。
+以下物品需干烤（,3-4hr）：细胞培养瓶，玻璃烧杯，玻棒，量筒。
+超纯水
+抗生素：青霉素（贮存液：200000U/ml）链霉素（贮存液：200mg/ml）
+2-ME stock：1/100 dilution。
+小牛血清或人血清：贮存于 冰箱。解冻时先置于冰箱过夜，后放于室温完全解冻后分装备用。
+成分：
+DMEM 培养液：
+DMEM 干粉 (Hyclone, Cat. No. SH30003.01, with  L-glutamine, with /L glucose, without sodium pyruvate)
+Hepes： (终浓度：)
+sodium pyruvate：110mg(终浓度：)
+NaHCO3 ：
+青霉素：0.5ml (终浓度：100U/ml)
+链霉素：0.5ml (终浓度：/ml)
+用于：人单核细胞，HepG2。
+RPMI-1640 培养液：
+RPMI-1640 干粉 (Hyclone, Cat. No. SH30011.01, with  L-glutamine)
+Hepes： (终浓度：),
+sodium pyruvate：110mg(终浓度：)
+NaHCO3 ：
+青霉素：0.5ml (终浓度：100U/ml)
+链霉素：0.5ml (终浓度：/ml)
+用于：THP-1，HL-60，U937等.
+配制方法：
+干粉培养基和1其它添加成分用超纯水溶解，水洗包装袋的内部，转移全部的痕量干粉到容器内，用5N HCl 或 5N NaOH 调PH至7.0-7.2后，用量筒定溶至，于室温搅拌溶解后，过滤除菌，分装冻存于（注意不要超过容器的2/3）。
+1.2常用试剂配制方法
+常用缓冲液配制
+[TABLE]
+ | PBS | Hanks | HBSS | D-Hanks | 备注
+NaCl | 8.00 | 8.00 | 8.00 | 8.00 | 单位：g/L Hank和D-hanks中 Na2HPO4·H2O可用 Na2HPO4·12H2O代替。 HBSS 中 Na2HPO4 可用 Na2HPO4·12H2O代替。
+KCl | 0.20 | 0.40 | 0.40 | 0.40 | 单位：g/L Hank和D-hanks中 Na2HPO4·H2O可用 Na2HPO4·12H2O代替。 HBSS 中 Na2HPO4 可用 Na2HPO4·12H2O代替。
+CaCl2 |  | 0.14 |  |  | 单位：g/L Hank和D-hanks中 Na2HPO4·H2O可用 Na2HPO4·12H2O代替。 HBSS 中 Na2HPO4 可用 Na2HPO4·12H2O代替。
+MgCl2·6H2O |  |  |  |  | 单位：g/L Hank和D-hanks中 Na2HPO4·H2O可用 Na2HPO4·12H2O代替。 HBSS 中 Na2HPO4 可用 Na2HPO4·12H2O代替。
+MgSO4·7 H2O |  | 0.20 |  |  | 单位：g/L Hank和D-hanks中 Na2HPO4·H2O可用 Na2HPO4·12H2O代替。 HBSS 中 Na2HPO4 可用 Na2HPO4·12H2O代替。
+Na2HPO4·H2O | 1.56 | 0.06 |  | 0.06 | 单位：g/L Hank和D-hanks中 Na2HPO4·H2O可用 Na2HPO4·12H2O代替。 HBSS 中 Na2HPO4 可用 Na2HPO4·12H2O代替。
+Na2HPO4 |  |  | 0.048 |  | 单位：g/L Hank和D-hanks中 Na2HPO4·H2O可用 Na2HPO4·12H2O代替。 HBSS 中 Na2HPO4 可用 Na2HPO4·12H2O代替。
+NaH2PO4·2H2O |  |  |  |  | 单位：g/L Hank和D-hanks中 Na2HPO4·H2O可用 Na2HPO4·12H2O代替。 HBSS 中 Na2HPO4 可用 Na2HPO4·12H2O代替。
+KH2 PO4 | 0.20 | 0.06 | 0.06 | 0.06 | 单位：g/L Hank和D-hanks中 Na2HPO4·H2O可用 Na2HPO4·12H2O代替。 HBSS 中 Na2HPO4 可用 Na2HPO4·12H2O代替。
+NaHCO3 |  | 0.35 |  | 0.35 | 单位：g/L Hank和D-hanks中 Na2HPO4·H2O可用 Na2HPO4·12H2O代替。 HBSS 中 Na2HPO4 可用 Na2HPO4·12H2O代替。
+D-Glucose |  | 1.00 | 1.00 |  | 单位：g/L Hank和D-hanks中 Na2HPO4·H2O可用 Na2HPO4·12H2O代替。 HBSS 中 Na2HPO4 可用 Na2HPO4·12H2O代替。
+酚红 |  | 0.02 | 0.01 | 0.02 | 单位：g/L Hank和D-hanks中 Na2HPO4·H2O可用 Na2HPO4·12H2O代替。 HBSS 中 Na2HPO4 可用 Na2HPO4·12H2O代替。
+ |  |  |  |  | 单位：g/L Hank和D-hanks中 Na2HPO4·H2O可用 Na2HPO4·12H2O代替。 HBSS 中 Na2HPO4 可用 Na2HPO4·12H2O代替。
+[/TABLE]
+1.2.2 10 PBS储备液 （）
+NaCl ;
+Na2HPO4·12H2O  (Na2HPO4·7H2O ) ;
+KH2PO4 ;
+KCl ;
+胰蛋白酶：
+0.125% （w/v）Trypsin+0.01% EDTA（w/v） in D-Hank’s 过滤除菌分装后，冻存备用。
+肝素：
+10mg/ml, 无菌PBS溶解。
+红细胞裂解液:
+NH4Cl (53.49)  ， KHCO3 (100.12) ， EDTA  (292.25)  加蒸馏水至，调pH至7.2，过滤除菌。
+1.2.6  0.5% 台盼蓝（Trypanblue）染色液
+台盼蓝结晶，加少许无水乙醇溶解，用生理盐水稀释成0.5%。
+洗液的配制：（专用于清洁玻璃仪器和玻片）
+取重铬酸钾（工业用）8溶于100毫升清水中，加热使其溶解，待冷却后，再加入浓硫酸（工业用）100毫升，（注意要分4-5次逐渐加入，以免发生高热，爆裂玻璃容器）。当洗液变成黑绿色时，说明其已氧化变质，则可弃之。洗液的腐蚀性极强，小心其沾染衣服、桌面和皮肤，以防损坏。
+二, 细胞学实验常用技术
+2.1 常用细胞株目录（by Kuang DM）
+[TABLE]
+细胞系 | 细胞类型 | 种 | 组 织 | 培养基
+THP-1 | 成单核细胞 | 人、悬浮 | 早幼粒细胞白血病 | RPMI-1640, 10% 胎牛血清
+HL-60 | 成淋巴细胞 | 人、悬浮 | 早幼粒细胞白血病 | RPMI-1640, 20% 胎牛血清
+U937 |  | 人、悬浮 |  | RPMI-1640, 10% 胎牛血清
+Jurkat | 成淋巴细胞 | 人、悬浮 | T淋巴瘤 | RPMI-1640, 10% 胎牛血清
+K-562 | 成淋巴细胞 | 人、悬浮 | 骨髓性的白血病 | RPMI-1640, 10% 胎牛血清
+Raw 264.7 | 单核细胞-巨噬细胞 | 小鼠 | 肿瘤细胞 | DMEM, 10% 胎牛血清
+J774 | 单核细胞-巨噬细胞 | 小鼠 | 肿瘤细胞 | DMEM, 10% 胎牛血清
+L929 | 成纤维细胞 | 小鼠 | TNF- sensitive | DMEM, 10% 胎牛血清
+U251 | 星形胶质瘤细胞 | 人、贴壁 | 人脑胶质瘤 | DMEM, 10% 胎牛血清
+SH-SY-5Y | 神经母细胞瘤细胞 | 人 | 人脑胶质瘤 | DMEM, 10% 胎牛血清
+CTLL-2 | T细胞 | 小鼠、悬浮 | Il-2 depedent | RPMI-1640, 10% 胎牛血清
+Wehi-279 | B细胞 | 小鼠 | IFN- sensitive | RPMI-1640, 10% 胎牛血清
+KG-1 | 骨髓白细胞 | 人 | 红白血病病人骨髓 | IMDM, 20% 胎牛血清
+Daudi | 成淋巴细胞 | 人 | 淋巴瘤病人血液 | RPMI-1640, 10% 胎牛血清
+H9 | 成淋巴细胞 | 人 | T细胞淋巴瘤 | RPMI-1640, 20% 胎牛血清
+IM-9 | 成淋巴细胞 | 人 | 骨髓瘤病人骨髓 | RPMI-1640, 10% 胎牛血清
+MCF7 | 上皮细胞 | 人 | 乳腺癌 | MEM, 10% 胎牛血清 NEAA, 10ug/ml 胰岛素
+293 | 成纤维细胞 | 人 | 胚胎肾 | MEM, 10% 热灭活马血清
+Caco-2 | 上皮细胞 | 人 | 结肠腺癌 | MEM, 10% 胎牛血清 和 NEAA
+Chang’s | 上皮细胞 | 人 | 肝脏 | BME, 10% 小牛血清
+HeLa | 上皮细胞 | 人 | 子宫颈癌 | MEM, 10% 胎牛血清 和 NEAA(in suspension, S-MEM)
+HUVEC | 内皮细胞 | 人 | 脐带 | F-12K, 10% 胎牛血清 和 肝素盐 100 ug/ml
+[/TABLE]
+2.2 细胞冻存和复苏（by Kuang DM）
+细胞的冻存
+为了避免污染造成的损失，最小化连续细胞系的遗传改变和避免有限细胞系的老化和转化，应在细胞复苏后10代以内冻存细胞。冻存细胞前，细胞应该特性化并检查是否污染。
+冻存液A: DMEM/RPMI 培养液-30% FBS （ 冰箱保存）；
+冻存液B: DMEM/RPMI 培养液-10%FBS-20%DMSO（ 冰箱保存）。
+以下操作应在冰上进行。
+1).	冻存细胞应该处于对数生长期。收集传代后3天的细胞，以大约200～离心5分钟沉淀细胞，弃上清；
+2).	台盼蓝染色计数活细胞，以冻存液A重悬细胞至约1×107/ml密度，边摇边逐滴加入等体积冻存液B；
+3). 细胞混匀后分装进冻存管中，不能超过冻存管2/3体积，放入已达室温的程序降温盒，然后放入C冰箱降温，24hr 后转出。原则上细胞在C冰箱可保存半年至1年，液氮内则可保存数年之久。
+冻存细胞的复苏
+冻存细胞比较脆弱，要求轻柔的操作。冻存细胞要快速融化，并且直接加入完全生长培养基中。如果细胞对冻存剂（DMSO或甘油）特别敏感，离心去除冻存培养基，然后加入完全生长培养基中。
+直接铺板方法
+1).	取出贮存细胞，水浴中快速融化。
+2).	直接用完全生长培养基铺板细胞。1ml冻存细胞使用10到20ml 完全生长培养基。进行活细胞计数，细胞接种应该至少在3×105活细胞/ml。
+3).	培养细胞12到24小时，更换新鲜的完全生长培养基，去除冻存剂。
+离心方法
+1).	取出贮存细胞，水浴中快速融化。
+2).	把1到1.5ml冻存细胞加入到大约25ml完全生长培养基，轻轻混匀。
+3).	以800 rpm离心5分钟。
+4).	弃去上清。
+5).	在完全生长培养基轻轻再次悬浮细胞，并且进行活细胞计数。
+6).	细胞铺板，细胞接种应该至少为3×105活细胞/ml。
+2. 3 贴壁细胞消化
+细胞消化前，先用少量消化液轻轻荡洗细胞一次，除去残留培养液；加入消化液，用量以能覆盖细胞为度，置培养箱或室温中作用3-10min，镜下观察到细胞胞质回缩，胞体趋于变圆，则立即终止消化：（1）倒掉消化液，用Hanks洗2次，动作要轻，方法是平持培养瓶轻轻摇动，让液体来回流动，（2）吸出Hanks,加入培养液，用吸管反复轻轻吹打瓶壁细胞，使细胞脱落形成细胞悬液（3）吸出细胞悬液后，1000rpm, 5min离心，弃上清，细胞备用。
+2. 4  MTT法检测细胞活力
+材料：
+MTT stock: 现用现配，10MTT (5mg/ml) 溶解于生理盐水，C冰箱可存放一周。
+MTT溶解液：10%SDS, 50%N’N-二甲基甲酰胺，双蒸水配制，用盐酸调PH值至SDS溶解完全。
+实验操作：
+1）于细胞培养结束前加入MTT，使最终浓度为g/ml,
+2）继续培养3-4hr 后，吸出一半培养上清，加入等体积MTT溶解液，然后放回C 培养箱孵育7-8hr, 以使形成的MTT还原颗粒完全溶解。
+3)  OD570nm处检测吸光度，与对照比较，可反映不同处理后细胞的活力。
+注：此配方所用MTT溶解液可保证MTT溶解后OD570nm值十几小时稳定；
+溶解液在室温较低时会有白色絮状沉淀，放入C水浴锅内溶解后，不影响使用。
+此方法也可代替同位素方法，用于细胞增殖的检测。
+2. 5 Hoechst33258荧光单染观察染色体状态（by Kuang DM）
+材料：
+Hoechst33258 贮备液的制备：使用1×PBS溶解Hoechst33258粉末，使其最终浓度为100μg/ml，过滤保藏。
+Hoechst33258 染色液制备：使用1×PBS稀释至5μg/ml，过滤保藏。
+细胞固定液：甲醇：冰醋酸＝3：1
+染色：
+1)  经过处理的细胞，进行涂片或者孔板离心。
+使用1×PBS的洗1～2次，吸走过多的液体。
+使用细胞固定液冰上固定10分钟，吸走固定液后，使用1×PBS洗1次
+使用Hoechst33258染色液避光染色10～15分钟，使用1×PBS洗1～2次，在荧光显微镜下紫外激发观察染色体形态。
+Fig 1. Hoechst33258tri单染观察Thp-1染色体凝聚 。
+2.6 Mycoplasma test of cell line（by Kuang DM）
+Material:
+PBS++:1*PBS+MgCl2+CaCl2-------------------------------------(RT )
+Methanol:acetic acid 3:1----------------------------------- (prepare fresh)
+Solution1: citric acid -----------------------------------(/100ml MQ)
+Solution2:0.5Na2HPO4  -----------------------------------(/500ml MQ)
+Na2HPO4/ citric acid buffer:  22ml solution 1
+111.1ml solution 2
+867ml MQ (pH5.5-5.8)
+Hoechst solution:1:200 diluted with Na2HPO4/ citric acid buffer (stored in ,avoid light)
+50%glycerol/ Tris.HCl(Ph7.9)/ NaCl
+Procedure:
+Centrifugate 2ml cell suspension 1500rpm/min  RT
+Wash with PBS++ *2times
+Re-suspend the pellet with PBS++ 2ml
+Pipette 2ml cell suspension to the dish which contains a coverglass stand still for  at RT
+Take off  PBS++
+Fix cell with Methanol:acetic acid 2ml  once(for cell suspension) or three times(contact cell culture)
+Let it dry
+Stain with 2 ml hoechst solution, 10 RT
+Wash 2 times with MQ
+Put the coverglass on the objectglass containing adrop of glycerol/Tris.HCl/ NaCl
+Observe the result under fluorescent microscope
+2.7 Giemsa stain ( by Genne LUO )
+1)  Collect 1105 cells for each sample
+1 PBS (pH7.4) wash 1-2 times,  in swing-out bucket or  angle rotor, , 5min
+Resuspend in 30ul (1105 cells), drop on the slide
+Air-dry the slide completely (or by cool wind), about 5min
+Note: Do not let the slide over drying
+Fixed in ~1ml methanol for 3min (cover the whole cell smear)
+Attention: not to add the methanol directly on to the cell smear, or else the cells may get hurt
+Add equal volume 1PBS (pH6.8) onto the slide, blow slightly to mix liquid, leave the slide on bench for 2min
+Rinse the slide by more 1 PBS (pH6.8) to remove the fixation fluid
+Prepare fresh Giemsa working buffer 500ul for each slide by 1:20 diluted from the Giemsa stock using ddH2O
+Note: The working buffer maybe stable for only 3~4 hours!
+Add Giemsa working buffer onto the slide to cover the cell smear, stain for about 15 min
+Note: The staining time maybe range from 15~60min depend on your cell type and the quality of Giemsa
+Rinse the slide by 1 PBS(pH6.8)
+Note: Let the buffer stay on the smear for a longer moment can reduce the background stain, notice that over decolor would also influence the staining effect
+dehydrated prior to mounting for keep the slide for a much longer time, it is no need to do so for temporally conservation, but rerinse the over-drying slide in PBS (pH6.8) maybe needed.
+三、免疫学实验常用技术
+3.1 Ficoll密度梯度离心法分离外周血单个核细胞（by Kuang DM）
+【实验前准备】
+准备4个50ml falcon，把使用的剪刀，止血钳用酒精擦干净，操作台面照紫外30分钟；取出Ficoll及0.9% NaCl，放置至室温（约）。
+【实验过程】
+取4个50 ml Falcon管，每管加入15ml Ficol（淋巴细胞分离液d＝1.077，管壁上不能残留太多的淋巴分离液,否则后面加入的血细胞会和Ficol混合，导致分血不彻底）；
+用0.9% NaCl（生理盐水）将 buffy coat (约40－50 ml) 稀释至100ml(用250 ml量筒)，使用25 ml移液管混匀；
+使用移液管小心的把25ml稀释血液覆盖到Ficoll上面，在稳的基础上要尽量加快加血。
+，离心30分钟（Acce. 5;  brake 0， Program 1）
+将离心机温度调至，以下步骤均在进行。
+负压吸弃上清，使用移液管吸取中间的单核细胞层（每管约取6-8 ml），用PBS-Hep（0.5U/ml）稀释到45 ml，，  10分钟 (Acce. 6; brake 5，Program 2 )
+去除上清，残留小量液体，尽快把细胞打散，细胞用PBS-Hep洗三次，重新悬浮于HBSS（无Ca2＋），细胞计数，所有操作都是在、下离心8分钟 (Program 3)。
+去除上清，重悬细胞于DMEM（含pe-st和L-G，无FCS），以5×106细胞/ml，1ml/孔加入24孔板中（6孔板加1.5×107），置于CO2培养箱中培养1.5－2小时。
+用完全Hanks（含有Ca2+）洗细胞三次，然后加入1ml DMEM完全培养液（含有10％ AB human serum）放入CO2培养箱培养。
+培养24小时后，吸弃上浮细胞，加入新鲜培养液，继续培养；每3天换一次培养液，培养6－7天后，细胞备用。
+肝素用Hank's液或生理盐水稀释成500单位／ml，抗凝人外周血肝素用量约为50单位／1毫升血。
+注意事项:
+ 1).　要注意无菌操作。
+ 2).　操作全程应尽可能短时间内完成，以免增加死细胞数。
+ 3).　离心机转速的增加和减少要均匀、平稳，以使保持清晰的分离界面。
+ 4).  洗细胞的过程要尽量轻柔，但要尽量完全地去除未贴壁细胞。
+Fig 2 Morphology of dendritic macrophage(L) and adherent macrophage(R).
+Fig 3 Morphology of lymphocyte, neutrophil and macrophage（L）and multinucleate giant cells formed from 7- day culture of mon-macrophage (R).
+Component of human LEUKOCYTES
+• Granulocytes (PMNs) 62% of leukocytes
+– Neutrophils 95% of granulocytes.
+– Eosinophils 4% of granulocytes.
+– Basophils 1% of granulocytes.
+• Agranulocytes (MNCs) 38% of leukocytes.
+– Th-, Tc-, B- cells 70% of mononuclear cells
+– NK-cells 11% of mononuclear cells.
+– Monocytes 19% of mononuclear cells
+• Non-nucleated blood ‘cells’
+– Erythrocytes 4.5-5.0 109/ml
+– Platelets 310 106/ml.
+3.2  Isolation and Generation of human Dendritic cells .
+INTRODUCTION
+Dendritic cells are highly specialized antigen-presenting cells (APC), which may be isolated or generated from human blood mononuclear cells. Although mature blood dendritic cells normally represent ~0.2% of human blood mononuclear cells, their frequency can be greatly increased by the use of cell enrichment methods. More highly purified dendritic cell preparations can be obtained from these populations by sorting of fluorescence-labeled cells. Alternatively, dendritic cells can be generated from monocytes by culture with the appropriate cytokines . In addition, a negative selection approach may be employed to generate cell preparations that have been depleted of dendritic cells to be used for comparison in functional studies.
+CAUTION: Appropriate caution is advised in working with large volumes of human blood, particularly if from unknown, untested donors. Biosafety practices must be followed.
+NOTE: All procedures are to be carried out using sterile tissue culture techniques with sterile solutions and equipment.
+NOTE: All incubations are performed in a humidified 37C, 5% CO2 incubator unless otherwise specified.
+BASIC PROTOCOL :  GENERATION OF HUMAN DENDRITIC CELLS FROM MONOCYTES
+A relatively homogenous population of functionally mature dendritic cells can be generated from CD14+ blood monocytes by incubating them with the proper cytokines . Under the conditions described, monocytes differentiate into dendritic cells without cell proliferation, so that the number of monocytes used is the determining factor for dendritic cell recovery. Because monocytes are much more plentiful than dendritic cells, this method can result in higher yields than those obtained using Basic Protocol 1.
+Materials
+Leukocyte-enriched leukapheresis packs (leukopaks; i.e., 20- to 50-ml) or buffy coats, 24 hr old.
+Complete RPMI-10 , 37C
+EDTA in PBS, Ca2+ and Mg2+ free
+14.5% metrizamide solution (see recipe), room temperature
+Recombinant human granulocyte/macrophage colony stimulating factor (GM-CSF):
+Recombinant human GM-CSF, 100x
+Dilute (by 1:5) a 1 ug/ml vial of granulocyte/macrophage colony-stimulating factor (GM-CSF; Genzyme) in complete RPMI-10 to generate a solution containing 80,000 U/ml GM-CSF. Divide into appropriately sized aliquots and store at -70C as recommended by manufacturer. Use or store the solution immediately after reconstitution and dilution.
+Recombinant human IL-4
+Recombinant human IL-4, 100x
+Resuspend a 10-ug vial of recombinant human IL-4 (Genzyme) in complete RPMI-10 at 50,000 U/ml. Divide into appropriately sized aliquots and store at -70C as recommended by manufacturer. Use or store the solution immediately after reconstitution and dilution.
+Recombinant human TNF-
+Recombinant human TNF-, 100x
+Dilute a 5-ug vial of recombinant human tumor necrosis factor  (TNF-; Genzyme) in complete RPMI-10 to generate 10,000 U/ml. Divide into appropriately sized aliquots and store at -70C as recommended by manufacturer. Use or store the solution immediately after reconstitution and dilution.
+Inverted phase-contrast microscope
+Sorvall H1000B rotor (or equivalent)
+15-ml conical polypropylene centrifuge tube
+Tissue culture flask
+Additional reagents and equipment for isolation of peripheral blood monocytes followed by adherence to plastic.
+---------Isolate blood monocytes by adherence to plastic
+1). Isolate peripheral blood monocytes from a leukapheresis pack or buffy coat preparation using Ficoll-Paque density gradient centrifugation and plastic adherence.
+2). Gently aspirate the medium that contains the nonadherent cells from the plate and wash each plate very gently with warm complete RPMI-10 to remove the nonadherent cells. Examine each plate using an inverted phase-contrast microscope to determine the level of contamination with small round lymphocytes.
+It will take a little practice to efficiently remove the nonadherent cells without removing dendritic cell precursors (CD14+ monocytes). A balance between lymphocyte contamination and optimal yields of dendritic cells is achieved by proper washing techniques. Trial and error is unfortunately the best guide until an investigator develops a feel for how gently to wash the plates. If lymphocytes are present, rewash the plates more vigorously, yet not so vigorously as to dislodge adherent monocytes.
+3). Remove adherent monocytes by gently scraping with a plastic cell scraper. Alternatively, incubate the cells 10 min at 4C in ice-cold  EDTA/PBS. Use a cotton-plugged Pasteur pipet with a pipet bulb to vigorously wash the adherent cells off the plate.
+4). Pellet the harvested monocytes by centrifugation for 5 min at 450 x g, room temperature.
+5). Adjust the cell density to 1 x 107 cells/ml in PBS containing  EDTA.
+6). Overlay 8 ml of cell suspension on 4 ml of 14.5% metrizamide solution in a 15-ml conical centrifuge tube.
+7). Centrifuge the metrizamide gradients 10 min at 800 x g, room temperature, to pellet contaminating lymphocytes.
+8). Recover the interface cells and wash the recovered cells twice with  EDTA in PBS.
+The harvested interface cells can be subjected to a second metrizamide gradient to remove residual lymphocytes if these represent a significant proportion of the cell population.
+9). Resuspend the cells in a small volume of complete RPMI-10 and determine the number of viable cells recovered.
+Monocytes usually comprise 5% to 10% of the mononuclear cell population isolated directly from blood and are recovered proportionally at this stage given the loss in overall cell number with each isolation step. The level of cell recovery will vary between laboratories and with the degree of vigor used to wash the plates. Few monocytes should pellet in the metrizamide gradient and most of the pelleted cells should be lymphocytes.
+--------Culture monocytes with cytokines to induce differentiation
+10). Resuspend the monocytes to a density of 1 x 106 cells/ml in complete RPMI-10 containing 800 U/ml GM-CSF and 500 U/ml IL-4.
+11). Incubate the monocytes in an appropriately sized tissue culture flask or other suitable vessel. Add fresh complete RPMI-10 and cytokines to the cultures on day 3.
+Usually ~75% of spent medium is exchanged for fresh medium and cytokines. The monocytes will sediment to the bottom of the culture flasks (unless they are resuspended during movement of the tissue culture plates); thus, most of the culture medium can be aspirated without disturbing the cells. Cell differentiation within the cultures can be monitored by light microscopy.
+Monocytes cultured with GM-CSF and IL-4 generate small, distinctive clusters of cells that are primarily semiadhered to the tissue culture plates (Fig. , B). The cells are tightly clustered together by day 5, with some cells located between clusters (Fig. ). Some cells with a dendritic cell morphology can be observed.
+12). On day 5 of incubation, add fresh complete RPMI-10 containing 100 U/ml TNF- as well as 800 U/ml GM-CSF and 500 U/ml IL-4.
+13). On day 8 or 9 of incubation, resuspend the cells by vigorous pipetting to break up the cellular aggregates and to wash the semiadherent cells from the culture wells.
+At this point the cells should be predominantly CD83+ dendritic cells, forming large clusters. The monocyte-derived dendritic cells should be morphologically homogenous and exhibit the characteristic cellular projections and motility of dendritic cells. While in culture, the cells will continually extend, retract, and reorient their cellular processes and veils.
+Recoveries vary, but typically range between 60% and 90% of the input monocytes. The cellular aggregates should be thoroughly disrupted before counting to obtain accurate counts. The cell preparations should remain 95% viable, as determined by trypan blue exclusion until day 14 to 15, when the cells increase in size and the cell clusters begin to deteriorate.
+14). Determine the frequency of dendritic cells.
+Determine the purity of dendritic cells by immunofluorescence staining with flow cytometry analysis using appropriate primary and secondary antibodies; by assessment of cellular morphology (see Fig. , D); or dry assessment of functional activity in mixed leukocyte reactions.
+Fig 4  Generation and morphology of CD83+ dendritic cells. Monocytes cultured with GM-CSF/IL-4/TNF- develop a dendritic cell morphology (A-C). Monocytes (CD14+) were isolated and cultured with cytokines for 2 (A) or 5 (B, C) days and examined by phase-contrast microscopy (A-B, 200x magnification; C, 400x). Representative transmission electron micrographs of (D-E) monocyte-derived CD83+ cells isolated by cell sorting from 7-day GM-CSF/IL-4/TNF- cultures and (F) blood CD83+ dendritic cells (D, 1855x magnification; E-F, 5800x). This figure, originally published in Zhou and Tedder (1996), is reprinted by permission of Proceedings of the National Academy of Sciences.
+Table 1 identifies primary antibodies specific for cell-surface antigens present on dendritic cells, and on the major contaminating cell populations obtained by routine purification. MHC class II, CD83, CD3, and CD14 constitute a recommended minimum panel. For the secondary antibody, use fluorescein-conjugated goat anti-mouse Ig antibodies.
+While the purity of dendritic cells can be estimated using a variety of techniques--including hemacytometer counts and immunostaining after cytocentrifugation onto glass slides--the methods described above are generally superior. Flow cytometry, especially, offers superior quantitation and consistency (Zhou and Tedder, ).
+Table 1  Monoclonal Antibodies Useful in Routine Flow Cytometric Analysis of Human Blood Dendritic Cells
+[TABLE]
+Antigena | Cell type where primarily expressed | Reactivity with dendritic cells
+MHC class II | Leukocytes | +++++
+CD | Thymocytes | ++
+CD33 | Monocytes | ++
+CD40 | B lymphocytes | +
+CD83 | Dendritic cells | ++
+CD86 | Antigen-presenting cells | ++
+CD3 | T lymphocytes | None
+CD14 | Monocytes | None
+CD19 | B lymphocytes | None
+CD56 | NK cells | None
+[/TABLE]
+a All of the antigens listed except CD83 are identified by MAbs that are widely available commercially; CD83 can be obtained either from Genzyme or by request (Zhou and Tedder, , 1996). MAb reactivity is indicated on a relative linear scale, with +++++ indicating the highest levels of antigen expression.
+Ref:
+Zhou, L.-J. and Tedder, T.F. . Human blood dendritic cells selectively express CD83, a member of the immunoglobulin superfamily. J. Immunol. 154:3821-3835.
+Zhou, L.-J. and Tedder, T.F. 1996. CD14+ blood monocytes can differentiate into functionally mature CD83+ dendritic cells. Proc. Natl. Acad. Sci. U.S.A. 93:2588-2592.
+3.3  Culture for Antigen-induced T Cell Proliferation
+This protocol is designed to test the proliferation of T cells in response to a specific antigen--tetanus toxoid. It can be modified to test T cell proliferation in response to any protein or polysaccharide antigen.
+Additional Materials
+T cell suspension
+Autologous antigen-presenting cell suspension (non-T cells)
+Tetanus toxoid solution
+1). Count T cells and adjust to 1 x 106 cells/ml with complete RPMI-10 AB.
+2). Treat antigen-presenting cells with mitomycin C (or irradiate with 2500 rad) as in step 2 of one-way MLR protocol. Adjust concentration of antigen-presenting cells to 2 x 105 cells/ml.
+Antigen-presenting cells can consist of autologous non-T cells or autologous monocytes/macrophages.
+3). Add 100 ul T cell suspension and 50 ul antigen-presenting cell population to wells; mix just before dispensing.
+4). Add 50 ul tetanus toxoid solution to give final concentrations of 0, 1, 5 , 10, and 20 ug/ml. Prepare three wells for each dilution.
+5). Incubate 6 days in a humidified C, 5% CO2 incubator.
+6). Pulse with [3H]thymidine and harvest as described in support protocol.
+3.4  Culture For One-way Mixed Lymphocyte Reaction
+The mixed lymphocyte reaction (MLR) protocol is designed to test the proliferation of lymphocytes in response to stimulation by irradiated or mitomycin C-treated allogeneic lymphocytes.
+Additional Materials
+Complete RPMI medium containing 10% human AB serum, heat-inactivated 1 hr, C (RPMI-10 AB)
+Allogeneic stimulator cell suspension (PBMC)
+Autologous stimulator cell suspension (PBMC)
+0.5 mg/ml mitomycin C solution in complete RPMI-10 AB (protect from light) or cell irradiation facility
+1). Count PBMC and adjust concentration to 1 x 106 cells/ml with complete RPMI-10 AB.
+2). Treat PBMC allogeneic stimulator cells and autologous PBMC (for control) with mitomycin C or irradiate to prevent proliferation. Add 0.5 mg/ml mitomycin C solution to 25 ug/ml final, incubate 30 min in a humidified C, 5% CO2 incubator in the dark, and wash cells at least three times with complete RPMI-10 AB to remove residual mitomycin C. Alternatively, expose cells to 2000 rad in cell irradiator. Adjust concentration to 1 x 106 cells/ml.
+Protect mitomycin C from light. Discard if precipitate is present.
+3). Dispense 100 ul responder cells per well. Prepare three wells for each experimental condition.
+4). Dispense l irradiated or mitomycin C-treated stimulator cells or autologous stimulator cells into appropriate wells. Add l complete RPMI-10 AB alone to background proliferation (control) wells.
+5). Incubate 5 to 7 days in a humidified C, 5% CO2 incubator.
+6). Pulse with [3H]thymidine and harvest as described in support protocol.
+3.5 Culture For Autologous Mixed Lymphocyte Reaction
+This protocol is designed to elicit the autologous mixed lymphocyte reaction, i.e., the proliferation of T cells in culture with autologous non-T cells.
+Additional Materials
+Responder cell suspension (T cells from autologous individual)
+Complete RPMI medium containing 10% autologous serum, heat-inactivated 1 hr, C
+Stimulator cell suspension (non-T cells from autologous individual)
+PBMC suspension (from autologous individual)
+1). Count T cell-responder cells and adjust concentration to 1 x 106 cells/ml with complete RPMI/10% autologous serum medium.
+2). Irradiate stimulator non-T cells and autologous PBMC (for control) with 2000 rad or treat with mitomycin C as in step 2 of one-way MLR protocol. Use complete RPMI/10% autologous serum medium to wash cells. Readjust concentration to 1 x 106 cells/ml.
+3). Dispense 100 ul of T cell-responder cells into wells. Each experimental condition should have at least three replicates.
+4). Dispense 100 ul of irradiated or mitomycin C-treated stimulator cells into appropriate wells. Add 100 ul complete RPMI/10% autologous serum medium alone to background proliferation wells.
+5). Culture for 7 days in a humidified C, 5% CO2 incubator.
+6). Pulse culture with [3H]thymidine and harvest as described in support
+3.6 Human Cytokine ELISA Protocol
+仅为一般流程，不同试剂盒请参照生产商推荐方法。
+试剂配制
+1) 包被稀释液： Na2HCO3  PH为8.2 (不同厂家产品不一样，必需新鲜配置)
+2) 10倍PBS储备液：(q.s. to 10 liters, PH7.0)
+NaCl   ；Na2HPO4·12H2O  ；(or Na2HPO4 )
+KH2PO4  ；KCl
+3) Washing buffer (PBS/Tween)：在 PBS中加入0.5ml Tween-20,磁力搅拌混匀；
+4) Blocking buffer(封闭液)：PBS/10%FBS（FCS）
+5) TMB底物溶液：用无水乙醇配成2mg/ml.
+6) 终止溶液：1N H2SO4
+实验步骤
+——包被抗体：
+根据下表用包被稀释液将抗体稀释。96孔酶标板每孔加入50µl稀释后的抗体。
+[TABLE]
+antibody | 1st Ab | 2nd Ab
+IL-12 P40 | 3-4ug/mL  50uL/w | 1.5 ug/mL  100uL/w
+IL-10 | 2ug/mL    50uL/w | 1 ug/mL    100uL/w
+IFN-r | 4ug/mL    50uL/w | 1.5 ug/mL  100uL/w
+TNF-a | 4ug/mL    50uL/w | 1.5 ug/mL  100uL/w
+IL-6 | 4ug/mL    50uL/w | 1.5 ug/mL  100uL/w
+IL | 4ug/mL    50uL/w | 1.5 ug/mL  100uL/w
+[/TABLE]
+密封酶标板，防止蒸发。于4oC孵育过夜，或室温6 hrs。
+——封闭
+在室温下将抗体溶液倒掉，洗三遍，每孔加入200µl封闭液。
+密封平板，在室温下放置1-2小时。
+用PBS/Tween溶液洗2次。
+——标准品和样品
+每孔加入100µl标准品或样品（封闭液稀释）。
+密封平板，在室温放置2-4小时或4oC孵育过夜。
+——Detection antibody
+用PBS/Tween溶液洗4次。
+用封闭液将二抗体稀释至要求浓度（见表1）。96孔酶标板每孔加入100µl稀释后的抗体。
+密封酶标板，在室温放置1小时。
+——酶PLS
+用PBS/Tween溶液洗4次。
+将PLS按1：800用封闭液稀释，每孔加入100µl。
+密封酶标板，在室温放置1小时。
+——底物TMB
+用PBS/Tween溶液洗4次。
+在使用时，用柠檬酸 NaH2PO4缓冲液PH5.4稀释成0.1mg/Ml，加入0.075%H2O2，每孔加入100ul，在室温放置30分钟。加入终止液终止显色反应。
+于450nm、校正570nm处，测定OD值。
+3.7  FACS analysis
+Human淋巴细胞表面分子的FACS荧光染色
+实验步骤
+准备4-5×105/ml单细胞悬液。离心5分钟。小心弃去上清。在冷washing buffer 1ml（PBS，0.1%NaN3，1.0%FBS）中重悬。下离心5分钟,吸干上清。
+将1.5荧光抗体加入管中，避光冰上放置30分钟，中间振荡一次。
+加washing buffer洗1次（,5min）后。加0.5ml washing buffer，振荡后,过滤上机。
+染色技巧
+未经固定的新鲜分离的淋巴细胞或细胞系染色后可保存在4oC洗液中18小时不失活。已激活的淋巴细胞会很快失活，最好在收集、染色后5小时内测定数据。
+每次实验都应有对照组。阴性对照为同样的细胞样品经同样的处理，但未经染色的细胞，对于多染色处理，应包括单染色对照。
+I单染检测细胞周期（凋亡）（by Wu L）
+试剂
+1） PI 2mg/ml（避光C保存）
+2） 1PBS,  C
+3） 70％预冷乙醇（使用前置于C 冰箱）
+4） DNA－free RNase（1mg/ml）
+实验步骤
+1） 用C PBS收集细胞，将细胞收集于离心管中
+2） C 500－离心5min，弃上清，细胞用2mlPBS重悬，500离心5min
+3） 弃上清，将细胞用手轻轻打散，以大约1滴/second的速度逐滴加入预冷乙醇，加入一滴后用vortex轻微振荡一次，共加入1ml预冷乙醇。
+4） 冰上固定不少于30min
+5） 固定完成后vortex振荡一下，500，C离心5min
+6） 弃上清，加入2ml PBS500离心5分钟；该步骤重复一次
+7） 弃上清，剩余约100ul液体，加入5ulRNase，打匀后C温育10min
+8） 加入l PI，用手轻轻打匀（从此步骤开始均需避光，关灯关窗即可）
+9） 每管加入适量PBS，使得细胞浓度大约为1106cells/ml，用手轻轻拍打后将细胞悬液通过300目筛网过滤入FACS管
+10） 流式上样（激发光488nm）
+注意事项
+为使所收集细胞一直保持在收集时的状态，离心所用温度保持在，细胞离开离心机时最好在冰上操作（温育除外）
+nnexin－V/PI双染检测细胞凋亡
+试剂配制
+1) 1*PBS
+2) 1*Binding buffer
+实验步骤
+每种样品共1106个细胞
+1)  离心5分钟收集细胞
+2)  用3ml PBS重悬细胞，离心一次，去上清
+3)  加入3ml binding buffer，打匀后样品分为4管（四管分别标记为A、B、C、D，其中BD两管在步骤6中加入AnnexinV，CD两管上流式前加入PI，A为双阴，即A：ann-pi-，B：ann+pi-，C：ann-pi+，D：ann+pi+，加入ann+的管内细胞量不得多于5105）
+4)  离心5min，吸去上清，剩余约l液体
+5)  预先配好以loading buffer:annexinV=l:l的母液（譬如共有四管要加入annexinV，则预先配置好l母液，其中l的binding buffer，l的annexinV）
+6)  加l母液于B管和D管，避光反应15分钟，中间间隔5分钟振荡一次
+7)  需加入PI的样品在FACS管上流式前加入l PI
+8)  每管样品用loading buffer稀释至l左右
+注意事项
+用来调补偿的细胞样品需分为四管，因此这种细胞细胞量应预先准备多一些, 染色以及流式上样步骤均需避光（FACS管放入冻存盒中，关灯关窗）
+四. 生化及分子生物学常用技术
+4.1 真核基因组DNA的制备(by Zhuang H)
+试剂配制
+1)  裂解液（Lysis Buffer）；
+混合后室温保存： Tris.Cl (PH 8.0),   EDTA(PH8.0)，0.5%(w/v)      SDS
+用前加入：20μg/ml无DNas的胰RNase，100μg/ml无DNase 及RNase的Proteinase K, 置于冰上;
+1×PBS（ NaCl， KCl， Na2HPO4， KH2PO4）: 预 冷;
+3.4%PBS: 预冷;
+100ml 1×PBS,   NaCl
+Sodium Acetate（醋酸钠， PH 6.3）；
+20mg/ml Proteinase K：用ddH2O溶解, 储于－；
+10mg/ml RNase：用ddH2O溶解, 储于－
+TE （PH8.0）： Tris.HCl,  EDTA;
+100%, 70% ethanol（用无水乙醇和超纯ddH2O配制）: 预冷;
+超纯ddH2O：双蒸水过柱 ；
+苯酚（PH 8.0, Tris平衡）；
+11)   氯仿 （1:1, 用PH8.0平衡酚配）；
+氯仿
+实验步骤
+裂解：
+--------单层（粘附）培养细胞的裂解
+吸去培养液，加入5ml冰冷的PBS洗2次。加入1ml冰冷的PBS，用橡胶刮棒刮下细胞，将细胞悬液转移到冰上的1.5ml离心管中。用0.5ml冰冷的PBS洗培养皿，并入离心管中的细胞悬液；
+水平转子 离心5min或 角转子 离心10min，去上清收集细胞；
+将细胞重悬于1ml 冰冷的PBS中， 水平转子 离心5min或 角转子 离心10min, 收集细胞；
+将5×106 细胞重悬于20μl TE（PH8.0），反复轻柔吸打至无细胞凝块, 必要时可用匀浆棒匀浆；
+加0.55ml 裂解液；
+进行步骤2。
+-------悬浮培养细胞的裂解
+a． 将细胞转移至10～15ml离心管， 水平转子 离心5min 或 角转子 离心10min，去上清，收集细胞；
+b．重悬1～5×106细胞于1ml冰冷的PBS并转移至1.5ml离心管， 水平转子 离心5min 或 角转子 离心10min， 去上清， 收集细胞。重复该步骤一次；
+c．将细胞重悬于20μl TE（PH 8.0），反复轻柔吸打至无细胞凝块，必要时可用匀浆棒匀浆；
+d．加入0.55ml 裂解液；
+e．进行步骤2。
+2）．用宽口吸嘴轻柔吸打搅拌，避免形成DNA块，此时的溶液非常粘稠, 必要时可稀释分为数管；
+3）．将细胞裂解液置于50－水浴中3h～O/N (最好过夜)，不时旋转粘滞的溶液；
+4）．将溶液冷却至室温，加入0.6ml 苯酚;
+5）．缓缓颠转离心管3min以混合两相，形成乳浊液；
+6）．室温（可用掌式离心机）离心10min以分离两相；
+7）．用宽口吸嘴小心地将上层水相移至新离心管。加入等体积（约0.7ml）苯酚/氯仿（1：1），缓缓颠转离心管3min，室温离心10min分离两相；
+8）．用宽口吸嘴小心地将上层水相移至新离心管，加入等体积氯仿，缓缓颠转离心管3min，室温离心10min。必要时可重复该步骤；
+9）．用宽口吸嘴将水相转移至新离心管，加入0.1倍体积醋酸钠(PH6.3), 缓缓颠转离心管至混匀；
+10). 加入2倍体积冰冷的无水乙醇，缓缓颠转离心管至混匀，可见絮状DNA沉淀；
+11)．－ 15min-1h；
+12)．  离心1h；
+13)．去上清（可用真空吸引，但必须小心！至余留少量上清时改用200ul吸嘴），收集DNA沉淀（注意：DNA沉淀于管底及离心时位于上方的管壁）；
+14)．加入1ml 70％冰冷乙醇（不必重悬DNA，只需轻碰管壁使沉淀游离下来即可）；
+15)．冰上 10min；
+16)．  离心5min；
+17)．去上清，收集DNA沉淀，尽量吸去残余的乙醇，敞口于室温下使痕量乙醇挥发殆尽（约需15min）；
+18)．加入20μl ×TE（PH8.0），用吸嘴带动水滴沿DNA沉淀侧管壁来回洗几次。用宽口吸嘴轻柔吸打DNA沉淀至完全溶解。如果溶解困难，可置于 O/N，次日继续吸打混匀。
+19).  DNA浓度测定, 在管上用低温笔标上浓度；
+20). 作为PCR模板（用超纯ddH2O稀释为25ng/ul ）的DNA溶液可储于，其余储于－。
+注意：所有吸打混匀操作均应尽量轻柔，慢慢吸取再慢慢打出，除非最后一次打出，否则吸嘴内留少量液体以免产生气泡。
+-------DNA浓度测定
+吸取1 DNA溶液, 用59 H2O稀释混匀;
+测定260nm 和 280nm 吸光度(先读取50lH2O的空白对照值);
+根据A260的读数计算DNA浓度;
+1OD=g/ml 双链DNA
+DNA浓度(g/l)= (A260  50 50)/1000
+A260 /A280 的比值反映DNA的纯度: 1.8-1.9表示纯度较高
+4.2真核生物总RNA的制备（by Genne & Cholera）
+在所有的RNA实验中，最关键的步骤是能否分离得到全长的RNA。而往往实验失败的主要原因就是核糖核酸酶（RNase）的污染，导致不能得到全长的RNA分子。为避免RNA酶的污染，实验中所用到的全部溶液、玻璃器皿、塑料制品都需特别处理。
+处理RNA时保证自动移液枪专用。玻璃器皿、塑料制品、试剂、粉末、缓冲液专用。
+准备溶液时使用无RNase的玻璃器皿、DEPC处理过的水。
+在水溶液中，DEPC会迅速水解成CO2和乙醇，在PH6.0的磷酸缓冲液中半衰期为20min，在PH7.0的磷酸缓冲液中为10min。在Tris和其他胺类的存在下这种水解过程大大加速，而这些物质本身也在这一过程中消耗了。所以DEPC不能用于处理含有这类物质的缓冲液。
+在通过热降解除去DEPC时会产生小量的乙醇和二氧化碳，这可以导致离子强度的增加非缓冲液PH值的降低。
+DEPC有致癌之嫌，需小心操作。戴双层一次性手套，一次性口罩以防之 ！！
+与RNA的提取有关的一切物品，切记戴手套取之，勿用手直接接触！！
+在从原包装取出小器具（如从盒中取出ep管）时使用RNase free的镊子，勿长期敞开盖子！！
+试剂
+DEPC处理水：取一定的mili-Q水，按0.1%加入DEPC，磁力搅拌过夜，高压灭菌。
+用于处理塑料制品的DEPC水：取一定的dd水，按0.1%加入DEPC，搅拌混匀。
+pH7.0 柠檬酸钠（25ml）：（C6H5O7Na3·2H2O）+ mili-Q水（无需DEPC处理）至20ml，调pH，定容。高压灭菌。
+pH4.0 NaAc（25ml）：无水NaAc + 15 ml 冰HAc+ 2mlDEPC处理水溶解，水调pH，定容。过滤灭菌。滤器要RNase free。
+10% Sarkosyl stock（10ml）： + DEPC 处理水定容10ml，过滤灭菌，室温保存。去垢剂不要高压灭菌！
+Solution D (25ml) （下保存1－2月）
+异硫氰酸胍                        （先加，可能需微热至）
+柠檬酸钠（ pH7.0）             0.625ml
+十二烷基肌氨酸钠（Sarkosyl，10%）  1.25ml
+Milli-Q 水                       至 25ml
+RNAzol （用前按需要量配置）
+Solution D                   10ml
+NaAc ( pH4.0)              1ml
+水饱和酚（pH6.0）           10ml （ 避光保存）
+水饱和酚（pH6.0）、酚(pH6.0):氯仿(1: 1)、氯仿, 无水乙醇, 70%乙醇（DEPC处理水+专用无水乙醇配制）
+用品
+玻璃器皿：烧杯、量筒、试剂瓶、玻棒、药勺、铁镊子、三角瓶等，锡纸封口烘4h。
+所用的塑料制品（tips，枪头盒，滤器，50ml、15ml、1.5ml离心管、磁珠等）用含0.1%DEPC的水浸泡过夜，高压灭菌后烘干。
+样品制备
+1) 全血样本的白细胞分离
+a． 加入2倍体积的1XPBS至抗凝的新鲜血液， 水平转子 离心5min 或 角转子 离心10min，去上清，留少量液体，重悬细胞；
+b．加入冰冷的600μl （1.5ml管）或21ml（50ml管）ddH2O，漩涡振荡（置于vortex 5位置）30sec；
+c．加入200μl 冰冷的3.4% PBS，混匀；
+d．  水平转子 离心5min 或 角转子 离心10min，去红色上清，收集细胞。细胞应呈白色（如细胞呈红色，重复步骤b～d）收集白细胞。
+保存在RNAlater中的白细胞， 离心 5min收集白细胞（不要用PBS洗，尽量吸干净即可）。
+e．每107细胞加入1ml 预冷RNAzol，迅速吸打至无细胞凝块。
+2)、组织标本
+及时液氮冻存或保存于RNAlater。从RNAlater中捞出组织，液氮中研磨，每50mg标本加2ml预冷RNAzol，匀浆。
+3)、悬浮培养细胞
+a． 水平转子 离心5min 或 角转子 离心10min，去上清，留少量液体，重悬细胞。
+b. 加入1ml预冷的PBS，水平转子 离心5min 或角转子 离心10min，去上清，留少量液体，重悬细胞。
+每107细胞加入1ml 预冷RNAzol，迅速吸打至无细胞凝块。
+4)、单层培养细胞
+吸出培养基，用5～10ml 冰冷的PBS洗细胞一次，吸出PBS，加入预冷RNAzol，（培养皿加2ml，培养皿加1ml，或每2加2ml），将溶解物移至管中。
+RNA提取
+裂解混合物剧烈震荡摇匀，冰浴15min，让核蛋白复合体彻底裂解。
+加200ul预冷氯仿，Vortex。
+，离心15min。转移上层水相至新管。（DNA和蛋白质被抽提进有机相，RNA留在水相）
+RNA纯化
+等体积预冷酚(pH6.0):氯仿(1:1)，Vortex，，离心5min
+等体积预冷氯仿，Vortex，，离心5min
+加入2倍体积预冷无水乙醇沉淀RNA，充分混合， 30min或过夜。（如需保存，则直接将溶液存于－，用时再继续下列步骤）
+，离心30min-1h。
+加1ml 70%预冷乙醇洗涤（不必重悬RNA，只需轻洗管壁），，离心15min，弃上清。
+冰上干燥至乙醇挥发干净，但不能让RNA过干。
+用20ul预冷 DEPC处理水溶解RNA。
+注: 全过程一定要在冰上操作！！！
+测OD
+浓度 = OD260×40×稀释倍数
+OD260/OD280比值一般为1.7～2.0，过低则有蛋白质污染，重新用酚/氯仿抽提，如>2.2则RNA已降解为单核苷酸。OD230/OD280比值应>2.0，过低则有异硫氰酸胍残留，重新用乙醇沉淀RNA，70%乙醇洗。
+电泳检测RNA纯度
+留出专门用于分离RNA的电泳装置。清洗后加入3%H2O2室温10min，后用DEPC处理过的水彻底冲洗电泳槽。100V
+合格标准：3条rRNA (28s,18s, 5s等小分子RNA) 条带清晰、锐利，无DNA杂带。(RNA size  28S: 4.7kb; 18S: 1.9kb; 5.8S: 0.156kb; 5S: 0.12kb)
+不合格标准：条带不清晰、拖尾；有DNA杂带。小分子RNA带比其他两条亮，28s,18s几乎没有（说明RNA有断裂）。
+4.3 RT-PCR （仅作参考，不同试剂盒请参照相关说明）
+First-strand cDNA synthesis (l system):
+1)  Mix:
+g RNA
+l 1Random primer
+ddH2O                  in total volume of l,
+2)  C, 5min proceed in water bath or PCR machine (denature secondary structure of RNA)
+3)  quick chill on ice;
+4)  Add in:
+[TABLE]
+ | [V]  (l) | Final [C] | Stock[C]
+5RT buffer | 4 | 1 | 5
+dNTP | 2 |  |
+DTT | 2 |  |
+RNAguard | 0.5 |  |
+RT superscript II | 1 | 20U/l | 200U/l
+Total added [V]: l, well mixed | Total added [V]: l, well mixed | Total added [V]: l, well mixed | Total added [V]: l, well mixed
+[/TABLE]
+5) C, 50min
+6) C, 15min
+7) store the cDNA sample at C.
+CR (l system)
+[TABLE]
+ | [V]  (l) | Final [C] | Stock[C]
+10PCR buffer | 2 | 1 | 200nM Tris-HCl,PH8.4,  KCl
+MgCl2 | 1.6 |  |
+dNTP mix | 0.8 |  |
+SP | 0.4 | M | M
+AS | 0.4 | M | M
+H2O | 12.3 |  |
+Taq | 0.5 | 0.5 U/l | 1U/l
+[/TABLE]
+Well mixed then added in l cDNA.
+PCR machine were prewarmed at C for 2min, then Run PCR program.
+Note: enzyme was always the last one added into the reaction system.
+Procedures carried outside PCR machine were always conducted on ice.
+4.4 Standard Procedure for Western Blot（by He M）
+试剂配制
+细胞处理所用试剂
+a  35mg/ml PMSF: 用乙醇稀释为35mg/ml，室温下避光保存，可使用3－4个月。（MW：）
+b  aprotinin 和leupeptin，用H2O稀释为2mg/ml，每次可配300－400μl，分装成10μl/管，置于保存，每管可反复冻融2次。
+c  1裂解液（20ml）：
+[TABLE]
+ | [V] | Stock Solution
+Triton-X-100 1% | 200μl | Triton-X-100
+SDS 0.1％ | 200μl | 10％SDS
+NaCl | 600μl | NaCl
+Tris（pH7.4） | 1ml |
+EGTA | 400μl | EGTA
+ddH2O | 17.6ml |
+[/TABLE]
+置于 保存，使用前加入 PMSF和2μg/ml 的aprotinin 和 Leupeptin。故1ml裂解液加入2.5μl PMSF，1μl aprotinin 和1μl Leupeptin。
+电泳用试剂
+a    30％的凝胶储备液：Acyl +Bis 溶于100ml去离子水，用滤纸过滤至棕色瓶中，避光保存。
+b    1.5 mol/L Tris-buffer, pH8.8： Tris base 溶解在80ml 去离子水中，用浓盐酸调节pH值至8.8，再加去离子水至100ml，保存。
+c    1.0 mol/L Tris-HCL, pH6.8： Tris base 溶解在80ml 去离子水中，用浓盐酸调节pH值至6.8，再加去离子水至100ml，保存。
+d    Tris-甘氨酸电泳buffer(pH8.3)：Tris base  和甘氨酸，溶解在900ml去离子水中，然后加入50ml 10％（w/v）SDS，再加去离子水至1000ml，成5
+e    10%SDS：称SDS溶于100ml去离子水中，储存于室温。
+f    TEMED（四甲基乙二胺）：浓度10％，20ml, 保存。
+g    10％APS(过硫酸铵)：10ml,新鲜配制，分装至1.5ml离心管中，保存。
+h    4上样缓冲液（10ml）：
+[TABLE]
+ | [V] | Stock [C]
+Tris-HCl（） pH6.8 | 2 ml | Tris-HCl
+甘油 | 1ml | 甘油（10％）
+SDS（10％） |  | SDS
+2－Me（20％） | 2ml | 2－Me
+ddH2O | 3.5ml |
+ | 共10ml |
+[/TABLE]
+分装成0.5ml/管，保存。
+3)   转膜用试剂
+a   转移缓冲液：甘氨酸（39mmol/L），5.8Tris碱（48mmol/L）, SDS(0.037%),200ml 甲醇（20％），定容至1000ml
+b   封闭液：5％脱脂奶粉，溶于PBS溶液中
+c   PBST洗膜液：PBS缓冲液含0.5％Tween20
+d   1％ BSA溶液
+e   10×PBS（磷酸缓冲液）：在800ml蒸馏水中溶解29.24gNa2HPO4·12H2O， KH2PO4， KCl，80gNaCl,用0.1mol/LNaOH调至pH7.4,加水定容至.高温灭菌20分钟,室温保存,临用前稀释至1×。
+f    显影液：
+[TABLE]
+ddH2O（） | 800ml
+米吐而（对甲氨基酚硫酸盐） |
+无水亚硫酸纳 |
+几奴尼（对苯二酚） |
+无水碳酸钠 |
+溴化钾 |
+[/TABLE]
+g   定影液：
+[TABLE]
+ddH2O（） | 600ml
+硫代硫酸钠 |
+无水亚硫酸钠 |
+冰醋酸 | 13.5ml
+硼酸 |
+硫酸铝钾 |
+[/TABLE]
+注意：配显、定影液一定要按照配方的先后顺序，温度控制在，而且一定要前面的溶液澄清后才能加下一种物质。
+实验步骤
+-------准备样品
+a  按实验需要准备好细胞；
+b  按比例加入1裂解液，一般为2 107细胞加入500μl裂解液，置于冰上20min，并不时搅拌
+c  离心8min，
+d  加入4上样缓冲液：可按3：1或者2：1的比例加入
+e  煮5分钟
+-------SDS-PAGE 聚丙烯酰胺凝胶电泳
+a  制备分离胶：如5ml/gel, 10％
+[TABLE]
+去离子水 | 1.9ml
+30%凝胶液（acyl:bis） | 1.7ml
+3mol/l Tris-HCl (PH8.8) | 1.3ml
+10(w/v)SDS | 0.03ml
+10%APS | 0.05ml
+TEMED | 0.004ml
+[/TABLE]
+注：不同的分离胶可参见《分子克隆》p1716表A8-9
+b  小心注入分离胶，留左右的空间给浓缩胶，顶层覆盖去离子水。静置约30分钟。
+c  制备浓缩胶（2ml/gel）
+[TABLE]
+去离子水 | 1.4ml
+30%凝胶液（acyl:bis） | 0.33ml
+10%SDS | 0.05ml
+Tris-HCL(PH6.8) | 0.25ml
+10% APS | 0.02ml
+TEMED | 0.002ml
+[/TABLE]
+注：不同的浓缩胶可参见《分子克隆》p1716表A8-10
+d   将分离胶注入分离胶上端，注意避免气泡。
+e   插入梳子，待浓缩胶凝固即可拔去，用双蒸水将空洗净，去除凝胶碎片，然后TG buffer洗一次。
+f    将胶放入电泳槽，上下槽均加入1×电泳缓冲液。
+g   上样：根据样品浓度上样。
+h   电泳：开始为80v，当跑过浓缩胶后，将电压加大到180v，继续电泳至溴酚蓝跑到凝胶底部，或者可以进行恒流电泳，电流为50mA
+-------膜转移和显影
+a  根据凝胶大小，带手套且6－8张定性滤纸和一张尼龙膜，做记号，与海绵一起浸入转移缓冲液中。
+b  将胶切角做记号。
+c  制备“夹心饼”：
+依次按如下顺序：纤维垫--滤纸（3-4张）--NC膜—凝胶—滤纸（3-4张）--纤维垫。
+注意：每加一种物品都要精确对齐，确保没有气泡。
+d  转膜：
+NC膜一边接正极，凝胶一边接负极。
+恒压110V；1.5小时
+e  关闭电源，取出膜，用PBS洗一次后加入封闭液，本方法采用 5% 脱脂奶粉，室温2hr或者过夜
+f  弃去封闭液，加入一抗，一抗可以按照实际需要稀释。室温2hr或者过夜。尽量回收抗体，保存，可重复使用。
+g  用PBST洗膜，室温洗膜三次，每次5min
+h   加入二抗，室温下平缓摇动1hr，
+i   用PBST溶液洗膜3～6次，每次5～10min
+j   用ECL solution 显色
+k   显影，定影。
+4.5 Procedure for NF-B EMSA (Electrophoretic Mobility Assay)
+Reagents:
+Buffer A:
+HEPES-KOH, pH7.9 AT 4OC
+MgCl26H2O,
+KCl,
+DTT (From  DTT stock),
+Add before use:
+PMSF,
+g/ml Leupeptin and Aprotonin,
+Buffer C:
+HEPES-KOH, pH7.9 AT 4OC
+NaCl,
+MgCl26H2O
+EDTA,
+25%(v/v) Glycerol
+DTT (From  DTT stock),
+Add before use:
+PMSF,
+g/ml Leupeptin and Aprotonin,
+DTT stock:  DTT dissolved in 5ml  pH5.2 NaAc( NaAc); Sterilize by filtration then dispense into 1ml aliquots and store at C.
+1% NP Buffer A.
+Annealing buffer: 10×
+500 mmol/L  Tris-HCL (pH8.0)
+500 mmol/L  KCl
+50  mmol/L   MgCl2
+100  mmol/L  DTT
+Binding Buffer. 5
+     Tris-HCl, pH 7.5
+     NaCl,
+     EDTA,
+    25% Glycerol;
+Add before use:
+ 		 DTT.
+5  TBE Buffer:
+      Tris-Borate,
+EDTA.
+BSA Stock: g/l (in 1  Binding Buffer).
+Isotopic Data: 1 Ci=2.22106cpm.
+rocedures:
+-----Nuclear Fraction Extraction:
+Collect cells on ice.
+Spin down cells, pellet suspended in 1ml PBS washing buffer. Transfer cells to the 1.7ml Eppendorf Tubes.
+Spin down cells by microcentrifuge. Remove PBS buffer.
+Loosen the cell pellets, then put the tubes into C refrigerator for 5min.
+Suspend the pellets with l cold Buffer A ( HEPES,  MgCl26H2O,  KCl, pH7.9; Add before use:  DTT,  PMSF, g/ml leupeptin and aprotinin, Phosphatase inhibitor diluted 1:10). Pipette the solution several times then sit on ice for 2min.
+Add l 1% NP-40 (in Buffer A) to a end concentration 0.1%.  Vortex 10 sec.
+Centrifuge at 5,000 rpm for 30 sec.
+Remove the supernatant  into a new Eppendorf tube, and the nuclear pellets is resuspended in l ice-cold Buffer C ( HEPES,  MgCl26H2O,  NaCl,  EDTA, 25% glycerol, pH7.9; Add before use:  DTT,  PMSF, g/ml leupeptin, phosphatase inhibitor diluted 1:10).
+The tube is vigorously rocked at 4oC for 15 min on a shaking platform.
+The nuclear extract is centrifuged for 1 min. and the supernatant is transfered into a new tube, labeled uclear Extract and then frozen at C freezer.
+Measure the proteins concentration by BCA method.
+-------Probe Preparation
+Annealing: 90 oC, 10min→slowly to 65 oC→65 oC, 10min→slowly to 37 oC               in annealing buffer.
+Setup labeling reaction (l):
+[TABLE]
+10  Kinase Buffer | l |
+Oligo-nucleotide (NF-B consensus  motif) | l |
+[-32P] ATP | l |
+TPK | l |
+H2O | l |
+[/TABLE]
+*: Oligo-nucleotide (NF-B consensus motif: 20ng/l, ~ 2.65pM).
+Incubate 30min at 37oC.  Then in 68oC  for  10  min.
+Dilute the reaction mixture into l TE.
+Separate the labeled probe by Sephadex G-50 Column.
+Spin down at 2,000 rpm for 5 min.
+Transfer the solution(probe concentration: 0.1ng/l) in a new eppendorf tube.
+------Making Gel  (4% native polyacrylamide gel, 30ml)
+[TABLE]
+30% Acr/Bis | 4.0 ml
+5 TBE | 1.5 ml ( 0.25)
+H2O | 24ml
+10% APS | l
+TEMED | l
+[/TABLE]
+------Binding Reaction of each stimulation group (l total volume):
+[TABLE]
+Reagents [Stock Solution] | - | + NF-B WT motif | + NF-B MU motif | Final Conc. or Final Amount
+poly(dI-dC) [g/l] | l | l | l | l
+Nuclear extract[g/l] | l | l | l | g
+WT B motif [20ng/l] | - | l | - | 10ng
+MU B motif [20ng/l] | - | - | l | 10ng
+Binding Buffer(with DTT) [5] | l | l | l | 1
+BSA [g/l] | l | l | l | g/l
+ddH2O | l | l | l | -
+Ice bath 30min for pre-binding | Ice bath 30min for pre-binding | Ice bath 30min for pre-binding | Ice bath 30min for pre-binding | Ice bath 30min for pre-binding
+Isotopes [0.1ng/l] | l | l | l | 0.1ng
+Total Volume | l | l | l | -
+Reaction at room temperature for 20min | Reaction at room temperature for 20min | Reaction at room temperature for 20min | Reaction at room temperature for 20min | Reaction at room temperature for 20min
+[/TABLE]
+Notice: Add one control group without nuclear extract.
+-------Running Gel:
+Using DNA loading buffer(Bromophenol Blue parallel to 30bp nucleotide) l as running marker.
+Loading volume: each lane for l.
+Running Voltage: 80V (1V/cm).
+Running time: about 60-120min till the Bromophenol Blue band is about to reaches the end.
+Dry the gel for 60min, then visualize the bands by autoradiography.
+References:
+John D. Dignam, Russell M. Lebovitz and Robert G. Roeder. Accurate transcription initiation by RNA polymerase II in a soluble extract from isolated mammalian neclei. Nucleic Acids Research 11(5):1475-1480, 1983.
+Edgar Schreiber, Patrick Matthias, Michael M. Muller, and Walter Schaffner. Rapid detection of octamer binding proteins with mini-extracts’, prepared from a small number of cells. Nucleic Acids Research 17(15): 6419, 1989.
+Masashi Muroi and Tsuneo Suzuki. Role of protein kinase in LPS-induced activation of NF-B proteins of a mouse macrophage-like cell line, J774. Cellular Signalling. 5(3):289-298, 1993.
+Instruction Manual of NF-B consensus and mutant oligonucleotides by Santa Cruz Biotechnology Inc, 1997.
+Instruction Manual of T4 Polynucleotide Kinase by Promega.
+Dr. Paul J. Chiao抯 protocol of MD Anderson Cancer Center, .
+7)  Nancy C.Andrews et al,   Nucleic Acids Research,  19(9):2499
+五、抗体制备
+5.1 免疫法制备多克隆抗体
+材料：
+兔子两只
+完全弗氏佐剂(CFA)
+2mg/ml 纯蛋白抗原
+不完全弗氏佐剂(IFA)
+过程：
+1). 免疫前收集血样，取血清，作为对照。
+2). 加1ml CFA于1ml的2mg/ml 纯蛋白抗原乳化，为初次免疫抗原。
+3). 在兔子的背部皮下、腿部肌肉多处注射乳化好的初次免疫抗原1ml/只，为初次免疫。
+4). 两周，收集血样，取血清。
+5). 四周，用1ml IFA于1ml的2mg/ml 纯蛋白抗原乳化，为攻击免疫抗原。
+6). 在初次免疫部位再次注射乳化好的攻击免疫抗原1ml/只，为攻击免疫。
+7). 在攻击免疫后两周，收集血样（300—500ml），取血清。同时给兔子补液（生理盐水）。
+8). 三天后，再攻击免疫。
+9). 在攻击免疫后两周，收集血样（300—500ml），取血清。同时给兔子补液（生理盐水）。
+10). 再攻击免疫，再取血清，同8-9步，持续3—6周。
+取血清方法：
+血室温放置4小时后，血凝块产生，再放置过夜使血凝块凝结。
+拨开血凝块，取血清， 在 ， ，10分钟离心，取上清。储存血清。
+5.2 免疫法制备单克隆抗体
+抗原免疫
+材料：
+小鼠Balb/c 四只
+完全弗氏佐剂(CFA)
+2mg/ml 纯蛋白抗原
+不完全弗氏佐剂(IFA)
+实验步骤：
+1). CFA与纯蛋白抗原1：1乳化，抗原浓度为500ug/ml。
+2). 0.1ml/只小鼠腹腔内注射抗原。
+3) 两周后，用同样剂量攻击。
+攻击后3天,取脾细胞做细胞融合。
+攻击后7天,用ELISA法测定抗体滴度。
+细胞融合成杂交瘤细胞方法：
+材料：
+骨髓瘤细胞株
+完全DMEM中含 HEPES、丙酮酸钠、10%的胎牛血清
+完全DMEM，无血清
+完全DMEM中含 HEPES、丙酮酸钠、1倍的（次黄嘌呤、氨基碟呤、胸腺嘧啶）、20%的胎牛血清
+50%聚乙二醇、氯化胺溶剂
+实验步骤：
+1）.在细胞融合前一周，用DMEM/ HEPES/丙酮酸钠/10%的胎牛血清培养扩增骨髓瘤细胞株。
+2). 在细胞融合前三天，攻击免疫小鼠。
+3). 在细胞融合前一天，准备50%聚乙二醇等所有试剂和培养液, 并分开骨髓瘤细胞株到新鲜的培养液中。
+4). 处死小鼠，取脾脏，用无血清的DMEM制得脾细胞，同时收集骨髓瘤细胞株, 用DMEM洗三次。
+5). 分别记数脾细胞和骨髓瘤细胞。（将要DMEM/HEPES/丙酮酸钠/20%的胎牛血清调整细胞为2.5106/ml）
+6). 将脾细胞和骨髓瘤细胞1：1混合在50ml的离心管中，放满无血清的DMEM，，5分钟，室温，离心。
+7). 弃上清，在水浴中混匀， 点滴加入1ml预热的50%聚乙二醇，每加一滴，混匀。再点滴加入1ml预热的无血清的DMEM，每加一滴，混匀。再重复加入一次无血清的DMEM。
+8). 点滴加入7ml预热的无血清的DMEM，，5分钟，室温，离心。
+9)．弃上清，在水浴中， 加入l预热的DMEM/HEPES/丙酮酸钠/20%的胎牛血清，混匀后，加2滴于96孔板中，孵育过夜。
+10)．次日， 每孔加2滴DMEM/HEPES/丙酮酸钠/HAT/20%的胎牛血清, 之后，每天加2滴DMEM/HEPES/丙酮酸钠/HAT/20%的胎牛血清，并观察，直至14天。
+11)．15天，加DMEM/HEPES/丙酮酸钠/20%的胎牛血清。
+12)．有10%--25%的细胞并两天后上清变黄，测抗体。取100ul上清，用ELISA法或间接免疫荧光法测抗体。
+13)．建立杂交瘤细胞株。将上述细胞移到24孔板中，用DMEM/HEPES/丙酮酸钠/20%的胎牛血清培养2-3天，收细胞，，5分钟，室温，离心，冻存。
+14)．限制性的稀释细胞产生克隆细胞。将细胞稀释到50个/ml和5个/ml，l/孔接种到96孔板中，孵育7—10天。
+5.3  ELISA 法测抗体：
+用刺激抗原/ml /孔 包板，，过夜。
+洗板，用PBS/10%FBS，包被。
+用PBS/10% FBS稀释待测抗体（rabbit lgG），用标准抗体作对照500ng/ml /孔。
+洗板，加连有酶标的抗抗体（HRP-anti- rabbit lgG）/ml /孔。
+洗板，加底物显色。
+终止后， 450nm/570nm校正下， 测OD值。
+六 仪器操作说明
+6.1流式细胞仪使用（by Zhu LY）
+开机顺序
+总开关(从左往右)UPS（从后往前）水冷系统（从右往左，共三个键，Alarm不要关）激光（共三个键），预热10~15min真空泵氮气瓶流式细胞仪main power，computer powercomputer流式细胞仪pressure光路调整（由专人负责）
+检测样品
+清洗管道
+NaClO高速冲洗3～4ml
+2)   Facs Rinse低速清洗1～2ml
+mini Q水高速冲洗3~4ml，留一管2ml在上样处
+将控制面板的液流控制旋钮转“OFF”状态
+关机顺序
+激光（共三个键）【清洗管道时可关闭】流式细胞仪pressure computer流式细胞仪main power，computer power氮气瓶真空泵水冷系统（从左往右，共三个键，Alarm不要关）【必须等水管冷却后才关闭】UPS（从前往后）总开关(从右往左)
+注意事项
+流式细胞仪的激光器属高功率仪器，发热厉害，需要及时散热以防损坏仪器，因此必须注意在开机前将406的空调打开，特别是夏天，空调需开至最低（）。
+406空调开放时注意随手关门，408的空调来自406室，也需注意关门，防止冷气散漏。
+使用流式细胞仪时，406小房间的排气扇需打开，以排散热气。夏天太阳西斜，白天需注意拉上窗帘。
+406房间的窗户请不要打开，以防灰尘积落到空气冷却的633nm激光器内而损坏仪器，同时雨天可防止雨水飘入，雨季可防止白蚁飞入。
+打开激光时，注意不要碰到流式细胞仪机身左后部外露的旋钮（633nm激光器光路调整旋钮），否则影响633nm激光光路调整。
+打开氮气瓶时需先开总阀，再开减压阀，减压阀只能开到0.2位置，压力太大会冲破滤膜，此时打开流式细胞仪pressure，在摄像屏上sheath pressure应显示在“。仪器使用过程中气压大小应保持在上述位置，如果一瓶氮气快用完时，sheath pressure会减小，当低于“时需要更换氮气。
+请不要倚靠和碰撞流式细胞仪，以防激光光路改变。仪器使用过程中不可敲击桌面，上样时尽量少用sample agitator，这些都有可能导致激光束偏转而影响光路。
+上样时请注意不要走空样品管，否则上样管道中会进入空气，导致液流不稳定而影响实验结果。
+上样Facs管的液体液面一般不超过4ml（注意清洗管道时的液体量），即液体不能满至溢出，这样容易使液体进入气压管道内。
