@@ -13,6 +13,7 @@
 | 核酸提取与质量评估 | `nucleic-acid-prep.md` | 质粒碱裂解、基因组 DNA、RNA 提取、纯度判断、无 RNase 操作 | 分子克隆、RNA 提取与 qPCR、PCR 扩增 |
 | 电泳与转膜 | `electrophoresis.md` | 琼脂糖胶浓度与电压、SDS-PAGE、转膜、封闭、显影与再生 | 分子克隆、PCR 扩增、Western blot |
 | 分子克隆 | `molecular-cloning.md` | 引物/载体设计、酶切、连接/重组、转化、菌落 PCR、质粒鉴定 | 分子克隆、PCR 扩增、敲低/过表达 |
+| 末端保护碱基 | `restriction-flanking-bases.md` | 引物 5′ 加几位碱基、逐酶切割率、末端酶切为什么切不开 | 分子克隆、PCR 扩增 |
 | PCR 的变体与定量 | `pcr-variants.md` | 引物设计、保真度、RT-PCR、qPCR、RACE、定点突变、易错 PCR、OE-PCR | PCR 扩增、RNA 提取与 qPCR、分子克隆 |
 | 文库构建与筛选 | `library-screening.md` | 基因组/cDNA/宏基因组文库、覆盖度、滴度、杂交/PCR/功能筛选 | 分子克隆、PCR 扩增 |
 | 原核表达与纯化 | `protein-expression.md` | 诱导表达、溶解度判断、Ni-NTA 纯化、透析与定量 | 原核表达与纯化 |

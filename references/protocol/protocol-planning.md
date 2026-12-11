@@ -9,7 +9,7 @@
 | 设计一次实验 | 实验计划 Markdown / Word | 本文“实验计划”小节 |
 | 比较几种方法或试剂 | 来源比对表，列出适用条件、参数、风险和局限 | `protocol-catalog.md` |
 | 把成熟流程写成 SOP | 教学 Protocol | `assets/protocol-library/docs/protocol-template.md` |
-| 准备结果判读 | 对照清单 | `result-analysis.md` |
+| 准备结果判读 | 对照清单 | `../analysis/result-analysis.md` |
 
 ## 二、实验计划流程
 

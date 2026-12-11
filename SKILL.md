@@ -226,7 +226,7 @@ description: 双模块生物学湿实验技能，附通用实验知识库、写�
 - `assets/protocol-library/docs/`：Protocol 模板、结果判读清单、评分表、覆盖矩阵、排除说明。
 - `references/record/`：字段词典、模板索引、复现性清单、风格表、记录规则、历史方法对照、数据管理、关键资源表、manifest、决策日志和项目目录规则。
 - `references/examples/`：匿名合规记录、失败记录、教学 SOP 和改前/改后写法对照。
-- `references/knowledge/`：核酸提取与质量评估、电泳与转膜、分子克隆、PCR 变体与定量、文库构建与筛选、原核表达与纯化、细胞培养、原代细胞、流式、IHC/IF、显微成像、微孔板功能实验和实验室安全。
+- `references/knowledge/`：核酸提取与质量评估、电泳与转膜、分子克隆、末端保护碱基、PCR 变体与定量、文库构建与筛选、原核表达与纯化、细胞培养、原代细胞、流式、IHC/IF、显微成像、微孔板功能实验和实验室安全。
 - `references/writing/`：写作理论速查（问题与设计、记录规范、段落逻辑）、中文自然化与去 AI 腔（`references/writing/plain-language.md`）、选题与风险判断（`references/writing/experiment-strategy.md`）。
 - `agents/roles/`：可选角色卡（记录撰写、方案设计、统计与图表审阅、写作理论顾问），分别对应流程 A、G、I、K。
 - `assets/reporting-guidelines.json`：实验类型到 MIQE/MIFlowCyt/ARRIVE/REMBI/MDAR 检查项的映射。

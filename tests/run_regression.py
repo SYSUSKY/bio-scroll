@@ -299,6 +299,7 @@ def main() -> int:
         "electrophoresis.md",
         "pcr-variants.md",
         "library-screening.md",
+        "restriction-flanking-bases.md",
     ]
     for name in knowledge_notes:
         if not (SKILL_DIR / "references" / "knowledge" / name).exists():
@@ -319,6 +320,13 @@ def main() -> int:
     print(r.stdout)
     if r.returncode != 0 or "molecular-cloning" not in r.stdout:
         failures.append("Knowledge search did not find end-protection bases in molecular-cloning")
+    if "restriction-flanking-bases" not in r.stdout:
+        failures.append("Knowledge search did not find the flanking-bases note")
+
+    r = run(["scripts/search_knowledge.py", "--category", "restriction-flanking-bases", "--keyword", "Golden Gate"])
+    print(r.stdout)
+    if r.returncode != 0 or "Golden Gate" not in r.stdout:
+        failures.append("Knowledge search failed for restriction-flanking-bases/Golden Gate")
 
     # 18. Writing guidance files exist, theory links to them, READMEs stay high-level.
     for name in ("plain-language.md", "experiment-strategy.md"):

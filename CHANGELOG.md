@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Added `references/knowledge/restriction-flanking-bases.md`: the NEB end-protection table distilled into a design rule (6 bp default, 6–8 bp for Golden Gate), a per-enzyme lookup from the current NEB chart, primer write-ups, failure triage, and the full legacy 2 h/20 h cleavage table (109 oligonucleotides, cross-checked 1:1 against the NEB source).
+- Corrected facts found during a source check: transformation now follows the NEB 5-alpha protocol (30 s heat shock for 50 µl, 5 min ice, 950 µl SOC, 60 min outgrowth); chloramphenicol listed as 25–34 µg/ml; end-protection guidance in `molecular-cloning.md` and `pcr-variants.md` now points to the new note.
+- Full knowledge-base fact check against manufacturer and safety sources: MTT read at 570 nm with 630 nm reference (was 490/570); centrifuge g-force limits quoted per tube type in `cell-culture.md` and `lab-safety.md`; gel-filtration column aspect ratio written as length:diameter 25:1–100:1 and G-75 range as 3–80 kDa; macrophage phenotype corrected to CD14⁺; bleach dilution restated as 1:10–1:5 of 5% stock; chemical-burn first aid now irrigates only, without neutralizers.
+- Propagated the corrected values to the rest of the skill: the primer table in `molecular-cloning.md` now defaults to 6 bp, `lab-protocols.md` quotes the same heat-shock/outgrowth standard as the knowledge note, and a broken relative link in `protocol-planning.md` now points to `../analysis/result-analysis.md`.
+- Regression tests cover the new note and its Golden Gate lookup.
+
 ## 0.9.2 — 2026-12-12
 
 - Rewrote unnecessary defensive negations as direct positive statements: scope disclaimers such as “does not replace the SOP / manual” now state the governing source instead; capability denials in the knowledge notes are phrased as limits or positive actions. Safety and integrity red lines are kept intact.
