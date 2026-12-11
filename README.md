@@ -44,6 +44,7 @@ A dual-module wet-lab biology skill for experimental records, result analysis, p
 - `assets/`: experiment-type profiles, anonymized legacy methods, reporting-guideline mapping, metadata schema, protocol catalog, and open materials.
 - `references/`: recording rules, reproducibility checklist, result analysis, protocol planning, key-resource table, data manifest, metadata export schema, project layout, knowledge base, and writing theory.
 - `tests/`: regression fixtures and runner.
+- `ci/`: prepared workflow definition; it is published to `.github/workflows/` after the OAuth `workflow` scope is available.
 - `agents/`: panel metadata configuration and an optional writing-theory role card under `agents/roles/`.
 
 ## Requirements and examples

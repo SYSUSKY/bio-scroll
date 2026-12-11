@@ -4,7 +4,7 @@
 
 - Added `scripts/update_skill.py` to check the SYSUSKY private repository for a newer release and install a verified, backup-preserving update when requested. Network or authentication failures fall back to an English latest-version message without blocking the workflow.
 - Added `scripts/build_release.py` to stage a clean copy, run validation and regression tests, create the ZIP archive and SHA-256 checksum, and re-test the extracted package.
-- Added a GitHub Actions CI workflow that runs configuration validation, compilation, and the regression suite on Python 3.11 and 3.13.
+- Prepared a GitHub Actions workflow definition under `ci/workflow.yml` that runs configuration validation, compilation, and the regression suite on Python 3.11 and 3.13. Publishing it to `.github/workflows/` requires a token with the `workflow` OAuth scope.
 - Added a versioned metadata schema and documentation for the JSON/CSV export fields.
 - Expanded regression coverage for validator error cases, relative manifest initialization, metadata schema compatibility, and semantic version comparison.
 

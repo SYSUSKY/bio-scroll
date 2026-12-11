@@ -23,6 +23,7 @@ SOURCE_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_OUTPUT = SOURCE_ROOT / "release-dist"
 EXCLUDE_DIRS = {
     ".git",
+    ".github",
     "__pycache__",
     "release-dist",
     "build",

@@ -44,6 +44,7 @@
 - `assets/`：实验类型配置、历史方法文本、报告指南映射、元数据 Schema、Protocol 目录与开放材料。
 - `references/`：记录规则、复现性清单、结果分析、Protocol 计划说明、关键资源表、数据清单、元数据导出 Schema、项目目录规则、`references/knowledge/` 知识库和 `references/writing/` 写作理论。
 - `tests/`：回归夹具和运行脚本。
+- `ci/`：已准备的工作流定义；当前 OAuth 缺少 `workflow` 权限，待授权后再发布到 `.github/workflows/`。
 - `agents/`：面板元数据配置，以及 `agents/roles/` 下的可选写作理论角色卡。
 
 ## 运行依赖与示例
