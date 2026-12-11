@@ -1,52 +1,57 @@
 # bio-record
 
-双模块生物学湿实验技能：实验记录与结果分析、Protocol 查询与实验计划。
+[English](README.md) | [简体中文](README.zh-CN.md)
 
-## 功能
+A dual-module wet-lab biology skill for experimental records, result analysis, protocol lookup, and experiment planning.
 
-- **模块一：实验记录与结果分析**
-  - 按实验类型生成记录骨架，校验必记项、复现性和追溯链。
-  - 整理现象、数值、原始文件名、阴性结果、异常和返工记录。
-  - 辅助分析无信号、污染、条带异常、对照不成立等问题，并给出可验证的下一步。
-- **模块二：Protocol 查询与实验计划**
-  - 在本地合规目录中检索开放材料、链接来源和适用限制。
-  - 比对方法、试剂、样本要求和风险，形成实验计划、预实验方案或教学 SOP。
+## Features
 
-## 目录概览
+### Module 1: Experimental records and result analysis
 
-- `SKILL.md`：技能主流程与触发规则。
-- `scripts/`：记录生成、严格校验、Word 汇编、Protocol 检索和计划生成脚本。
-- `assets/`：实验类型配置、历史方法文本、Protocol 目录与开放材料。
-- `references/`：字段词典、记录规则、复现性清单、结果分析和 Protocol 计划说明。
-- `agents/`：面板元数据配置。
+- Generate record skeletons by experiment type and validate required fields, reproducibility, and traceability chains.
+- Organize observations, measurements, source file names, negative results, anomalies, and rework records.
+- Help analyze missing signals, contamination, abnormal bands, invalid controls, and other issues, then propose verifiable next steps.
 
-## 运行依赖
+### Module 2: Protocol lookup and experiment planning
 
-安装 `requirements.txt` 中的 Python 依赖后，可在技能目录下执行脚本：
+- Search the local compliance catalog for open materials, linked sources, and applicable restrictions.
+- Compare methods, reagents, sample requirements, and risks before drafting experiment plans, pilot studies, or teaching SOPs.
+
+## Repository layout
+
+- `SKILL.md`: main workflow and trigger rules for the skill.
+- `scripts/`: record generation, strict validation, Word compilation, protocol lookup, and planning scripts.
+- `assets/`: experiment-type profiles, anonymized legacy methods, protocol catalog, and open materials.
+- `references/`: field dictionary, recording rules, reproducibility checklist, result analysis, and protocol planning guidance.
+- `agents/`: panel metadata configuration.
+
+## Requirements and examples
+
+Install the Python dependencies listed in `requirements.txt`, then run the scripts from the skill directory:
 
 ```bash
 python scripts/search_protocols.py --keyword "western blot"
-python scripts/new_record.py --type "Western blot" --title "记录标题" --recorder "实验人" --outdir ./records
+python scripts/new_record.py --type "Western blot" --title "Record title" --recorder "Recorder" --outdir ./records
 ```
 
-严格记录校验：
+Strict record validation:
 
 ```bash
-python scripts/check_record.py <记录.md> --strict
+python scripts/check_record.py <record.md> --strict
 ```
 
-## 材料边界
+## Material boundary
 
-- `assets/protocol-library/corpus/open/` 仅保留可分发的开放许可材料。
-- 版权材料、免费访问网页和 CC BY-NC-ND 材料只保留题录、链接和许可判断，不转存正文或 PDF。
-- 第三方材料的署名、来源和许可证见 `NOTICE.md` 与 `assets/protocol-library/LICENSES/`。
+- `assets/protocol-library/corpus/open/` contains only redistributable open-license materials.
+- Copyrighted materials, free-access web pages, and CC BY-NC-ND sources are retained as citations, links, and license judgments only; their text or PDFs are not copied into this repository.
+- Third-party attribution, sources, and licenses are listed in `NOTICE.md` and `assets/protocol-library/LICENSES/`.
 
-## 许可证
+## License
 
-- 代码、配置和 JSON：Apache-2.0，见 `LICENSE-CODE`。
-- 原创 Markdown 文档和模板：CC BY 4.0，见 `LICENSE-DOCS`。
-- 第三方开放材料按其原始许可证保留。
+- Code, configuration, and JSON: Apache-2.0; see `LICENSE-CODE`.
+- Original Markdown documents and templates: CC BY 4.0; see `LICENSE-DOCS`.
+- Third-party open materials retain their original licenses.
 
-## 版本
+## Version
 
-当前版本见 `VERSION`。
+See `VERSION` for the current version.
