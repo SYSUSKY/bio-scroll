@@ -6,6 +6,7 @@ Run:
 """
 from __future__ import annotations
 
+import csv
 import json
 import subprocess
 import sys
@@ -13,7 +14,11 @@ import tempfile
 from pathlib import Path
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(SKILL_DIR / "scripts"))
 PY = sys.executable
+
+import validate_configs as vc
+import update_skill as updater
 
 
 def run(args: list[str], cwd: Path = SKILL_DIR) -> subprocess.CompletedProcess[str]:
@@ -78,6 +83,13 @@ def main() -> int:
             failures.append("Record metadata JSON export failed")
         else:
             metadata = json.loads(json_out.read_text(encoding="utf-8"))
+            schema = json.loads((SKILL_DIR / "assets" / "metadata-schema.json").read_text(encoding="utf-8"))
+            if metadata.get("schema_version") != schema["schema_version"]:
+                failures.append("Metadata export schema version does not match schema file")
+            if metadata.get("metadata_type") != schema["metadata_type"]:
+                failures.append("Metadata export type does not match schema file")
+            if not set(schema["top_level_fields"]).issubset(metadata.keys()):
+                failures.append("Metadata export is missing schema top-level fields")
             if not metadata["resources"] or not metadata["manifest"]["entries"]:
                 failures.append("Metadata export missing resources or manifest entries")
 
@@ -128,6 +140,124 @@ def main() -> int:
         combined = r.stdout + r.stderr
         if r.returncode == 0 or "NOT-001" not in combined:
             failures.append("Plan generation accepted an unknown protocol source ID")
+
+    # 12. Configuration validator catches malformed profile and checklist cases.
+    validator_errors: list[str] = []
+    vc.validate_profiles(
+        {
+            "default": {"sections": ["实验结果", "结果小结", "讨论思考"]},
+            "missing-tail": {"sections": ["实验结果"]},
+            "empty-sections": {"sections": []},
+        },
+        validator_errors,
+    )
+    vc.validate_design_checklist({"sections": [{"title": "Design", "items": [""]}]}, validator_errors)
+    if not any("missing tail sections" in item for item in validator_errors):
+        failures.append("Validator did not report missing required tail sections")
+    if not any("non-empty sections list" in item for item in validator_errors):
+        failures.append("Validator did not report an empty profile sections list")
+    if not any("empty item" in item for item in validator_errors):
+        failures.append("Validator did not report an empty design checklist item")
+
+    # 13. Catalog validator rejects duplicate, license-action, path, and reference errors.
+    with tempfile.TemporaryDirectory() as tmp:
+        catalog_path = Path(tmp) / "sources.csv"
+        columns = [
+            "id", "category", "title", "license", "github_action", "lifecycle_status",
+            "next_review_date", "github_path", "redistribute", "superseded_by",
+        ]
+        rows = [
+            {
+                "id": "DUP-01", "category": "x", "title": "Duplicate", "license": "CC BY 4.0",
+                "github_action": "include", "lifecycle_status": "active", "next_review_date": "",
+                "github_path": "missing/file.md", "redistribute": "yes", "superseded_by": "",
+            },
+            {
+                "id": "DUP-01", "category": "x", "title": "Duplicate", "license": "CC BY 4.0",
+                "github_action": "include", "lifecycle_status": "active", "next_review_date": "",
+                "github_path": "missing/file.md", "redistribute": "yes", "superseded_by": "",
+            },
+            {
+                "id": "NO-REDIST", "category": "x", "title": "Not redistributable", "license": "CC BY 4.0",
+                "github_action": "include", "lifecycle_status": "active", "next_review_date": "",
+                "github_path": "", "redistribute": "no", "superseded_by": "",
+            },
+            {
+                "id": "BAD-LICENSE", "category": "x", "title": "Bad include license", "license": "MIT",
+                "github_action": "include", "lifecycle_status": "active", "next_review_date": "",
+                "github_path": "", "redistribute": "yes", "superseded_by": "",
+            },
+            {
+                "id": "LINK-LICENSE", "category": "x", "title": "Bad link license", "license": "MIT",
+                "github_action": "link-only", "lifecycle_status": "active", "next_review_date": "",
+                "github_path": "", "redistribute": "no", "superseded_by": "",
+            },
+            {
+                "id": "BAD-ACTION", "category": "x", "title": "Unknown action", "license": "CC BY 4.0",
+                "github_action": "mirror", "lifecycle_status": "active", "next_review_date": "",
+                "github_path": "", "redistribute": "yes", "superseded_by": "",
+            },
+            {
+                "id": "MISSING-SUP", "category": "x", "title": "Missing successor", "license": "Proprietary/free-access",
+                "github_action": "link-only", "lifecycle_status": "active", "next_review_date": "",
+                "github_path": "", "redistribute": "no", "superseded_by": "NOPE-99",
+            },
+        ]
+        with catalog_path.open("w", encoding="utf-8-sig", newline="") as fh:
+            writer = csv.DictWriter(fh, fieldnames=columns)
+            writer.writeheader()
+            writer.writerows(rows)
+        catalog_errors: list[str] = []
+        vc.validate_catalog(catalog_errors, catalog_path=catalog_path, base_dir=SKILL_DIR)
+        required_messages = [
+            "Duplicate catalog ID",
+            "include source must be marked redistributable",
+            "include source uses non-open license",
+            "bundled file not found",
+            "link-only source uses unexpected license",
+            "unknown github_action",
+            "superseded_by references missing ID",
+        ]
+        for expected in required_messages:
+            if not any(expected in item for item in catalog_errors):
+                failures.append(f"Catalog validator did not report: {expected}")
+
+    # 14. Manifest initialization resolves relative paths against the record directory.
+    with tempfile.TemporaryDirectory() as tmp:
+        record_dir = Path(tmp) / "record"
+        data_dir = Path(tmp) / "data"
+        record_dir.mkdir()
+        data_dir.mkdir()
+        source_data = SKILL_DIR / "tests/fixtures/data/example-cell-culture.tif"
+        local_data = data_dir / "example-cell-culture.tif"
+        local_data.write_bytes(source_data.read_bytes())
+        record = record_dir / "record.md"
+        record.write_text(
+            "---\nrecord_id: LAB-TEST-01\nsample_ids: S-01\n---\n\n# Test\n\nRaw file: ../data/example-cell-culture.tif\n",
+            encoding="utf-8",
+        )
+        manifest_path = record_dir / "data-manifest.json"
+        r = run(["scripts/manifest.py", "init", "--record", str(record), "--out", str(manifest_path)])
+        print(r.stdout)
+        if r.returncode != 0:
+            failures.append("Relative manifest initialization failed")
+        else:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            entries = manifest.get("entries", [])
+            if len(entries) != 1 or entries[0].get("size_bytes") is None or not entries[0].get("sha256"):
+                failures.append("Manifest relative path did not resolve and hash the local file")
+            verify = run(["scripts/manifest.py", "verify", "--manifest", str(manifest_path)])
+            print(verify.stdout)
+            if verify.returncode != 0:
+                failures.append("Relative manifest verification failed")
+
+    # 15. Update helper compares semantic versions without relying on network access.
+    if not updater.is_newer("0.8.2", "0.8.1"):
+        failures.append("Update helper did not recognize a newer remote version")
+    if updater.is_newer("0.8.1", "0.8.1"):
+        failures.append("Update helper treated the same version as newer")
+    if updater.is_newer("0.8.1", "0.8.2"):
+        failures.append("Update helper treated an older remote version as newer")
 
     if failures:
         print("\nRegression failures:")

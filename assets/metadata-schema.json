@@ -1,0 +1,67 @@
+{
+  "schema_version": "1.0",
+  "metadata_type": "bio-record-metadata",
+  "description": "Structured metadata exported from a bio-record experiment record, resource table, design summary, and raw-data manifest.",
+  "top_level_fields": [
+    "schema_version",
+    "metadata_type",
+    "record",
+    "resources",
+    "design",
+    "manifest"
+  ],
+  "record_fields": [
+    "record_id",
+    "date",
+    "experiment_type",
+    "recorder",
+    "title",
+    "sections",
+    "status",
+    "sample_ids",
+    "issue_id",
+    "manifest_path"
+  ],
+  "resource_fields": [
+    "category",
+    "name",
+    "supplier",
+    "catalog",
+    "lot",
+    "identifier",
+    "version",
+    "condition",
+    "species",
+    "validation",
+    "notes"
+  ],
+  "design_fields": [
+    "experimental_unit",
+    "replicates",
+    "randomization",
+    "blinding",
+    "controls",
+    "statistics"
+  ],
+  "manifest_entry_fields": [
+    "record_id",
+    "sample_id",
+    "role",
+    "file_path",
+    "file_type",
+    "size_bytes",
+    "sha256",
+    "processed_from",
+    "software_version",
+    "notes"
+  ],
+  "csv_outputs": {
+    "record": "One row with record header and extracted design fields.",
+    "resources": "One row per standardized key resource.",
+    "manifest": "One row per verified raw-data or processed-data entry."
+  },
+  "compatibility": {
+    "breaking_changes": "Bump schema_version and update this file before removing or renaming stable fields.",
+    "empty_values": "Missing optional values are exported as empty strings or null-like empty structures."
+  }
+}

@@ -34,14 +34,16 @@ A dual-module wet-lab biology skill for experimental records, result analysis, p
 - Export record, resource, design, and manifest metadata as JSON or CSV for later ledger or analysis use.
 - Keep records, analysis, raw data, protocols, and materials traceable through a lightweight project layout and ID convention.
 - Validate bundled profiles, reporting guidelines, design checklist, and protocol catalog schema, lifecycle values, and date formats.
+- Check the organization private repository for a newer release and install a verified backup-preserving update when requested.
+- Build a clean, tested release archive with a SHA-256 checksum and extracted-package regression verification.
 
 ## Repository layout
 
 - `SKILL.md`: main workflow and trigger rules for the skill.
-- `scripts/`: record generation, strict validation, Word compilation, protocol lookup, knowledge search, planning, manifest generation/verification, metadata export, and configuration validation.
-- `assets/`: experiment-type profiles, anonymized legacy methods, reporting-guideline mapping, protocol catalog, and open materials.
-- `references/`: recording rules, reproducibility checklist, result analysis, protocol planning, key-resource table, data manifest, project layout, knowledge base, and writing theory.
-- `tests/`: minimal regression fixtures and runner.
+- `scripts/`: record generation, strict validation, Word compilation, protocol lookup, knowledge search, planning, manifest generation/verification, metadata export, configuration validation, update check, and release packaging.
+- `assets/`: experiment-type profiles, anonymized legacy methods, reporting-guideline mapping, metadata schema, protocol catalog, and open materials.
+- `references/`: recording rules, reproducibility checklist, result analysis, protocol planning, key-resource table, data manifest, metadata export schema, project layout, knowledge base, and writing theory.
+- `tests/`: regression fixtures and runner.
 - `agents/`: panel metadata configuration and an optional writing-theory role card under `agents/roles/`.
 
 ## Requirements and examples
@@ -69,6 +71,14 @@ Regression tests:
 
 ```bash
 python tests/run_regression.py
+```
+
+Update check and release packaging:
+
+```bash
+python scripts/update_skill.py --check
+python scripts/update_skill.py --apply
+python scripts/build_release.py
 ```
 
 ## Material boundary

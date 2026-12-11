@@ -92,12 +92,12 @@ def validate_design_checklist(checklist: dict, errors: list[str]) -> None:
                 fail(errors, f"Design section {section.get('title', idx)} contains an empty item")
 
 
-def validate_catalog(errors: list[str]) -> None:
-    if not CATALOG.exists():
-        fail(errors, f"Protocol catalog not found: {CATALOG}")
+def validate_catalog(errors: list[str], catalog_path: Path = CATALOG, base_dir: Path = SKILL_DIR) -> None:
+    if not catalog_path.exists():
+        fail(errors, f"Protocol catalog not found: {catalog_path}")
         return
     required = {"id", "category", "title", "license", "github_action", "lifecycle_status", "next_review_date", "github_path"}
-    with CATALOG.open(encoding="utf-8-sig", newline="") as fh:
+    with catalog_path.open(encoding="utf-8-sig", newline="") as fh:
         rows = list(csv.DictReader(fh))
         if not rows:
             fail(errors, "Protocol catalog has no rows")
@@ -143,7 +143,7 @@ def validate_catalog(errors: list[str]) -> None:
                 if not rel:
                     fail(errors, f"{row_id}: include source has an empty bundled path")
                     continue
-                if not (SKILL_DIR / rel).exists():
+                if not (base_dir / rel).exists():
                     fail(errors, f"{row_id}: bundled file not found: {rel}")
         elif action == "link-only":
             if redistribute != "no":

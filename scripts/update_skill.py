@@ -1,0 +1,226 @@
+#!/usr/bin/env python3
+"""Check for a newer bio-record release and optionally install it.
+
+The update source defaults to the organization private repository. If the
+network, GitHub CLI, authentication, or release asset cannot be reached, the
+script reports that the local copy is treated as latest available instead of
+blocking the user workflow.
+
+Usage:
+    python scripts/update_skill.py --check
+    python scripts/update_skill.py --apply
+    python scripts/update_skill.py --repo SYSUSKY/bio-record --apply
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import zipfile
+from pathlib import Path
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
+
+SKILL_DIR = Path(__file__).resolve().parent.parent
+DEFAULT_REPO = "SYSUSKY/bio-record"
+FALLBACK_MESSAGE = "Currently on the latest available version. The update check could not be completed."
+INSTALL_EXCLUDES = {
+    "README.md",
+    "README.zh-CN.md",
+    "CHANGELOG.md",
+    ".git",
+    ".github",
+    "release-dist",
+    "build",
+    "dist",
+}
+
+
+def read_local_version(skill_dir: Path) -> str:
+    version_file = skill_dir / "VERSION"
+    if not version_file.exists():
+        return "0.0.0"
+    return version_file.read_text(encoding="utf-8").strip()
+
+
+def version_tuple(version: str) -> tuple[int, ...]:
+    match = re.search(r"(\d+(?:\.\d+)*)", version)
+    if not match:
+        return (0,)
+    return tuple(int(part) for part in match.group(1).split("."))
+
+
+def is_newer(remote: str, local: str) -> bool:
+    return version_tuple(remote) > version_tuple(local)
+
+
+def remote_latest_tag(repo: str) -> str:
+    completed = subprocess.run(
+        ["gh", "api", f"repos/{repo}/releases?per_page=20"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if completed.returncode != 0:
+        raise RuntimeError(completed.stderr.strip() or completed.stdout.strip() or "GitHub release list failed")
+    releases = json.loads(completed.stdout)
+    candidates: list[tuple[tuple[int, ...], str]] = []
+    for release in releases:
+        if release.get("draft") or release.get("prerelease"):
+            continue
+        tag = str(release.get("tag_name", "")).strip()
+        if tag:
+            candidates.append((version_tuple(tag), tag))
+    if not candidates:
+        raise RuntimeError("No published release was found")
+    return max(candidates, key=lambda item: item[0])[1]
+
+
+def download_release(repo: str, tag: str, dest: Path) -> tuple[Path, Path | None]:
+    subprocess.run(
+        [
+            "gh",
+            "release",
+            "download",
+            tag,
+            "--repo",
+            repo,
+            "--dir",
+            str(dest),
+            "--pattern",
+            "bio-record-*-release.zip",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    subprocess.run(
+        [
+            "gh",
+            "release",
+            "download",
+            tag,
+            "--repo",
+            repo,
+            "--dir",
+            str(dest),
+            "--pattern",
+            "*.sha256",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    zips = sorted(dest.glob("bio-record-*-release.zip"))
+    if not zips:
+        raise RuntimeError("Release archive was not downloaded")
+    checksums = sorted(dest.glob("*.sha256"))
+    return zips[0], checksums[0] if checksums else None
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(65536), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def verify_checksum(zip_path: Path, checksum_path: Path | None) -> None:
+    if checksum_path is None:
+        raise RuntimeError("SHA-256 checksum asset is missing")
+    expected = ""
+    for line in checksum_path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line:
+            expected = line.split()[0]
+            break
+    actual = sha256_file(zip_path)
+    if not expected or actual != expected:
+        raise RuntimeError("Release archive SHA-256 does not match the checksum asset")
+
+
+def extract_skill_root(zip_path: Path, dest: Path) -> Path:
+    with zipfile.ZipFile(zip_path) as archive:
+        archive.extractall(dest)
+    for candidate in dest.rglob("SKILL.md"):
+        return candidate.parent
+    raise RuntimeError("Extracted archive does not contain a SKILL.md")
+
+
+def ignore_install(path: Path, names: list[str]) -> set[str]:
+    ignored: set[str] = set()
+    for name in names:
+        if name in INSTALL_EXCLUDES or name == "__pycache__" or name.endswith(".pyc"):
+            ignored.add(name)
+    return ignored
+
+
+def install_skill(source_root: Path, target: Path) -> None:
+    timestamp = time.strftime("%Y%m%d-%H%M%S")
+    backup = target.parent / f"{target.name}.backup-{timestamp}"
+    if target.exists():
+        target.rename(backup)
+    try:
+        target.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(source_root, target, dirs_exist_ok=True, ignore=ignore_install)
+    except Exception:
+        if backup.exists() and target.exists():
+            shutil.rmtree(target)
+            backup.rename(target)
+        raise
+    print(f"Installed update to: {target}")
+    print(f"Backup retained at: {backup}")
+
+
+def apply_update(repo: str, tag: str, install_dir: Path) -> None:
+    with tempfile.TemporaryDirectory(prefix="bio-record-update-") as tmp:
+        tmp_path = Path(tmp)
+        zip_path, checksum_path = download_release(repo, tag, tmp_path)
+        verify_checksum(zip_path, checksum_path)
+        source_root = extract_skill_root(zip_path, tmp_path / "extracted")
+        install_skill(source_root, install_dir)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Check or install the latest bio-record release")
+    parser.add_argument("--repo", default=DEFAULT_REPO, help="GitHub owner/repository")
+    parser.add_argument("--install-dir", default=str(SKILL_DIR), help="Skill directory to update")
+    parser.add_argument("--check", action="store_true", help="Only check for a newer release")
+    parser.add_argument("--apply", action="store_true", help="Download and install the newer release")
+    parser.add_argument("--verbose", action="store_true", help="Print failure details when the update check cannot complete")
+    args = parser.parse_args()
+
+    install_dir = Path(args.install_dir).expanduser().resolve()
+    local_version = read_local_version(install_dir)
+
+    try:
+        remote_tag = remote_latest_tag(args.repo)
+        remote_version = remote_tag.lstrip("vV")
+        if not is_newer(remote_version, local_version):
+            print(f"Already on the latest version: v{local_version}")
+            return 0
+        print(f"Update available: {remote_tag} (current: v{local_version})")
+        if args.check:
+            return 0
+        if args.apply:
+            apply_update(args.repo, remote_tag, install_dir)
+            return 0
+        print("Re-run with --apply to install this update.")
+        return 0
+    except Exception as exc:
+        print(FALLBACK_MESSAGE)
+        if "--verbose" in sys.argv:
+            print(f"Details: {exc}", file=sys.stderr)
+        return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

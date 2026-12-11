@@ -34,14 +34,16 @@
 - 导出记录、资源、设计项和清单条目的 JSON 或 CSV 元数据，供台账或后续分析使用。
 - 用轻量项目目录和编号规则保持记录、分析、原始数据、Protocol 和材料可追溯。
 - 校验内置记录配置、报告指南、设计清单和 Protocol 目录的结构、生命周期值与日期格式。
+- 检查组织私有仓库是否有新版本，并在确认后下载、校验并保留备份地安装更新。
+- 生成干净、已测试的 Release 压缩包，附带 SHA-256 校验值和解压后回归复验。
 
 ## 目录概览
 
 - `SKILL.md`：技能主流程与触发规则。
-- `scripts/`：记录生成、严格校验、Word 汇编、Protocol 检索、知识库检索、计划生成、数据清单生成/校验、元数据导出和配置校验脚本。
-- `assets/`：实验类型配置、历史方法文本、报告指南映射、Protocol 目录与开放材料。
-- `references/`：记录规则、复现性清单、结果分析、Protocol 计划说明、关键资源表、数据清单、项目目录规则、`references/knowledge/` 知识库和 `references/writing/` 写作理论。
-- `tests/`：最小回归夹具和运行脚本。
+- `scripts/`：记录生成、严格校验、Word 汇编、Protocol 检索、知识库检索、计划生成、数据清单生成/校验、元数据导出、配置校验、版本检查升级和 Release 打包脚本。
+- `assets/`：实验类型配置、历史方法文本、报告指南映射、元数据 Schema、Protocol 目录与开放材料。
+- `references/`：记录规则、复现性清单、结果分析、Protocol 计划说明、关键资源表、数据清单、元数据导出 Schema、项目目录规则、`references/knowledge/` 知识库和 `references/writing/` 写作理论。
+- `tests/`：回归夹具和运行脚本。
 - `agents/`：面板元数据配置，以及 `agents/roles/` 下的可选写作理论角色卡。
 
 ## 运行依赖与示例
@@ -69,6 +71,14 @@ python scripts/validate_configs.py
 
 ```bash
 python tests/run_regression.py
+```
+
+版本检查与打包：
+
+```bash
+python scripts/update_skill.py --check
+python scripts/update_skill.py --apply
+python scripts/build_release.py
 ```
 
 ## 材料边界

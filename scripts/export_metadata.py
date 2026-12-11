@@ -156,6 +156,8 @@ def build_metadata(record: Path, manifest_path: Path | None) -> dict[str, object
     resources = extract_resources(sections)
     manifest = load_manifest(manifest_path)
     return {
+        "schema_version": "1.0",
+        "metadata_type": "bio-record-metadata",
         "record": {
             **fm,
             "title": title_match.group(1).strip() if title_match else "",
