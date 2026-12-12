@@ -5,7 +5,7 @@
 <details>
 <summary>中文</summary>
 
-双模块生物学湿实验技能：实验记录与结果分析、Protocol 查询与实验计划，并附通用湿实验知识库、写作理论速查、关键资源表、专用操作表、领域报告指南、原始数据清单、Protocol 生命周期和实验设计清单。
+双模块生物学湿实验技能：实验记录与结果分析、Protocol 查询与实验计划，并附通用湿实验知识库、基础理论笔记、写作理论速查、关键资源表、专用操作表、领域报告指南、原始数据清单、Protocol 生命周期和实验设计清单。
 
 ## 功能
 
@@ -31,6 +31,11 @@
 - 一遍中文自然化处理：删铺垫和总结、把形容词换成数字、拆掉三段式对称；数值、单位、样本量和结论方向不动。
 - 一份选题与风险判断参考：风险分级、关卡实验、停止标准，与决策日志衔接。
 
+### 基础理论
+
+- 六篇英文基础理论笔记：分子生物学与基因表达、合成生物学与酶工程、细胞代谢与代谢工程、实验设计与统计、转录组与细胞功能实验、肿瘤免疫微环境。
+- 按知识类型拆分，集中讲概念、机制、定量关系和判断规则；具体参数回到知识库、Protocol 和现行说明书。
+
 ### 复现性辅助
 
 - 用标准资源表统一记录抗体、细胞、质粒、试剂、仪器和软件的供应商、货号/批号、克隆/版本、工作条件、验证方式和可选标识符。
@@ -49,7 +54,7 @@
 - `SKILL.md`：技能主流程与触发规则。
 - `scripts/`：记录生成、严格校验、Word 汇编、Protocol 检索、知识库检索、计划生成、数据清单生成/校验、元数据导出、配置校验、版本检查升级和 Release 打包脚本。
 - `assets/`：实验类型配置、历史方法文本、报告指南映射、元数据 Schema、Protocol 目录与开放材料。
-- `references/`：记录规则、复现性清单、结果分析、Protocol 计划说明、关键资源表、数据清单、决策日志、项目目录规则、匿名化实验室设备/试剂清单、匿名示例、`references/knowledge/` 知识库和 `references/writing/` 写作辅助。
+- `references/`：记录规则、复现性清单、结果分析、Protocol 计划说明、关键资源表、数据清单、决策日志、项目目录规则、匿名化实验室设备/试剂清单、匿名示例、`references/knowledge/` 知识库、`references/foundations/` 基础理论笔记和 `references/writing/` 写作辅助。
 - `tests/`：回归夹具和运行脚本。
 - `.github/workflows/ci.yml`：GitHub Actions 工作流，在 Python 3.11 和 3.13 上运行配置校验、编译和回归测试。
 - `agents/`：Agent 元数据配置，以及 `agents/roles/` 下的可选角色卡（记录撰写、方案设计、统计与图表审阅、写作理论顾问）。
@@ -93,6 +98,7 @@ python scripts/build_release.py
 
 - `assets/protocol-library/corpus/open/` 仅保留可分发的开放许可材料。
 - `references/knowledge/` 是对公开说明书、标准和匿名化培训要点的原创整理，不复制原文；来源与边界见 `NOTICE.md`。
+- `references/foundations/` 是英文基础理论笔记，按知识类型重组概念和机制，不附具体论文引用或原始文件；正式写作时回查教材、综述和原始文献。
 - 版权材料、免费访问网页和 CC BY-NC-ND 材料只保留题录、链接和许可判断，不转存正文或 PDF。
 - 第三方材料的署名、来源和许可证见 `NOTICE.md` 与 `assets/protocol-library/LICENSES/`。
 
@@ -110,7 +116,7 @@ python scripts/build_release.py
 
 ---
 
-A dual-module wet-lab biology skill for experimental records, result analysis, protocol lookup, and experiment planning, with a shared knowledge base, writing-theory guide, key-resource and specialized operation tables, reporting-guideline mapping, raw-data manifest, protocol lifecycle, and design checklist.
+A dual-module wet-lab biology skill for experimental records, result analysis, protocol lookup, and experiment planning, with a shared knowledge base, foundational theory notes, writing-theory guide, key-resource and specialized operation tables, reporting-guideline mapping, raw-data manifest, protocol lifecycle, and design checklist.
 
 ## Features
 
@@ -136,6 +142,11 @@ A dual-module wet-lab biology skill for experimental records, result analysis, p
 - A plain-language pass that removes filler, formulaic symmetry, and unsupported claims without touching numbers, units, sample sizes, or conclusions.
 - A decision guide for question choice, risk levels, gate experiments, and stop rules, linked to the decision log.
 
+### Foundational theory
+
+- Six English notes on molecular biology and gene expression, synthetic biology and enzyme engineering, cell metabolism and metabolic engineering, experimental design and statistics, transcriptomics and cell-based assays, and the tumor immune microenvironment.
+- Organized by knowledge type, focused on concepts, mechanisms, quantitative relationships, and decision rules; operational parameters stay in the knowledge base, protocols, and current manuals.
+
 ### Shared reproducibility aids
 
 - Standardize antibodies, cells, plasmids, reagents, instruments, and software in a key-resource table with supplier, catalog/lot, clone/version, condition, validation, and optional identifiers.
@@ -154,7 +165,7 @@ A dual-module wet-lab biology skill for experimental records, result analysis, p
 - `SKILL.md`: main workflow and trigger rules for the skill.
 - `scripts/`: record generation, strict validation, Word compilation, protocol lookup, knowledge search, planning, manifest generation/verification, metadata export, configuration validation, update check, and release packaging.
 - `assets/`: experiment-type profiles, anonymized legacy methods, reporting-guideline mapping, metadata schema, protocol catalog, and open materials.
-- `references/`: recording rules, reproducibility checklist, result analysis, protocol planning, key-resource table, data manifest, decision log, project layout, anonymized lab equipment/reagent inventory, anonymized examples, knowledge base, and writing guidance.
+- `references/`: recording rules, reproducibility checklist, result analysis, protocol planning, key-resource table, data manifest, decision log, project layout, anonymized lab equipment/reagent inventory, anonymized examples, knowledge base, foundational theory notes, and writing guidance.
 - `tests/`: regression fixtures and runner.
 - `.github/workflows/ci.yml`: GitHub Actions workflow that runs configuration validation, compilation, and the regression suite on Python 3.11 and 3.13.
 - `agents/`: agent metadata configuration and optional role cards under `agents/roles/` (record writing, protocol planning, statistics and figure review, writing-theory advisor).
@@ -198,6 +209,7 @@ python scripts/build_release.py
 
 - `assets/protocol-library/corpus/open/` contains only redistributable open-license materials.
 - `references/knowledge/` is an original synthesis of public manuals, standards, and anonymized training notes; it does not reproduce the source documents. See `NOTICE.md` for provenance and limits.
+- `references/foundations/` contains English foundational theory notes that reorganize concepts and mechanisms by knowledge type; it includes no paper citations or source files. Verify against textbooks, reviews, and primary literature before formal writing.
 - Copyrighted materials, free-access web pages, and CC BY-NC-ND sources are retained as citations, links, and license judgments only; their text or PDFs are not copied into this repository.
 - Third-party attribution, sources, and licenses are listed in `NOTICE.md` and `assets/protocol-library/LICENSES/`.
 

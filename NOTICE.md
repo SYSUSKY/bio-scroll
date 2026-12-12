@@ -11,6 +11,7 @@ BioScroll（生物卷轴）的代码、配置和原创文档由 BioScroll contri
 - 两种许可的全文都在根目录 `LICENSE` 中：Part A 为 Apache-2.0，Part B 为 CC BY 4.0。
 - `assets/legacy-methods/` 中的历史方法文本已去除机构名称、人员和内部联系方式信息；作为通用实验步骤参考，实际操作以现行 SOP、试剂盒说明书或仪器手册为准。
 - `references/knowledge/` 为原创整理，未逐字复制培训材料或厂商手册；参数来自公开教材、通用标准、厂商公开说明书和匿名化后的实验室培训要点。该目录按 CC BY 4.0 授权；其引用的原始培训材料或厂商手册许可仍归各自权利人。关键参数使用前以现行说明书和本机构 SOP 复核。
+- `references/foundations/` 为英文基础理论笔记，按知识类型重组概念、机制和判断规则，不附具体论文引用、原文或原始文件；正式写作前应回查教材、综述和原始文献。该目录按 CC BY 4.0 授权。
 - `assets/protocol-library/corpus/open/` 中的第三方材料保留原始许可证；link-only 说明书与版权 PDF 以来源链接为准，不随技能分发。
 - 报告指南映射只保留与湿实验记录直接相关的检查项；MIQE、MIFlowCyt、ARRIVE、REMBI、MDAR 等完整官方清单以各自最新来源为准，本仓库仅收录映射后的检查项。
 

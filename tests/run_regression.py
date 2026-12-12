@@ -9,6 +9,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -852,6 +853,45 @@ def main() -> int:
             failures.append("English README does not document the gh dependency")
         if "GitHub CLI（`gh`）" not in readme_en:
             failures.append("Chinese README section does not document the gh dependency")
+
+    # 21. Foundational theory notes are present, English-only, indexed, and routed.
+    foundations_dir = SKILL_DIR / "references" / "foundations"
+    foundation_notes = [
+        "01-molecular-biology-and-gene-expression.md",
+        "02-synthetic-biology-and-enzyme-engineering.md",
+        "03-cell-metabolism-and-metabolic-engineering.md",
+        "04-experimental-design-and-statistics.md",
+        "05-transcriptomics-and-cell-based-assays.md",
+        "06-tumor-immune-microenvironment.md",
+    ]
+    foundations_readme = foundations_dir / "README.md"
+    if not foundations_readme.exists():
+        failures.append("Foundational theory index is missing: references/foundations/README.md")
+    else:
+        foundations_index = foundations_readme.read_text(encoding="utf-8")
+        for name in foundation_notes:
+            path = foundations_dir / name
+            if not path.exists():
+                failures.append(f"Foundational theory note missing: {name}")
+                continue
+            text = path.read_text(encoding="utf-8")
+            if name not in foundations_index:
+                failures.append(f"Foundational theory index does not list {name}")
+            if re.search(r"[\u3400-\u9fff]", text):
+                failures.append(f"Foundational theory note contains CJK text: {name}")
+            lowered = text.lower()
+            for banned in ("course", "lecture", "powerpoint", "ppt", "slide deck", "igem", "sysusky", "sun yat-sen", "guangzhou"):
+                if banned in lowered:
+                    failures.append(f"Foundational theory note contains source/clinic term '{banned}': {name}")
+            if len(text.split()) < 400:
+                failures.append(f"Foundational theory note is too thin to be useful: {name}")
+
+    skill_text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+    if "references/foundations/README.md" not in skill_text or "流程 L：基础理论查询" not in skill_text:
+        failures.append("SKILL.md does not route to the foundational theory notes")
+    knowledge_index = (SKILL_DIR / "references" / "knowledge" / "index.md").read_text(encoding="utf-8")
+    if "../foundations/README.md" not in knowledge_index:
+        failures.append("Knowledge index does not link to the foundational theory notes")
 
     if failures:
         print("\nRegression failures:")

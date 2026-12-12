@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0 — 2026-12-12
+
+- Added `references/foundations/`: six English foundational theory notes plus an index, covering molecular biology and gene expression, synthetic biology and enzyme engineering, cell metabolism and metabolic engineering, experimental design and statistics, transcriptomics and cell-based assays, and the tumor immune microenvironment.
+- Notes are organized by knowledge type, anonymized, and generic; they contain no course/lecture provenance, institution names, author names, DOI, or internal identifiers.
+- Added `SKILL.md` route L and a cross-link from `references/knowledge/index.md`; updated the bilingual README and `NOTICE.md` for scope and license.
+- Added regression checks for note presence, English-only content, banned provenance terms, minimum substance, index completeness, and routing.
+
 ## 1.0.6 — 2026-12-12
 
 - Removed the unverified “五段工作法” section and its source row from `references/writing/theory.md`; the remaining two checklists are now numbered 14–15.
