@@ -4,9 +4,9 @@
 
 - Renamed the project to **BioScroll / 生物卷轴**; the skill name and default repository are now `bio-scroll`. Display labels use `BioScroll` on OpenAI-facing metadata and `生物卷轴` on Doubao-facing metadata.
 - Updated the skill title, README titles, prompts, documentation, protocol-rubric references, and release archive layout to the new name. Release archives now extract to `bio-scroll/`.
-- Bumped the metadata schema to 1.2 and changed new exports to `bio-scroll-metadata`. The schema documents `bio-record-metadata` as a legacy type so older exports remain readable.
-- Updated the updater for `SYSUSKY/bio-scroll` and both `bio-scroll-*` and legacy `bio-record-*` release asset names. A compatibility asset is published for installations that still run the 0.9.8 updater.
-- Trimmed detailed changelog entries before 0.8.0; older notes remain in Git history.
+- Bumped the metadata schema to 1.2 and changed new exports to `bio-scroll-metadata`. The schema keeps `bio-record-metadata` as a legacy type for records produced by earlier releases.
+- Updated the updater for `SYSUSKY/bio-scroll` and `bio-scroll-*` release assets. Fresh installations use the new asset names only; the `bio-record-*` compatibility asset was removed from the release.
+- Removed the pre-BioScroll releases and changelog entries before 0.9.0; older notes remain in Git history.
 
 ## 0.9.8 — 2026-12-12
 
@@ -80,36 +80,5 @@
 - Extended `references/writing/theory.md` with the five-stage working cycle, six design principles, and a five-category failure-attribution table.
 - Simplified the writing-guidance section in both READMEs: framework names are no longer enumerated, pointers live in the reference files.
 - Kept the knowledge-base quality gate: course slides contribute principles and parameters only, with instructors, institutions, course codes, and student lists removed.
-
-## 0.8.3 — 2026-12-12
-
-- Added an optional lightweight decision log for method choices, invalid-control outcomes, excluded samples, thresholds, and analysis-scope decisions, with rationale, evidence, and follow-up review fields.
-- Added anonymized public examples: a compliant record, a failed-control record, a teaching SOP, and a before/after wording comparison.
-- Added a microscopy and image-analysis record profile, knowledge note, and REMBI-aligned checklist covering magnification, channels, exposure, raw images, ROI/threshold settings, software version, and controls.
-- Extended plan generation with a decision-record section and updated bilingual READMEs, reference indexes, field dictionary, and project-layout guidance.
-
-## 0.8.2 — 2026-12-12
-
-- Added `scripts/update_skill.py` to check the SYSUSKY private repository for a newer release and install a verified, backup-preserving update when requested. Network or authentication failures fall back to an English latest-version message without blocking the workflow.
-- Added `scripts/build_release.py` to stage a clean copy, run validation and regression tests, create the ZIP archive and SHA-256 checksum, and re-test the extracted package.
-- Prepared a GitHub Actions workflow definition under `ci/workflow.yml` that runs configuration validation, compilation, and the regression suite on Python 3.11 and 3.13. Publishing it to `.github/workflows/` requires a token with the `workflow` OAuth scope.
-- Added a versioned metadata schema and documentation for the JSON/CSV export fields.
-- Expanded regression coverage for validator error cases, relative manifest initialization, metadata schema compatibility, and semantic version comparison.
-
-## 0.8.1 — 2026-12-12
-
-- Added a Word document generation smoke test to the regression suite.
-- Extended configuration validation for catalog IDs, bundled paths, license/action consistency, tail sections, and profile-key references.
-- Fixed manifest initialization so relative raw-data paths resolve against the record file directory.
-- Clarified strict-mode semantics: errors and warnings block validation; suggestions are advisory and reviewed before finalization.
-- Removed the unused direct `lxml` requirement; `python-docx` remains the only direct Python dependency.
-
-## 0.8.0 — 2026-12-12
-
-- Added `scripts/validate_configs.py` to check record profiles, reporting guidelines, design checklist, and protocol catalog schema, lifecycle values, and date formats.
-- Expanded regression coverage for missing front matter, unknown plan source IDs, metadata CSV/JSON export, and bundled configuration validity.
-- Made metadata resource and design extraction accept English aliases for bilingual or mixed-language records.
-- Added an evidence-claim checklist to result analysis: evidence before claim, observation vs inference, traceable quantification, uncertainty, and retained negative/failed results.
-- Converted validator diagnostic messages to English while preserving Chinese section names, placeholders, and record schemas.
 
 Earlier release notes are kept in Git history.

@@ -20,7 +20,7 @@ ALLOWED_LIFECYCLE = {"active", "deprecated", "superseded", "archived"}
 REQUIRED_TAIL_SECTIONS = {"实验结果", "结果小结", "讨论思考"}
 OPEN_LICENSES = {"CC BY 4.0", "CC BY 3.0", "CC BY-SA 3.0"}
 LINK_ONLY_LICENSES = {"Proprietary/free-access", "CC BY-NC-ND 4.0"}
-ALLOWED_SKILL_KEYS = {"name", "description", "license", "allowed-tools", "metadata"}
+ALLOWED_SKILL_KEYS = {"name", "description", "license", "allowed-tools", "metadata", "compatibility"}
 SKILL_KEY_RE = re.compile(r"^([A-Za-z][A-Za-z0-9_-]*):(?:\s*(.*))?$")
 SKILL_NAME_RE = re.compile(r"^[a-z0-9-]+$")
 

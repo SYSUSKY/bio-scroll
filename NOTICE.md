@@ -1,5 +1,9 @@
 # NOTICE
 
+Copyright 2026 BioScroll contributors.
+
+BioScroll（生物卷轴）的代码、配置和原创文档由 BioScroll contributors 维护。第三方材料、开放许可 PDF 和引用文本的版权归各自权利人，具体署名见下文及对应目录。
+
 本技能包含原创代码、原创文档、匿名化整理的历史方法文本，以及少量开放许可第三方材料。
 
 - 脚本、配置和 JSON 数据：Apache-2.0，见 `LICENSE-CODE`。
