@@ -367,6 +367,89 @@ def main() -> int:
         print(r.stdout)
         if r.returncode != 0 or not docx_path.exists() or docx_path.stat().st_size == 0:
             failures.append("Word document generation smoke test failed")
+        else:
+            from docx import Document
+            from docx.oxml.ns import qn
+
+            document = Document(docx_path)
+            theme_attrs = ("asciiTheme", "hAnsiTheme", "eastAsiaTheme", "cstheme")
+            for style_name in ("Normal", "Heading 1", "Heading 2", "Heading 3", "Header", "Footer"):
+                style = document.styles[style_name]
+                rfonts = style.element.rPr.rFonts if style.element.rPr is not None else None
+                if rfonts is None:
+                    failures.append(f"{style_name} style has no explicit rFonts")
+                    continue
+                if rfonts.get(qn("w:ascii")) != "Times New Roman" or rfonts.get(qn("w:eastAsia")) != "宋体":
+                    failures.append(f"{style_name} style does not use 宋体 + Times New Roman")
+                if any(rfonts.get(qn(f"w:{attr}")) for attr in theme_attrs):
+                    failures.append(f"{style_name} style still carries theme font attributes")
+            for paragraph in document.paragraphs:
+                if paragraph.style.name.startswith(("Heading", "Title", "TOC")):
+                    continue
+                for body_run in paragraph.runs:
+                    if not body_run.text.strip():
+                        continue
+                    rpr = body_run._element.rPr
+                    rfonts = rpr.rFonts if rpr is not None else None
+                    if rfonts is None or rfonts.get(qn("w:ascii")) != "Times New Roman" or rfonts.get(qn("w:eastAsia")) != "宋体":
+                        failures.append(f"Body run lacks 宋体 + Times New Roman: {body_run.text[:20]!r}")
+                        break
+
+        # 10b. Institutional templates keep their layout but force the same fonts.
+        from docx import Document
+        from docx.oxml.ns import qn
+
+        template_path = Path(tmp) / "institutional-template.docx"
+        template_doc = Document()
+        template_doc.add_heading("模板标题", level=1)
+        template_p = template_doc.add_paragraph("模板正文 ")
+        template_run = template_p.add_run("Mixed 123")
+        template_run.font.name = "Arial"
+        template_table = template_doc.add_table(rows=1, cols=2)
+        template_table.cell(0, 0).text = "表头中文"
+        template_table.cell(0, 1).text = "Value 123"
+        template_doc.sections[0].header.paragraphs[0].text = "页眉 Header"
+        template_doc.sections[0].footer.paragraphs[0].text = "页脚 Footer"
+        template_doc.save(template_path)
+
+        template_out = Path(tmp) / "template-record.docx"
+        r = run([
+            "scripts/build_docx.py", good, "-o", str(template_out),
+            "--template", str(template_path),
+        ])
+        print(r.stdout)
+        if r.returncode != 0 or not template_out.exists() or template_out.stat().st_size == 0:
+            failures.append("Institutional template Word generation failed")
+        else:
+            document = Document(template_out)
+            theme_attrs = ("asciiTheme", "hAnsiTheme", "eastAsiaTheme", "cstheme")
+            template_bad: list[str] = []
+
+            def check_template_paragraphs(paragraphs, where: str) -> None:
+                for paragraph in paragraphs:
+                    for body_run in paragraph.runs:
+                        if not body_run.text.strip():
+                            continue
+                        rpr = body_run._element.rPr
+                        rfonts = rpr.rFonts if rpr is not None else None
+                        if (
+                            rfonts is None
+                            or rfonts.get(qn("w:ascii")) != "Times New Roman"
+                            or rfonts.get(qn("w:eastAsia")) != "宋体"
+                            or any(rfonts.get(qn(f"w:{attr}")) for attr in theme_attrs)
+                        ):
+                            template_bad.append(f"{where}: {body_run.text[:20]!r}")
+
+            check_template_paragraphs(document.paragraphs, "body")
+            for table in document.tables:
+                for row in table.rows:
+                    for cell in row.cells:
+                        check_template_paragraphs(cell.paragraphs, "table")
+            for section in document.sections:
+                for part in (section.header, section.footer):
+                    check_template_paragraphs(part.paragraphs, "header/footer")
+            if template_bad:
+                failures.append("Institutional template output did not force fonts: " + "; ".join(template_bad[:3]))
 
         coip_docx = Path(tmp) / "coip-record.docx"
         r = run(["scripts/build_docx.py", good_coip, "-o", str(coip_docx)])

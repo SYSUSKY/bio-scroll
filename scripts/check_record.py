@@ -446,12 +446,14 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
                 panel_markers = {"克隆号", "通道", "用量/test", "种属"}
                 is_recipe = bool(recipe_markers & header_set)
                 is_panel = bool(panel_markers & header_set)
+                flow_panel = ("克隆号" in joined) and ("用量/test" in joined)
                 if ("批号" not in joined) and ("Lot" not in joined) and ("货号" in joined):
                     rep.info("Material table has no lot/clone column; add lot for traceability")
-                if not is_recipe and (("试剂" in joined or "抗体" in joined or "材料" in joined) and "货号" not in joined):
+                if not is_recipe and not flow_panel and (("试剂" in joined or "抗体" in joined or "材料" in joined) and "货号" not in joined):
                     rep.warn("Material/antibody table is missing the catalog number column")
                 if "抗体" in joined and is_panel:
-                    for need in ("公司", "货号", "种属"):
+                    needs = ("种属",) if flow_panel else ("公司", "货号", "种属")
+                    for need in needs:
                         if need not in joined:
                             rep.warn(f"Antibody table is missing the '{need}' column")
                     if "比例" not in joined and "稀释" not in joined:
@@ -517,6 +519,19 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
 
     # Procedure
     steps_sec = find_first(sections, ["步骤", "流程", "染色流程", "具体步骤"])
+    if steps_sec is None:
+        tail_markers = ("实验结果", "结果小结", "讨论思考", "注意事项", "异常点")
+        candidates = [
+            sec for sec in sections
+            if not any(marker in sec["heading"] for marker in tail_markers)
+        ]
+        numbered = [
+            (len([ln for ln in sec["content"].splitlines() if re.match(r"^\s*(?:\d+\s*[.、．]|（\d+）|\(\d+\)|①|②|③|[-*]\s)", ln)]), sec)
+            for sec in candidates
+        ]
+        numbered.sort(key=lambda item: item[0], reverse=True)
+        if numbered and numbered[0][0] >= 3:
+            steps_sec = numbered[0][1]
     if steps_sec is None:
         rep.err("Procedure section not found")
     else:

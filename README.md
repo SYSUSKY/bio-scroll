@@ -9,6 +9,7 @@ A dual-module wet-lab biology skill for experimental records, result analysis, p
 ### Module 1: Experimental records and result analysis
 
 - Generate record skeletons from 30 record profiles (including a generic fallback) and validate required fields, reproducibility, and traceability chains.
+- Render records, compiled notebooks, and institutional-template outputs to lab-format Word with Chinese text pinned to SimSun (宋体) and Latin text/digits to Times New Roman at style and run level, so theme or template fonts cannot override the output.
 - Organize observations, measurements, source file names, negative results, anomalies, and rework records.
 - Help analyze missing signals, contamination, abnormal bands, invalid controls, and other issues, then propose verifiable next steps.
 - Cover cell culture, primary cells, molecular cloning, PCR, protein expression and purification, flow cytometry, IHC/IF, microscopy and image analysis, plate-based functional assays, and lab safety.
@@ -33,7 +34,7 @@ A dual-module wet-lab biology skill for experimental records, result analysis, p
 - Specialized operation tables preserve donor/sample recovery, treatment matrices, reagent recipes, antibody/flow panels, plate maps, tissue extraction records, staining rounds, longitudinal observations, EM grids, and cloning/packaging recipes.
 - Map experiment types to relevant reporting checklists: MIQE, MIFlowCyt, ARRIVE 2.0, REMBI, and basic MDAR items.
 - Generate and verify a raw-data manifest with file role, path, type, size, SHA-256, and processed-file provenance.
-- Export record, resource, design, and manifest metadata as JSON or CSV for later ledger or analysis use.
+- Export record, resource, specialized-table, design, and manifest metadata as JSON or CSV for later ledger or analysis use.
 - Keep records, analysis, raw data, protocols, and materials traceable through a lightweight project layout and ID convention.
 - Record method substitutions, invalid-control outcomes, excluded samples, thresholds, and analysis-scope decisions in an optional lightweight decision log; ordinary routine choices stay in the discussion. The log captures rationale, evidence, and follow-up review.
 - Validate bundled profiles, reporting guidelines, design checklist, and protocol catalog schema, lifecycle values, and date formats.
@@ -47,7 +48,7 @@ A dual-module wet-lab biology skill for experimental records, result analysis, p
 - `assets/`: experiment-type profiles, anonymized legacy methods, reporting-guideline mapping, metadata schema, protocol catalog, and open materials.
 - `references/`: recording rules, reproducibility checklist, result analysis, protocol planning, key-resource table, data manifest, decision log, project layout, anonymized examples, knowledge base, and writing guidance.
 - `tests/`: regression fixtures and runner.
-- `ci/`: prepared workflow definition; it is published to `.github/workflows/` after the OAuth `workflow` scope is available.
+- `.github/workflows/ci.yml`: GitHub Actions workflow that runs configuration validation, compilation, and the regression suite on Python 3.11 and 3.13.
 - `agents/`: panel metadata configuration and optional role cards under `agents/roles/` (record writing, protocol planning, statistics and figure review, writing-theory advisor).
 
 ## Requirements and examples

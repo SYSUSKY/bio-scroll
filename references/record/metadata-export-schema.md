@@ -10,6 +10,7 @@ The JSON export has the following top-level fields:
 - `metadata_type`: fixed as `bio-record-metadata`.
 - `record`: front matter, parsed title, and record section headings.
 - `resources`: rows extracted from the key-resource table.
+- `specialized_tables`: non-empty rows from each declared operation table, with table id, title, section, columns, and row objects keyed by column name.
 - `design`: extracted design summary fields.
 - `manifest`: optional raw-data manifest object.
 
@@ -20,6 +21,10 @@ Common record header fields include `record_id`, `date`, `experiment_type`, `rec
 ### Resource fields
 
 Resource rows use stable aliases for category, name, supplier, catalog/lot number, lot/clone, identifier, version/passage, working condition, species/type, validation, and notes.
+
+### Specialized table fields
+
+Each declared operation table exports `id`, `title`, `section`, `columns`, and `rows`. Rows are objects keyed by the table's column names; fully blank rows and unfilled template defaults are omitted. Tables not declared in the profile are not exported.
 
 ### Design fields
 
@@ -35,6 +40,7 @@ When CSV export is selected, the script writes:
 
 - `*.record.csv`: one row with record header and design fields.
 - `*.resources.csv`: one row per resource.
+- `*.tables.csv`: one row per non-empty cell of a specialized table, with table id, section, row index, column, and value.
 - `*.manifest.csv`: one row per manifest entry.
 
 ## Compatibility

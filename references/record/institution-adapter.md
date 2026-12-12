@@ -70,7 +70,7 @@ references/record/template-index.md  # 按实验类型查看必记项
 
 | 键 | 作用 | 默认值 |
 |---|---|---|
-| `font_body` / `font_heading` | 正文字体 / 标题字体 | 宋体 / 宋体 |
+| `font_body` / `font_heading` | 中文正文字体 / 中文标题字体 | 宋体 / 宋体 |
 | `size_body` / `size_title` | 正文字号 / 标题字号 | 12 / 16 |
 | `line_spacing` | 行距倍数 | 1.5 |
 | `margin_cm` | 页边距 | 2.54 / 2.54 / 3.17 / 3.17 cm |
@@ -80,7 +80,7 @@ references/record/template-index.md  # 按实验类型查看必记项
 | `extra_fields` | 需在记录头追加的字段 | 空 |
 | `cell_mapping` | 私有纸质表行标题到单元格坐标的映射 | 空 |
 
-修改版式只改 `config.json`，不要改脚本。
+内置版式和私有模板输出都按 `config.json` 的中文字体设置，西文固定 Times New Roman；模板提供版式，字体统一由 `build_docx.py` 覆盖。
 
 ## 六、验证清单
 

@@ -3,7 +3,7 @@
 
 # 实验类型 → Protocol 来源覆盖矩阵
 
-> 对照当前版本 `assets/protocol-map.json` 中的 27 类专用实验。
+> 对照当前版本 `assets/protocol-map.json` 中的 29 类专用实验。
 
 > 说明：一个类型可以有多个来源；优先用 A/A−，B+ 只作补充。`缺口` 表示当前语料库没有可直接照做的全文，不得用论坛内容硬补。
 
@@ -17,6 +17,7 @@
 | Western blot | PRT-01 Addgene WB；PRT-02 Bio-protocol WB | PRT-03 STAR WB；PRT-05 定量 WB | 完整 |
 | 免疫共沉淀 | PRT-04 STAR STING WB/IP/IF | PRT-01/03 WB 检测步骤 | 基本完整（通用 Co-IP 专门 protocol 偏少） |
 | 免疫组化/免疫荧光 | IHC-01 CST IHC Guide | IHC-02 全片多重 IHC；IHC-03 迭代 IF | 完整 |
+| 多重组化染色 | IHC-02 全片多重 IHC | IHC-03 迭代 IF；IHC-01 CST IHC Guide | 基本完整（全片多标/迭代 IF；实验室逐轮洗脱按本机构 SOP） |
 | 显微成像与图像分析 | **缺口** | 知识库 `microscopy-imaging.md`（采集与记录要点） | 未收录：采集参数以仪器软件和 REMBI 检查项为准 |
 | 流式细胞术 | FLW-01 Bio-Rad FC4；FLW-02 STAR blood/marrow | FLW-03 肿瘤流式；FLW-04/05 MIFlowCyt | 完整 |
 | 流式分选 | FLW-06 STAR FACS 单细胞分选 | FLW-01 染色/补偿；FLW-02 门控 | 基本完整（缺少“仅分选”的通用 SOP） |
@@ -25,6 +26,7 @@
 | 动物实验 | ANM-01 STAR 皮下瘤自发转移 | — | 基本完整（仅覆盖皮下瘤模型；其他模型需补） |
 | 组织蛋白提取 | PRT-01 Addgene WB 裂解；PRT-03 STAR WB | PRT-05 定量 WB | 完整 |
 | 原代细胞分离 | CEL-01 Miltenyi PBMC；CEL-05 ATCC Primary | CEL-02 STAR PBMC；CEL-07 T 细胞 | 基本完整（PBMC/ T 细胞为主；其他组织原代需补） |
+| 髓系细胞培养 | CEL-01 Miltenyi PBMC；CEL-05 ATCC Primary | 本机构 3.1/3.2 单核巨噬培养；知识库 `primary-cells.md` | 基本完整（单核/巨噬为主；DC/组织巨噬需补） |
 | 分血 | CEL-01 Miltenyi PBMC；CEL-02 STAR PBMC | CEL-03 PBMC multiomic | 完整 |
 | B细胞培养 | CEL-08 Frontiers B 细胞分化 | — | 基本完整（以 TD/TI 刺激/分化为主） |
 | T细胞培养 | CEL-07 STAR T 细胞激活 | CEL-03 PBMC multiomic | 基本完整（激活/扩增为主；长期扩增需补） |
@@ -50,6 +52,6 @@
 7. **细胞增殖与毒性**：缺开放全文；建议补 CCK-8/MTT 原厂说明书或 STAR protocol，并核对线性范围。
 8. **细胞迁移与侵袭**：缺 Transwell/划痕开放全文；建议补 STAR 或原厂说明书，覆盖孔径、包被、趋化与计数。
 9. **细胞凋亡检测**：缺 Annexin V/TUNEL 开放全文；建议补 STAR 或原厂说明书，覆盖收集、缓冲液、单染对照与门控。
-6. **B/T 细胞长期培养**：CEL-07/08 覆盖激活/分化；长期扩增、耗竭、代谢实验需补。
+10. **B/T 细胞长期培养**：CEL-07/08 覆盖激活/分化；长期扩增、耗竭、代谢实验需补。
 
 > 缺口处理原则：优先官方说明书/同行评审 Protocol；找不到时写“以本机构 SOP/仪器培训为准”，不要用论坛内容填空。

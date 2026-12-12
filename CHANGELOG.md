@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.7 — 2026-12-12
+
+- Locked Word fonts for institutional-template output as well as built-in layouts: Chinese text uses 宋体, Latin text and digits use Times New Roman, and theme font attributes are removed from styles, runs, tables, headers, and footers while the template's layout is preserved.
+- Added a regression fixture that fills a copied template and verifies every text run carries the explicit fonts.
+- Activated the GitHub Actions workflow at `.github/workflows/ci.yml`; it runs configuration validation, compilation, and the regression suite on Python 3.11 and 3.13.
+- Added protocol-map coverage for myeloid culture and multiplex IHC; the coverage matrix now tracks 29 specialized profiles and its gap list is numbered continuously.
+- Documented metadata export `specialized_tables` and the long-format `*.tables.csv`; corrected table header shading and wide-table font-size documentation.
+- Tightened record checks: flow-panel antibody tables require the species column only when clone and usage/test columns define a panel, and the procedure-section fallback no longer mistakes results, summaries, discussion, cautions, or anomaly sections for a procedure.
+
 ## 0.9.6 — 2026-12-12
 
 - Restored Co-IP specialized operation tables: buffer/inhibitor recipe, transfection plasmids and reagents, IP antibody/beads, and wash/elution record.

@@ -18,6 +18,7 @@ from pathlib import Path
 try:
     from docx import Document
     from docx.enum.section import WD_SECTION
+    from docx.enum.style import WD_STYLE_TYPE
     from docx.enum.table import WD_TABLE_ALIGNMENT
     from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_TAB_ALIGNMENT
     from docx.oxml import OxmlElement
@@ -48,7 +49,7 @@ DEFAULTS = {
     "extra_fields": {},
     "cell_mapping": {},
 }
-TOKEN_RE = re.compile(r"(\*\*.+?\*\*|\*[^*\n]+?\*|【[^】]*】)")
+TOKEN_RE = re.compile(r"(\*\*.+?\*\*|\*[^*\n]+?\*|【[^】]*】|`[^`\n]+?`)")
 
 
 def load_config(path: Path | None) -> dict:
@@ -67,15 +68,28 @@ def load_config(path: Path | None) -> dict:
     return cfg
 
 
+THEME_FONT_ATTRS = ("asciiTheme", "hAnsiTheme", "eastAsiaTheme", "cstheme")
+
+
+def set_explicit_fonts(rpr, east_asia: str, latin: str = "Times New Roman") -> None:
+    """Pin Latin and East Asian fonts and drop theme references.
+
+    Word gives ``w:asciiTheme`` / ``w:eastAsiaTheme`` precedence over explicit
+    ``w:ascii`` / ``w:eastAsia`` values. Removing the theme attributes is what
+    makes 宋体 + Times New Roman actually stick in headings and TOC styles.
+    """
+    rfonts = rpr.get_or_add_rFonts()
+    for attr in THEME_FONT_ATTRS:
+        rfonts.attrib.pop(qn(f"w:{attr}"), None)
+    rfonts.set(qn("w:ascii"), latin)
+    rfonts.set(qn("w:hAnsi"), latin)
+    rfonts.set(qn("w:cs"), latin)
+    rfonts.set(qn("w:eastAsia"), east_asia)
+
+
 def style_run(run, font=None, size=None, bold=None, italic=None, color=None) -> None:
     if font:
-        run.font.name = "Times New Roman"
-        rpr = run._element.get_or_add_rPr()
-        rfonts = rpr.find(qn("w:rFonts"))
-        if rfonts is None:
-            rfonts = OxmlElement("w:rFonts")
-            rpr.append(rfonts)
-        rfonts.set(qn("w:eastAsia"), font)
+        set_explicit_fonts(run._element.get_or_add_rPr(), font)
     if size is not None:
         run.font.size = Pt(size)
     if bold is not None:
@@ -95,6 +109,9 @@ def add_inline(paragraph, text: str, size: float, font: str, base_color=None) ->
         if token.startswith("**") and token.endswith("**") and len(token) > 4:
             run = paragraph.add_run(token[2:-2])
             style_run(run, font, size, bold=True, color=base_color)
+        elif token.startswith("`") and token.endswith("`") and len(token) > 2:
+            run = paragraph.add_run(token[1:-1])
+            style_run(run, font, size, color=base_color)
         elif token.startswith("*") and token.endswith("*") and len(token) > 2:
             run = paragraph.add_run(token[1:-1])
             style_run(run, font, size, italic=True, color=base_color)
@@ -305,8 +322,7 @@ def setup_styles(doc, cfg: dict) -> None:
     normal.font.name = "Times New Roman"
     normal.font.size = Pt(cfg["size_body"])
     rpr = normal.element.get_or_add_rPr()
-    rfonts = rpr.get_or_add_rFonts()
-    rfonts.set(qn("w:eastAsia"), cfg["font_body"])
+    set_explicit_fonts(rpr, cfg["font_body"])
     pf = normal.paragraph_format
     pf.line_spacing = float(cfg["line_spacing"])
     pf.space_before = Pt(0)
@@ -324,12 +340,94 @@ def setup_styles(doc, cfg: dict) -> None:
         st.font.bold = True
         st.font.color.rgb = RGBColor(0, 0, 0)
         rpr = st.element.get_or_add_rPr()
-        rfonts = rpr.get_or_add_rFonts()
-        rfonts.set(qn("w:eastAsia"), cfg["font_heading"])
+        set_explicit_fonts(rpr, cfg["font_heading"])
         st.paragraph_format.space_before = Pt(before)
         st.paragraph_format.space_after = Pt(after)
         st.paragraph_format.alignment = align
         st.paragraph_format.keep_with_next = True
+
+    # Word's built-in TOC / header / footer / title styles keep theme fonts
+    # unless they are pinned explicitly as well.
+    for style in doc.styles:
+        if style.type != WD_STYLE_TYPE.PARAGRAPH:
+            continue
+        if style.name.startswith(("Heading ", "Title", "Subtitle")):
+            style.font.name = "Times New Roman"
+            set_explicit_fonts(style.element.get_or_add_rPr(), cfg["font_heading"])
+    for name in ("TOC 1", "TOC 2", "TOC 3", "Header", "Footer"):
+        try:
+            st = doc.styles[name]
+        except KeyError:
+            continue
+        st.font.name = "Times New Roman"
+        set_explicit_fonts(st.element.get_or_add_rPr(), cfg["font_body"])
+
+    # Document defaults are the last fallback for paragraphs without a style.
+    default_rpr = doc.styles.element.find(qn("w:docDefaults"))
+    if default_rpr is not None:
+        default_rpr = default_rpr.find(qn("w:rPrDefault"))
+    if default_rpr is not None:
+        default_rpr = default_rpr.find(qn("w:rPr"))
+    if default_rpr is not None:
+        set_explicit_fonts(default_rpr, cfg["font_body"])
+
+
+def force_paragraph_fonts(paragraph, font: str) -> None:
+    """Pin fonts on a paragraph and every run inside it.
+
+    Used for copied institutional templates, where runs may carry direct
+    formatting or theme fonts that override the document styles.
+    """
+    ppr = paragraph._p.get_or_add_pPr()
+    rpr = ppr.find(qn("w:rPr"))
+    if rpr is None:
+        rpr = OxmlElement("w:rPr")
+        ppr.append(rpr)
+    set_explicit_fonts(rpr, font)
+    for run in paragraph._p.iter(qn("w:r")):
+        set_explicit_fonts(run.get_or_add_rPr(), font)
+
+
+def force_container_fonts(container, cfg: dict) -> None:
+    for paragraph in container.paragraphs:
+        style_name = (paragraph.style.name if paragraph.style is not None else "") or ""
+        font = cfg["font_heading"] if style_name.startswith(("Heading ", "Title", "Subtitle")) else cfg["font_body"]
+        force_paragraph_fonts(paragraph, font)
+    for table in container.tables:
+        for row in table.rows:
+            for cell in row.cells:
+                force_container_fonts(cell, cfg)
+
+
+def force_document_fonts(doc, cfg: dict) -> None:
+    """Force Chinese and Latin fonts across a copied institutional template."""
+    for style in doc.styles:
+        style_name = style.name or ""
+        font = cfg["font_heading"] if style_name.startswith(("Heading ", "Title", "Subtitle")) else cfg["font_body"]
+        try:
+            style.font.name = "Times New Roman"
+        except (AttributeError, ValueError):
+            pass
+        try:
+            set_explicit_fonts(style.element.get_or_add_rPr(), font)
+        except (AttributeError, KeyError, ValueError):
+            continue
+
+    defaults = doc.styles.element.find(qn("w:docDefaults"))
+    if defaults is not None:
+        defaults = defaults.find(qn("w:rPrDefault"))
+    if defaults is not None:
+        defaults = defaults.find(qn("w:rPr"))
+    if defaults is not None:
+        set_explicit_fonts(defaults, cfg["font_body"])
+
+    force_container_fonts(doc, cfg)
+    for section in doc.sections:
+        for part in (
+            section.header, section.first_page_header, section.even_page_header,
+            section.footer, section.first_page_footer, section.even_page_footer,
+        ):
+            force_container_fonts(part, cfg)
 
 
 def build_header(section, cfg: dict, fm: dict) -> None:
@@ -414,6 +512,23 @@ def add_table(doc, header: list[str], rows: list[list[str]], cfg: dict) -> None:
             p = cell.paragraphs[0]
             p.paragraph_format.line_spacing = 1.0
             add_inline(p, row_data[i] if i < len(row_data) else "", size, cfg["font_body"])
+
+    joined = " ".join(header)
+    weights = None
+    if ncols == 11 and "供应商/来源" in joined:
+        weights = [0.9, 1.7, 1.3, 1.0, 1.2, 0.9, 0.8, 1.4, 0.9, 1.4, 1.2]
+    elif header and header[0] == "点样孔":
+        weights = [1.7] + [1.0] * (ncols - 1)
+    if weights:
+        table.autofit = False
+        total = 15.8
+        scale = total / sum(weights)
+        for i, weight in enumerate(weights):
+            table.columns[i].width = Cm(weight * scale)
+        for row in table.rows:
+            for i, weight in enumerate(weights):
+                if i < len(row.cells):
+                    row.cells[i].width = Cm(weight * scale)
 
 
 def render_blocks(doc, blocks: list[tuple], cfg: dict) -> None:
@@ -668,6 +783,7 @@ def fill_template(template: Path, out_path: Path, rec: dict, cfg: dict) -> None:
         cell.text = ""
         set_run_text(cell.paragraphs[0].add_run(), value)
         filled += 1
+    force_document_fonts(doc, cfg)
     doc.save(out_path)
     if filled or missing:
         print(f"Table cells filled: {filled}")
