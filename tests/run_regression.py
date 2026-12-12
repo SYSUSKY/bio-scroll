@@ -127,6 +127,31 @@ def main() -> int:
             if "成像与采集条件" not in record_text or "图像分析设置" not in record_text:
                 failures.append("Microscopy record missing collection or analysis sections")
 
+    # 7b. WB skeleton uses the two-row 1–15 layout and records result/loading-control images.
+    with tempfile.TemporaryDirectory() as tmp:
+        r = run([
+            "scripts/new_record.py",
+            "--type", "Western blot",
+            "--title", "WB 示例",
+            "--recorder", "匿名记录人",
+            "--date", "2026-12-12",
+            "--outdir", tmp,
+        ])
+        print(r.stdout)
+        if r.returncode != 0:
+            failures.append("WB record generation failed")
+        wb_path = next(Path(tmp).glob("*.md"), None)
+        if wb_path is None:
+            failures.append("WB record was not created")
+        else:
+            wb_text = wb_path.read_text(encoding="utf-8")
+            if "点样孔" not in wb_text or "样品名" not in wb_text:
+                failures.append("WB record missing the 1–15 well layout table")
+            if "白光/总蛋白对照图" not in wb_text:
+                failures.append("WB record missing result/loading-control image prompt")
+            if "条带命名" not in wb_text:
+                failures.append("WB record missing band-naming prompt")
+
     example_files = [
         "references/examples/compliant-record.md",
         "references/examples/failed-control-record.md",

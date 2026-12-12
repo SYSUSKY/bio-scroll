@@ -1,13 +1,17 @@
 # Changelog
 
-## Unreleased
+## 0.9.3 — 2026-12-12
 
+- Clarified the decision-log boundary: ordinary routine choices stay in the discussion section; the optional log records only method substitutions, invalid-control outcomes, excluded samples, thresholds, or analysis-scope decisions. The compliant example no longer opens a decision-log section for a routine continuation choice.
+- WB loading layout follows the original lab template: a two-row table with a 1–15 well-position row and a sample-name row; per-well loading amount and condition remain in the steps or notes.
+- Refined the WB profile: result figure and white-light/total-protein control are required; Marker dilution/usage and band naming are recorded every time; multi-membrane layout, crop area, sample volume + LB volume, and Strip tables are optional. First-run records keep detailed gel recipes and buffers; later repeats record only deviations from the first protocol.
 - Audited the skill outside the knowledge base and fixed the issues found: both shipped example records now pass `check_record.py --strict` (manifest reference, title format, discussion order, statistics fields); `search_protocols.py` returns matches for the default query instead of zero and prints `limitations`; section numbering, line spacing, unit and style rules now agree across documents; the coverage matrix includes the microscopy profile; a regression guard keeps the shipped examples strict-clean; `manifest.py init` refuses to overwrite without `--force`, release extraction rejects unsafe archive paths, and a knockdown/knockout terminology slip is corrected.
 - Added `references/knowledge/restriction-flanking-bases.md`: the NEB end-protection table distilled into a design rule (6 bp default, 6–8 bp for Golden Gate), a per-enzyme lookup from the current NEB chart, primer write-ups, failure triage, and the full legacy 2 h/20 h cleavage table (109 oligonucleotides, cross-checked 1:1 against the NEB source).
 - Corrected facts found during a source check: transformation now follows the NEB 5-alpha protocol (30 s heat shock for 50 µl, 5 min ice, 950 µl SOC, 60 min outgrowth); chloramphenicol listed as 25–34 µg/ml; end-protection guidance in `molecular-cloning.md` and `pcr-variants.md` now points to the new note.
 - Full knowledge-base fact check against manufacturer and safety sources: MTT read at 570 nm with 630 nm reference (was 490/570); centrifuge g-force limits quoted per tube type in `cell-culture.md` and `lab-safety.md`; gel-filtration column aspect ratio written as length:diameter 25:1–100:1 and G-75 range as 3–80 kDa; macrophage phenotype corrected to CD14⁺; bleach dilution restated as 1:10–1:5 of 5% stock; chemical-burn first aid now irrigates only, without neutralizers.
 - Propagated the corrected values to the rest of the skill: the primer table in `molecular-cloning.md` now defaults to 6 bp, `lab-protocols.md` quotes the same heat-shock/outgrowth standard as the knowledge note, and a broken relative link in `protocol-planning.md` now points to `../analysis/result-analysis.md`.
 - Regression tests cover the new note and its Golden Gate lookup.
+- Generated Markdown record filenames use a slugged experiment type, so spaces do not appear in the output file name.
 
 ## 0.9.2 — 2026-12-12
 

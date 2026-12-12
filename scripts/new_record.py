@@ -96,10 +96,20 @@ def collect_ids(outdir: Path, ledger: Path) -> set[str]:
     return ids
 
 
-def section_body(name: str, prof: dict) -> str:
+def wb_layout_table() -> list[str]:
+    wells = [str(i) for i in range(1, 16)]
+    header = "| 点样孔 | " + " | ".join(wells) + " |"
+    sep = "|" + "---|" * (len(wells) + 1)
+    sample_row = "| 样品名 | " + " | ".join("" for _ in wells) + " |"
+    return [header, sep, sample_row, ""]
+
+
+def section_body(profile_key: str, name: str, prof: dict) -> str:
     lines: list[str] = []
     if name == "实验基本信息":
-        lines += ["（1）实验目的：", "", "（2）样品信息：", ""]
+        lines += ["（1）实验目的：", "", "（2）样品信息与点样排布：", ""]
+        if profile_key == "Western blot":
+            lines += wb_layout_table()
     elif name == "实验目的":
         lines += [""]
     elif name == "实验设计与安排":
@@ -138,7 +148,12 @@ def section_body(name: str, prof: dict) -> str:
         lines += ["（1）接种：", "", "（2）处理：", ""]
     elif name in ("扩增程序", "产物检测与回收", "诱导表达", "蛋白纯化", "检测步骤", "细胞准备", "迁移或侵袭实验", "诱导与收集", "染色与检测"):
         lines += [""]
-    elif name in ("实验结果", "结果小结", "讨论思考"):
+    elif name == "实验结果":
+        if profile_key == "Western blot":
+            lines += ["结果图：；白光/总蛋白对照图：；条带命名（细胞类别+蛋白+显影时间）："]
+        else:
+            lines += [""]
+    elif name in ("结果小结", "讨论思考"):
         lines += [""]
     else:
         lines += [""]
@@ -166,7 +181,7 @@ def build_markdown(profile_key: str, prof: dict, values: dict, title: str) -> st
         num = CN_NUMS[idx] if idx < len(CN_NUMS) else str(idx + 1)
         parts.append(f"## {num}、{section}")
         parts.append("")
-        body = section_body(section, prof)
+        body = section_body(profile_key, section, prof)
         if body:
             parts.extend(body.split("\n"))
         parts.append("")
@@ -232,7 +247,7 @@ def main() -> None:
         die(f"Daily sequence exhausted for {datestr} (maximum 99 records)")
     record_id = f"LAB-{datestr}-{seq:02d}"
 
-    base = sanitize(args.type) or "record"
+    base = re.sub(r"\s+", "-", sanitize(args.type)) or "record"
     out_path = outdir / f"{base}-{datestr}.md"
     suffix = 2
     while out_path.exists():

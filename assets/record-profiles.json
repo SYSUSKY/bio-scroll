@@ -283,18 +283,41 @@
         "pattern": "曝光|显影\\s*\\d|s\\b|min"
       },
       {
-        "label": "样品排布或上样顺序",
-        "pattern": "样品排布|上样顺序|孔"
+        "label": "点样排布（1–15 孔位行 + 样品名行）",
+        "pattern": "点样孔|样品名|点样|上样顺序|孔"
       },
       {
-        "label": "原始图像或存放位置",
-        "pattern": "原始文件|\\.tif|数据储存|存放于"
+        "label": "结果图与白光图/总蛋白图",
+        "pattern": "结果图|白光图|总蛋白|Ponceau|丽春红|Stain-free|原始图|\\.tif|\\.tiff|\\.png|\\.jpe?g"
+      },
+      {
+        "label": "Marker 稀释或用量",
+        "pattern": "Marker.*(稀释|用量|µL|μL|\\d)|marker.*(稀释|用量|µL|μL|\\d)"
+      },
+      {
+        "label": "条带/孔位命名（细胞类别+蛋白+显影时间）",
+        "pattern": "命名|显影时间|Mφ|p38|β-actin|HIF-1α|\\w+-\\w+-\\d|\\w+-\\d+min"
       },
       {
         "label": "与常规 Protocol 的差异（无则写“按常规”）",
         "pattern": "与常规|常规\\s*Protocol|不同之处|差异|无改动|按常规"
       }
-    ]
+    ],
+    "forms": {
+      "membrane": "默认单膜；多膜/多组可选，按组1、组2分别写排布表。",
+      "crop_area": "可选：记录目标条带所在膜或裁剪区域。",
+      "required_images": [
+        "结果图",
+        "白光图或总蛋白图/染色对照"
+      ],
+      "optional_tables": [
+        "样本原液体积 + LB 体积（µL）",
+        "重孵/Strip 表（原抗体、淬灭方式、新孵育抗体）"
+      ],
+      "protocol_scope": "首次同类实验详细写配胶配方和缓冲液；Marker 稀释/用量每次记录；后续记录只写与首次 Protocol 的差异，胶浓度、上样量、转膜和曝光等关键条件保留。",
+      "storage_folder": "可选：文件夹按 实验人:课题:WB:日期 命名。",
+      "naming": "细胞类别 + 蛋白 + 显影时间，如 Mφ-p38-5min。"
+    }
   },
   "免疫共沉淀": {
     "label": "免疫共沉淀（Co-IP）",

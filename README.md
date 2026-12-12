@@ -34,7 +34,7 @@ A dual-module wet-lab biology skill for experimental records, result analysis, p
 - Generate and verify a raw-data manifest with file role, path, type, size, SHA-256, and processed-file provenance.
 - Export record, resource, design, and manifest metadata as JSON or CSV for later ledger or analysis use.
 - Keep records, analysis, raw data, protocols, and materials traceable through a lightweight project layout and ID convention.
-- Record method choices, invalid-control outcomes, excluded samples, thresholds, and analysis-scope decisions in an optional lightweight decision log with rationale, evidence, and follow-up review.
+- Record method substitutions, invalid-control outcomes, excluded samples, thresholds, and analysis-scope decisions in an optional lightweight decision log; ordinary routine choices stay in the discussion. The log captures rationale, evidence, and follow-up review.
 - Validate bundled profiles, reporting guidelines, design checklist, and protocol catalog schema, lifecycle values, and date formats.
 - Check the organization private repository for a newer release and install a verified backup-preserving update when requested.
 - Build a clean, tested release archive with a SHA-256 checksum and extracted-package regression verification.
