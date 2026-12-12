@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.5 — 2026-12-12
+
+- Merged `README.zh-CN.md` into `README.md`. The page opens in English; a collapsed `<details>` block labelled 中文 holds the full Chinese version, so one file serves both languages without a second document to keep in sync.
+- Removed the `简体中文` label; the toggle reads 中文 only.
+- Updated regression checks: one README must contain both language sections, the 中文 toggle, no `简体中文` label, and no `README.zh-CN.md`.
+- Removed `README.zh-CN.md` from the updater's install excludes.
+
 ## 1.0.4 — 2026-12-12
 
 - Merged `LICENSE-CODE` and `LICENSE-DOCS` into a single root `LICENSE`: Part A is the full Apache-2.0 text (code, configuration, JSON), Part B is the full CC BY 4.0 text (original Markdown docs, templates, inventory). Licensing terms are unchanged; only the file layout is simpler.

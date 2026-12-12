@@ -788,13 +788,18 @@ def main() -> int:
 
     readme_en_path = SKILL_DIR / "README.md"
     readme_zh_path = SKILL_DIR / "README.zh-CN.md"
-    if readme_en_path.exists() and readme_zh_path.exists():
-        readme_en = readme_en_path.read_text(encoding="utf-8")
-        readme_zh = readme_zh_path.read_text(encoding="utf-8")
-        if "Shared writing guidance" not in readme_en or "FINER" in readme_en:
+    if readme_en_path.exists():
+        readme = readme_en_path.read_text(encoding="utf-8")
+        if "Shared writing guidance" not in readme or "FINER" in readme:
             failures.append("English README writing section is not simplified")
-        if "### 写作辅助" not in readme_zh or "FINER" in readme_zh:
+        if "### 写作辅助" not in readme or "FINER" in readme:
             failures.append("Chinese README writing section is not simplified")
+        if "<summary>中文</summary>" not in readme:
+            failures.append("README must expose the Chinese version through a 中文 toggle")
+        if "简体中文" in readme:
+            failures.append("README must label the Chinese toggle as 中文, not 简体中文")
+    if readme_zh_path.exists():
+        failures.append("README.zh-CN.md must be merged into README.md")
 
     # 19. Local lab inventory is present and pins the corrected DMEM/TEMED/Q5 facts.
     inventory_path = SKILL_DIR / "references" / "institution" / "lab-inventory.md"
@@ -828,7 +833,7 @@ def main() -> int:
         if "references/institution/lab-inventory.md" not in skill_text:
             failures.append("SKILL.md does not route to the local lab inventory")
 
-    # 20. Version metadata is consistent, license index is present, and both READMEs document the gh dependency.
+    # 20. Version metadata is consistent, the merged LICENSE is present, and the README documents the gh dependency in both languages.
     version = (SKILL_DIR / "VERSION").read_text(encoding="utf-8").strip()
     skill_text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
     if f'version: "{version}"' not in skill_text:
@@ -845,10 +850,8 @@ def main() -> int:
         readme_en = readme_en_path.read_text(encoding="utf-8")
         if "GitHub CLI (`gh`)" not in readme_en:
             failures.append("English README does not document the gh dependency")
-    if readme_zh_path.exists():
-        readme_zh = readme_zh_path.read_text(encoding="utf-8")
-        if "GitHub CLI（`gh`）" not in readme_zh:
-            failures.append("Chinese README does not document the gh dependency")
+        if "GitHub CLI（`gh`）" not in readme_en:
+            failures.append("Chinese README section does not document the gh dependency")
 
     if failures:
         print("\nRegression failures:")
