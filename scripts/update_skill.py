@@ -3,8 +3,8 @@
 
 The update source defaults to the organization private repository. If the
 network, GitHub CLI, authentication, or release asset cannot be reached, the
-script reports that the local copy is treated as latest available instead of
-blocking the user workflow.
+script reports that the check failed and returns a non-zero status instead of
+claiming the local copy is current.
 
 Usage:
     python scripts/update_skill.py --check
@@ -30,7 +30,10 @@ if hasattr(sys.stdout, "reconfigure"):
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_REPO = "SYSUSKY/bio-record"
-FALLBACK_MESSAGE = "Currently on the latest available version. The update check could not be completed."
+UPDATE_CHECK_FAILED = (
+    "Update check could not be completed. Current version: v{version}. "
+    "A newer version may exist; please check network, authentication, and release assets."
+)
 INSTALL_EXCLUDES = {
     "README.md",
     "README.zh-CN.md",
@@ -210,7 +213,10 @@ def main() -> int:
         remote_tag = remote_latest_tag(args.repo)
         remote_version = remote_tag.lstrip("vV")
         if not is_newer(remote_version, local_version):
-            print(f"Already on the latest version: v{local_version}")
+            if version_tuple(local_version) > version_tuple(remote_version):
+                print(f"Local version v{local_version} is ahead of the latest release {remote_tag}.")
+            else:
+                print(f"Already on the latest version: {remote_tag}")
             return 0
         print(f"Update available: {remote_tag} (current: v{local_version})")
         if args.check:
@@ -221,10 +227,10 @@ def main() -> int:
         print("Re-run with --apply to install this update.")
         return 0
     except Exception as exc:
-        print(FALLBACK_MESSAGE)
-        if "--verbose" in sys.argv:
+        print(UPDATE_CHECK_FAILED.format(version=local_version))
+        if args.verbose:
             print(f"Details: {exc}", file=sys.stderr)
-        return 0
+        return 1
 
 
 if __name__ == "__main__":

@@ -7,11 +7,13 @@ Run:
 from __future__ import annotations
 
 import csv
+import io
 import json
 import subprocess
 import sys
 import tempfile
 import zipfile
+from contextlib import redirect_stdout
 from pathlib import Path
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
@@ -587,6 +589,22 @@ def main() -> int:
         if not any(expected in item for item in table_errors):
             failures.append(f"Profile table validator did not report: {expected}")
 
+    # 13c. SKILL.md frontmatter follows the generic Skill metadata schema.
+    front_errors: list[str] = []
+    vc.validate_skill_frontmatter(vc.SKILL_MD, front_errors)
+    if front_errors:
+        failures.append("Bundled SKILL.md frontmatter failed validation: " + "; ".join(front_errors))
+    with tempfile.TemporaryDirectory() as tmp:
+        invalid_skill = Path(tmp) / "SKILL.md"
+        invalid_skill.write_text(
+            "---\nname: test-skill\ndisplay_name: \"示例\"\ndescription: 测试描述\n---\n",
+            encoding="utf-8",
+        )
+        invalid_errors: list[str] = []
+        vc.validate_skill_frontmatter(invalid_skill, invalid_errors)
+        if not any("Unexpected SKILL.md frontmatter key" in item and "display_name" in item for item in invalid_errors):
+            failures.append("SKILL.md validator did not reject display_name")
+
     # 14. Catalog validator rejects duplicate, license-action, path, and reference errors.
     with tempfile.TemporaryDirectory() as tmp:
         catalog_path = Path(tmp) / "sources.csv"
@@ -686,6 +704,29 @@ def main() -> int:
         failures.append("Update helper treated the same version as newer")
     if updater.is_newer("0.8.1", "0.8.2"):
         failures.append("Update helper treated an older remote version as newer")
+
+    # 16a. A failed update check is reported as a failure, not as "up to date".
+    local_version = updater.read_local_version(SKILL_DIR)
+    original_remote_latest = updater.remote_latest_tag
+    original_argv = sys.argv[:]
+    updater.remote_latest_tag = lambda _repo: (_ for _ in ()).throw(RuntimeError("offline"))
+    sys.argv = ["update_skill.py", "--check"]
+    check_output = io.StringIO()
+    try:
+        with redirect_stdout(check_output):
+            check_status = updater.main()
+    finally:
+        updater.remote_latest_tag = original_remote_latest
+        sys.argv = original_argv
+    output = check_output.getvalue()
+    if check_status == 0:
+        failures.append("Failed update check returned a success status")
+    if "Update check could not be completed" not in output:
+        failures.append("Failed update check did not explain the failure")
+    if f"Current version: v{local_version}" not in output:
+        failures.append("Failed update check did not report the current version")
+    if "Already on the latest" in output:
+        failures.append("Failed update check claimed the skill was up to date")
 
     # 16b. Update extraction rejects archive members that escape the target directory.
     with tempfile.TemporaryDirectory() as tmp:

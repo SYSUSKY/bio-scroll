@@ -5,10 +5,12 @@ from __future__ import annotations
 import csv
 import datetime as dt
 import json
+import re
 import sys
 from pathlib import Path
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
+SKILL_MD = SKILL_DIR / "SKILL.md"
 PROFILES = SKILL_DIR / "assets" / "record-profiles.json"
 PROTOCOL_MAP = SKILL_DIR / "assets" / "protocol-map.json"
 GUIDELINES = SKILL_DIR / "assets" / "reporting-guidelines.json"
@@ -18,6 +20,9 @@ ALLOWED_LIFECYCLE = {"active", "deprecated", "superseded", "archived"}
 REQUIRED_TAIL_SECTIONS = {"实验结果", "结果小结", "讨论思考"}
 OPEN_LICENSES = {"CC BY 4.0", "CC BY 3.0", "CC BY-SA 3.0"}
 LINK_ONLY_LICENSES = {"Proprietary/free-access", "CC BY-NC-ND 4.0"}
+ALLOWED_SKILL_KEYS = {"name", "description", "license", "allowed-tools", "metadata"}
+SKILL_KEY_RE = re.compile(r"^([A-Za-z][A-Za-z0-9_-]*):(?:\s*(.*))?$")
+SKILL_NAME_RE = re.compile(r"^[a-z0-9-]+$")
 
 
 def load_json(path: Path) -> dict:
@@ -26,6 +31,59 @@ def load_json(path: Path) -> dict:
 
 def fail(errors: list[str], message: str) -> None:
     errors.append(message)
+
+
+def unquote(value: str) -> str:
+    value = value.strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+        return value[1:-1]
+    return value
+
+
+def validate_skill_frontmatter(path: Path = SKILL_MD, errors: list[str] | None = None) -> None:
+    """Validate the SKILL.md frontmatter fields read by the skill loader."""
+    if errors is None:
+        errors = []
+    if not path.exists():
+        fail(errors, f"SKILL.md not found: {path}")
+        return
+    text = path.read_text(encoding="utf-8")
+    match = re.match(r"^---\n(.*?)\n---(?:\n|$)", text, re.DOTALL)
+    if not match:
+        fail(errors, "SKILL.md must start with a YAML frontmatter block")
+        return
+
+    data: dict[str, str] = {}
+    for line in match.group(1).splitlines():
+        if not line.strip() or line.lstrip().startswith("#") or line[0].isspace():
+            continue
+        key_match = SKILL_KEY_RE.match(line)
+        if not key_match:
+            fail(errors, f"Invalid SKILL.md frontmatter line: {line!r}")
+            continue
+        data[key_match.group(1)] = unquote(key_match.group(2) or "")
+
+    unexpected = set(data) - ALLOWED_SKILL_KEYS
+    if unexpected:
+        fail(errors, f"Unexpected SKILL.md frontmatter key(s): {', '.join(sorted(unexpected))}")
+
+    name = data.get("name", "")
+    if not name:
+        fail(errors, "SKILL.md is missing 'name'")
+    else:
+        if not SKILL_NAME_RE.fullmatch(name) or name.startswith("-") or name.endswith("-") or "--" in name:
+            fail(errors, f"SKILL.md name is not hyphen-case: {name!r}")
+        if len(name) > 64:
+            fail(errors, "SKILL.md name exceeds 64 characters")
+
+    description = data.get("description", "")
+    if not description:
+        fail(errors, "SKILL.md is missing 'description'")
+    else:
+        if "<" in description or ">" in description:
+            fail(errors, "SKILL.md description cannot contain angle brackets")
+        if len(description) > 1024:
+            fail(errors, f"SKILL.md description is too long ({len(description)} characters)")
 
 
 def validate_profiles(profiles: dict, errors: list[str]) -> None:
@@ -195,6 +253,7 @@ def validate_catalog(errors: list[str], catalog_path: Path = CATALOG, base_dir: 
 
 def main() -> int:
     errors: list[str] = []
+    validate_skill_frontmatter(SKILL_MD, errors)
     try:
         profiles = load_json(PROFILES)
         protocol_map = load_json(PROTOCOL_MAP)

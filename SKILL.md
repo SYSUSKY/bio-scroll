@@ -1,10 +1,9 @@
 ---
 name: bio-record
-display_name: "实验记录与方案"
 license: "Apache-2.0 AND CC-BY-4.0"
 metadata:
-  version: "0.9.7"
-description: 双模块生物学湿实验技能，附通用实验知识库、写作理论速查、关键资源表、专用操作表、领域报告指南、原始数据清单、轻量决策日志、Protocol 生命周期和实验设计清单。模块一按实验模板撰写、补写、校验和排版实验记录，并辅助结果判读与失败分析；模块二查询合规 Protocol 目录、比对方法和试剂、撰写实验计划或教学 SOP。支持 JSON/CSV 元数据导出、Protocol 状态与复核管理、分组/对照/重复/盲法/统计设计检查、配置结构校验和证据—主张核对。知识库覆盖核酸提取与质量评估、电泳与转膜、分子克隆、PCR 变体与定量、文库构建与筛选、原核表达与纯化、细胞培养、原代细胞、流式、IHC/IF、显微成像与图像分析、微孔板功能实验和实验室安全；写作参考覆盖问题与设计框架、记录规范、中文自然化与去 AI 腔、选题与风险判断。触发场景包括：写实验记录/记录本/实验日志，整理纸质笔记、语音、照片、仪器导出文件，补写历史记录，分析 Western blot、qPCR、流式、ELISA、ELISpot、IHC/IF、多重组化染色、Co-IP、显微成像、细胞/PBMC/髓系细胞、动物、电镜、克隆、蛋白纯化或细胞功能实验结果，查实验要点和注意事项，查某类实验 protocol，设计实验组、对照、重复、盲法和统计安排，写实验计划、预实验方案或教学 Protocol，整理抗体/细胞/质粒/试剂/软件等关键资源，核对原始文件 manifest 与 SHA-256，记录方法替换、对照失败取舍、阈值或分析范围等决策依据，按 MIQE/MIFlowCyt/ARRIVE/REMBI/MDAR 检查报告完整性，导出记录元数据，管理 Protocol 版本生命周期，想用写作理论检查计划、记录或讨论的写法。适用范围限定为湿实验；纯生信分析记录、临床病历和论文方法学写作不在本技能范围内。
+  version: "0.9.8"
+description: 面向生物学湿实验的实验记录、结果分析、Protocol 检索与实验计划。用于把纸质笔记、语音、照片和仪器导出整理成实验记录或记录本，补写和修订记录；校验关键资源、原始数据、manifest 与 SHA-256，导出 JSON/CSV 元数据；分析 Western blot、qPCR、流式、ELISA、ELISpot、IHC/IF、多重组化染色、Co-IP、显微成像、细胞、动物、电镜、克隆、蛋白纯化或细胞功能实验的结果与失败原因；检索和管理 Protocol 版本，设计分组、对照、重复、盲法和统计安排，撰写预实验方案或教学 SOP；查询湿实验知识库及 MIQE/MIFlowCyt/ARRIVE/REMBI/MDAR 报告项。仅用于湿实验；纯生信分析、临床病历、论文方法学写作，以及与湿实验无关的通用写作和去 AI 痕迹任务不使用。
 ---
 
 # 实验记录与方案
@@ -27,20 +26,20 @@ description: 双模块生物学湿实验技能，附通用实验知识库、写�
 | 用户意图 | 流程 |
 |---|---|
 | 新建一条实验记录 | 流程 A |
-| 补写历史记录 / 修订已定稿记录 | 流程 C |
-| 记录编号、台账、汇编成册 | 流程 D |
-| 整理原始数据清单、核对文件存在性与 SHA-256 | 流程 D |
-| 记录方法替换、对照失败后的取舍、阈值或分析范围等决策依据 | 流程 D |
-| 导出记录、资源、设计和清单的 JSON/CSV 元数据 | 流程 D |
-| 填写本地机构 Word 模板 | 流程 E |
-| 分析结果、对照是否成立、失败原因 | 流程 I |
+| 补写历史记录 / 修订已定稿记录 | 流程 B |
+| 记录编号、台账、汇编成册 | 流程 C |
+| 整理原始数据清单、核对文件存在性与 SHA-256 | 流程 C |
+| 记录方法替换、对照失败后的取舍、阈值或分析范围等决策依据 | 流程 C |
+| 导出记录、资源、设计和清单的 JSON/CSV 元数据 | 流程 C |
+| 填写本地机构 Word 模板 | 流程 D |
+| 分析结果、对照是否成立、失败原因 | 流程 E |
 | 查询某类实验的 Protocol 或来源 | 流程 F |
 | 检查 Protocol 状态、复核日期或替代关系 | 流程 F |
 | 设计实验组、对照、时间安排，写实验计划 | 流程 G |
 | 把成熟流程写成教学 SOP | 流程 H |
-| 查实验要点、关键参数、注意事项或失败排查 | 流程 J |
-| 想用理论检查计划、记录或讨论的写法 | 流程 K |
-| 检查 bio-record 是否有新版本或升级 Skill | 流程 L |
+| 查实验要点、关键参数、注意事项或失败排查 | 流程 I |
+| 想用理论检查计划、记录或讨论的写法 | 流程 J |
+| 检查 bio-record 是否有新版本或升级 Skill | 流程 K |
 
 ## 通用规则
 
@@ -79,12 +78,12 @@ description: 双模块生物学湿实验技能，附通用实验知识库、写�
 
 8. **回报缺口。** 列出待补字段、待确认参数和缺失原始数据。
 
-## 流程 C：补写与修订
+## 流程 B：补写与修订
 
 - 补写：标题后加 `（补记 YYYY-MM-DD）`；`date` 写实验发生日期，信息行记录时间写补录日期；异常点写补记原因。只能依据可核实素材。
 - 修订：先读原文件再改；已定稿记录按 `references/record/record-rules.md` 划改，保留原文。用户手动改过文件时，必须重新读取，不得凭上下文覆盖。
 
-## 流程 D：台账与汇编
+## 流程 C：台账与汇编
 
 - 记录编号 `LAB-YYYYMMDD-NN` 由 `new_record.py` 自动生成，只进台账，不进 Word 正文。
 - 台账 `lab-ledger.csv` 字段：记录编号、日期、实验类型、实验名称、实验人、状态、文件路径、备注。
@@ -115,7 +114,7 @@ description: 双模块生物学湿实验技能，附通用实验知识库、写�
 - 仅当发生方法替换、对照失败取舍、样本/异常值排除、阈值或分析范围决策时，把关键决策、理由、依据和复核事项写入可选决策日志；常规操作选择写在讨论思考。字段与示例见 `references/record/decision-log.md`。
 - 资源、文件角色、哈希和处理副本来源见 `references/record/resource-table.md` 与 `references/record/data-manifest.md`。
 
-## 流程 E：本地机构 Word 模板
+## 流程 D：本地机构 Word 模板
 
 - 公开包不附带内部填好的样例和私有 Word 模板；如本机另有私有模板，可放入 `assets/institution/templates/` 并在配置中引用。
 - 不改模板原件；`build_docx.py --template <模板路径>` 复制后填写。
@@ -123,7 +122,7 @@ description: 双模块生物学湿实验技能，附通用实验知识库、写�
 - 可把待填格改成 `{{字段名}}` 占位符；或在 `assets/institution/config.json` 的 `cell_mapping` 写行标题到表格/行/列的映射。
 - 生成后逐格核对：模板示例值（细胞名、编号、XX、序列）必须被替换或标待补。细节见 `references/record/institution-adapter.md`。
 
-## 流程 I：结果分析
+## 流程 E：结果分析
 
 1. 先核对原始文件、对照和定量基础，再判断处理效应。
 2. 按实验类型查 `assets/protocol-library/docs/result-analysis-checklists.md`。
@@ -165,7 +164,7 @@ description: 双模块生物学湿实验技能，附通用实验知识库、写�
 
 把成熟流程整理成别人可照做的 Protocol。结构参考 `assets/protocol-library/docs/protocol-template.md`：元数据、目的原理、适用范围、材料表、步骤、质控点、预期结果、故障排查、复现性清单。教学 Protocol 要写清关键参数、对照、预期结果和失败排查，不写空泛注意事项。
 
-## 流程 J：知识库查询
+## 流程 I：知识库查询
 
 1. 先看索引，再决定读哪份：
 
@@ -179,7 +178,7 @@ description: 双模块生物学湿实验技能，附通用实验知识库、写�
 3. 回答分三层：通用要点、本次样本/试剂的具体判断、还缺哪些信息。不要把所有知识库内容一次性倒给用户。
 4. 知识库没有覆盖的，回到流程 F 查合规 Protocol，或明确说“以现行说明书/本机构 SOP 为准”。
 
-## 流程 K：写作理论检查
+## 流程 J：写作理论检查
 
 1. 先判断任务：计划用 FINER/PICOT/SMART/Fisher/PDCA；记录用 ALCOA+/GLP/IMRaD/Gopen & Swan/MEAL；讨论用 PDSA/5 Whys/Ishikawa/FAIR。需要判断选题、风险分级、是否该停，读 `references/writing/experiment-strategy.md`。
 2. 读 `references/writing/theory.md` 的对应小节，只选 1–2 个框架，不要全套堆给用户；需要角色化提示时读 `agents/roles/theory-advisor.md`。
@@ -187,7 +186,7 @@ description: 双模块生物学湿实验技能，附通用实验知识库、写�
 4. 用户要求“去 AI 味”“自然一点”“像人写的”，按 `references/writing/plain-language.md` 改：删铺垫和总结、把形容词换成数字、拆掉三段式对称。改完逐项确认数值、单位、样本量、显著性和结论方向未变。
 5. 输出三行以内能执行的建议；理论名称保留，但不写教科书式长篇解释。
 
-## 流程 L：版本检查与升级
+## 流程 K：版本检查与升级
 
 1. 先只检查组织私有仓库是否有更新：
 
@@ -201,7 +200,7 @@ description: 双模块生物学湿实验技能，附通用实验知识库、写�
    python scripts/update_skill.py --apply
    ```
 
-3. 默认更新源为 `SYSUSKY/bio-record`；升级前保留当前版本备份。若网络、认证、GitHub CLI 或 Release 资产不可用，脚本应提示：`Currently on the latest available version. The update check could not be completed.`，不要把临时连接错误报告为新版本故障。
+3. 默认更新源为 `SYSUSKY/bio-record`；升级前保留当前版本备份。若网络、认证、GitHub CLI 或 Release 资产不可用，脚本应提示 `Update check could not be completed. Current version: v<本地版本>. A newer version may exist; please check network, authentication, and release assets.`，并以非零状态退出；不要把“无法确认”报告为“已是最新”。
 4. 升级后重新运行配置校验和回归套件；记录当前版本号、远端版本号和备份目录。
 
 ## 定稿门槛
@@ -233,7 +232,7 @@ description: 双模块生物学湿实验技能，附通用实验知识库、写�
 - `references/examples/`：匿名合规记录、失败记录、教学 SOP 和改前/改后写法对照。
 - `references/knowledge/`：核酸提取与质量评估、电泳与转膜、分子克隆、末端保护碱基、PCR 变体与定量、文库构建与筛选、原核表达与纯化、细胞培养、原代细胞、流式、IHC/IF、显微成像、微孔板功能实验和实验室安全。
 - `references/writing/`：写作理论速查（问题与设计、记录规范、段落逻辑）、中文自然化与去 AI 腔（`references/writing/plain-language.md`）、选题与风险判断（`references/writing/experiment-strategy.md`）。
-- `agents/roles/`：可选角色卡（记录撰写、方案设计、统计与图表审阅、写作理论顾问），分别对应流程 A、G、I、K。
+- `agents/roles/`：可选角色卡（记录撰写、方案设计、统计与图表审阅、写作理论顾问），分别对应流程 A、G、E、J。
 - `assets/reporting-guidelines.json`：实验类型到 MIQE/MIFlowCyt/ARRIVE/REMBI/MDAR 检查项的映射。
 - `assets/design-checklist.json`：实验单元、分组、重复、对照、随机化、盲法、统计和原始数据检查项。
 - `references/protocol/`：Protocol 目录说明、实验计划写法、生命周期规则和设计清单。

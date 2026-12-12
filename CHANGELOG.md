@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.8 — 2026-12-12
+
+- Moved the Chinese display name out of `SKILL.md`; `agents/openai.yaml` and `agents/doubao.yaml` remain the source for UI labels. `SKILL.md` now uses only generic frontmatter keys.
+- Tightened the skill description: wet-lab records, result analysis, Protocol work, and experiment planning lead; writing-theory and de-AI-editing guidance are scoped as internal support for those tasks. The description is now under 600 characters.
+- Renumbered the workflow map continuously from A to K: A new record, B rewrite/revision, C ledger and metadata, D institutional Word template, E result analysis, F Protocol lookup, G experiment planning, H teaching SOP, I knowledge lookup, J writing-theory check, K version check. Routing table, headings, and role-card references follow the new letters.
+- Added `SKILL.md` frontmatter validation to `validate_configs.py`: allowed keys, hyphen-case name, description length, and angle-bracket checks. A regression test rejects `display_name` and other unexpected keys.
+- Changed `update_skill.py` failure handling: a failed network, authentication, CLI, or release-asset check now prints the current version, states that a newer version may exist, and exits with status 1. It no longer reports a failed check as the latest version, and a local build ahead of the newest release is labeled separately.
+- Added regression coverage for the failed update-check path and frontmatter validation.
+
 ## 0.9.7 — 2026-12-12
 
 - Locked Word fonts for institutional-template output as well as built-in layouts: Chinese text uses 宋体, Latin text and digits use Times New Roman, and theme font attributes are removed from styles, runs, tables, headers, and footers while the template's layout is preserved.
