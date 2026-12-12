@@ -87,24 +87,23 @@ def remote_latest_tag(repo: str) -> str:
 
 
 def download_release(repo: str, tag: str, dest: Path) -> tuple[Path, Path | None]:
-    for pattern in ("bio-scroll-*-release.zip", "bio-record-*-release.zip"):
-        subprocess.run(
-            [
-                "gh",
-                "release",
-                "download",
-                tag,
-                "--repo",
-                repo,
-                "--dir",
-                str(dest),
-                "--pattern",
-                pattern,
-            ],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+    subprocess.run(
+        [
+            "gh",
+            "release",
+            "download",
+            tag,
+            "--repo",
+            repo,
+            "--dir",
+            str(dest),
+            "--pattern",
+            "bio-scroll-*-release.zip",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
     subprocess.run(
         [
             "gh",
@@ -123,8 +122,6 @@ def download_release(repo: str, tag: str, dest: Path) -> tuple[Path, Path | None
         check=False,
     )
     zips = sorted(dest.glob("bio-scroll-*-release.zip"))
-    if not zips:
-        zips = sorted(dest.glob("bio-record-*-release.zip"))
     if not zips:
         raise RuntimeError("Release archive was not downloaded")
     checksums = sorted(dest.glob("*.sha256"))
