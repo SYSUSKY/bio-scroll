@@ -48,14 +48,14 @@ A dual-module wet-lab biology skill for experimental records, result analysis, p
 - `SKILL.md`: main workflow and trigger rules for the skill.
 - `scripts/`: record generation, strict validation, Word compilation, protocol lookup, knowledge search, planning, manifest generation/verification, metadata export, configuration validation, update check, and release packaging.
 - `assets/`: experiment-type profiles, anonymized legacy methods, reporting-guideline mapping, metadata schema, protocol catalog, and open materials.
-- `references/`: recording rules, reproducibility checklist, result analysis, protocol planning, key-resource table, data manifest, decision log, project layout, anonymized examples, knowledge base, and writing guidance.
+- `references/`: recording rules, reproducibility checklist, result analysis, protocol planning, key-resource table, data manifest, decision log, project layout, anonymized lab equipment/reagent inventory, anonymized examples, knowledge base, and writing guidance.
 - `tests/`: regression fixtures and runner.
 - `.github/workflows/ci.yml`: GitHub Actions workflow that runs configuration validation, compilation, and the regression suite on Python 3.11 and 3.13.
 - `agents/`: agent metadata configuration and optional role cards under `agents/roles/` (record writing, protocol planning, statistics and figure review, writing-theory advisor).
 
 ## Requirements and examples
 
-Install the Python dependencies listed in `requirements.txt`, then run the scripts from the skill directory:
+Install the Python dependencies listed in `requirements.txt`, then run the scripts from the skill directory. The record and analysis scripts require these Python packages; update checks additionally require GitHub CLI (`gh`) and a working GitHub authentication state. Examples:
 
 ```bash
 python scripts/search_protocols.py --keyword "western blot"

@@ -39,6 +39,8 @@
 | 细胞迁移与侵袭 | **缺口** | — | 未收录：Transwell 原厂说明书与 STAR 全文待补 |
 | 细胞凋亡检测 | **缺口** | — | 未收录：Annexin V/TUNEL 原厂说明书与 STAR 全文待补 |
 
+注：`CLN-04` 的 Q5 是 NEB 通用参考协议，不是本实验室 SOP；本实验室常规高保真 PCR 使用 TOYOBO KOD One PCR Master Mix（KMM-101）。检索 PCR 方案时先按 KMM-101 的参数写，只有用户明确指定 Q5 或做酶比较时才引用 CLN-04。
+
 ---
 
 ## 缺口与下一步

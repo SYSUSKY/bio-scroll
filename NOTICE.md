@@ -21,6 +21,7 @@ BioScroll（生物卷轴）的代码、配置和原创文档由 BioScroll contri
 - 许可证：CC BY 4.0（https://creativecommons.org/licenses/by/4.0/）
 - 文件：`assets/protocol-library/corpus/open/cc-by-4.0/CLN-04/protocols.io_Q5_Polymerase_M0491_v2.pdf`
 - 改动：PDF 未修改，按原始来源保存。
+- 定位：NEB Q5 的通用参考协议，不是本实验室 SOP；本实验室常规高保真 PCR 使用 TOYOBO KOD One PCR Master Mix（KMM-101）。
 
 ### VIR-04 — Lentivirus Production V.2
 - 署名：Addgene (The Nonprofit Plasmid Repository)

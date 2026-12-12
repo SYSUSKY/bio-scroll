@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.1 — 2026-12-12
+
+- Added `references/institution/lab-inventory.md`: an anonymized local inventory of 20 equipment categories, 13 recipes, and 10 commercial reagent kits, with catalog numbers, key handbook parameters, and source links.
+- Corrected the DMEM recipe to a 1 L basis: 13.4 g SH30003.01 powder, 2.35 g HEPES (10 mM), 110 mg sodium pyruvate (1 mM), 3.7 g NaHCO₃ (44 mM), penicillin 100 U/mL, and streptomycin 100 µg/mL. Antibiotic volumes now depend on the stock concentration rather than a fixed 0.5 mL.
+- Clarified that 10% TEMED means a 10% working dilution of the stock, not a 10% stock solution.
+- Documented Q5 `CLN-04` as an external NEB CC BY 4.0 reference, not a local SOP; local high-fidelity PCR uses TOYOBO KOD One PCR Master Mix (KMM-101).
+- Added the GitHub CLI (`gh`) and authentication requirement for update checks to both READMEs.
+- Kept the private-repository wording because both remotes are still private; no top-level `LICENSE` index was added. The `v1.0.0` tag and release remain unchanged.
+
 ## 1.0.0 — 2026-12-12
 
 - Promoted BioScroll to 1.0.0 as a fresh-install release. `VERSION`, `SKILL.md` metadata, release archive, and tag all use the same version.

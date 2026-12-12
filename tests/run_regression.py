@@ -795,6 +795,35 @@ def main() -> int:
         if "### 写作辅助" not in readme_zh or "FINER" in readme_zh:
             failures.append("Chinese README writing section is not simplified")
 
+    # 19. Local lab inventory is present and pins the corrected DMEM/TEMED/Q5 facts.
+    inventory_path = SKILL_DIR / "references" / "institution" / "lab-inventory.md"
+    if not inventory_path.exists():
+        failures.append("Local lab inventory is missing")
+    else:
+        inventory = inventory_path.read_text(encoding="utf-8")
+        for needle in ("13.4 g", "100 µg/mL", "10% TEMED", "KMM-101", "Q5"):
+            if needle not in inventory:
+                failures.append(f"Local lab inventory is missing key fact: {needle}")
+        if "终浓度 100 mg/mL" in inventory:
+            failures.append("Local lab inventory contains the incorrect streptomycin concentration")
+        skill_text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+        if "references/institution/lab-inventory.md" not in skill_text:
+            failures.append("SKILL.md does not route to the local lab inventory")
+
+    # 20. Version metadata is consistent, and both READMEs document the gh dependency.
+    version = (SKILL_DIR / "VERSION").read_text(encoding="utf-8").strip()
+    skill_text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+    if f'version: "{version}"' not in skill_text:
+        failures.append("VERSION and SKILL.md metadata version are inconsistent")
+    if readme_en_path.exists():
+        readme_en = readme_en_path.read_text(encoding="utf-8")
+        if "GitHub CLI (`gh`)" not in readme_en:
+            failures.append("English README does not document the gh dependency")
+    if readme_zh_path.exists():
+        readme_zh = readme_zh_path.read_text(encoding="utf-8")
+        if "GitHub CLI（`gh`）" not in readme_zh:
+            failures.append("Chinese README does not document the gh dependency")
+
     if failures:
         print("\nRegression failures:")
         for item in failures:
