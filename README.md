@@ -97,8 +97,8 @@ python scripts/build_release.py
 
 ## License
 
-- Code, configuration, and JSON: Apache-2.0; see `LICENSE-CODE`.
-- Original Markdown documents and templates: CC BY 4.0; see `LICENSE-DOCS`.
+- Code, configuration, and JSON: Apache-2.0 (Part A of `LICENSE`).
+- Original Markdown documents and templates: CC BY 4.0 (Part B of `LICENSE`).
 - Third-party open materials retain their original licenses.
 
 ## Version

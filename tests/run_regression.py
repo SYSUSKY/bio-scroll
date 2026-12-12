@@ -834,8 +834,13 @@ def main() -> int:
     if f'version: "{version}"' not in skill_text:
         failures.append("VERSION and SKILL.md metadata version are inconsistent")
     license_text = (SKILL_DIR / "LICENSE").read_text(encoding="utf-8") if (SKILL_DIR / "LICENSE").exists() else ""
-    if "LICENSE-CODE" not in license_text or "LICENSE-DOCS" not in license_text:
-        failures.append("Top-level LICENSE index must point to LICENSE-CODE and LICENSE-DOCS")
+    if "Part A — Apache License 2.0" not in license_text or "Apache License" not in license_text:
+        failures.append("LICENSE must contain the Apache-2.0 full text as Part A")
+    if "Part B — Creative Commons Attribution 4.0 International" not in license_text or "Attribution 4.0 International" not in license_text:
+        failures.append("LICENSE must contain the CC BY 4.0 full text as Part B")
+    for retired in ("LICENSE-CODE", "LICENSE-DOCS"):
+        if (SKILL_DIR / retired).exists():
+            failures.append(f"Retired license file still present: {retired}")
     if readme_en_path.exists():
         readme_en = readme_en_path.read_text(encoding="utf-8")
         if "GitHub CLI (`gh`)" not in readme_en:

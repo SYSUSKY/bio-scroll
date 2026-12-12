@@ -97,8 +97,8 @@ python scripts/build_release.py
 
 ## 许可证
 
-- 代码、配置和 JSON：Apache-2.0，见 `LICENSE-CODE`。
-- 原创 Markdown 文档和模板：CC BY 4.0，见 `LICENSE-DOCS`。
+- 代码、配置和 JSON：Apache-2.0，见 `LICENSE` 的 Part A。
+- 原创 Markdown 文档和模板：CC BY 4.0，见 `LICENSE` 的 Part B。
 - 第三方开放材料按其原始许可证保留。
 
 ## 版本

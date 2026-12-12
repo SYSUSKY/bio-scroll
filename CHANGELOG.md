@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.4 — 2026-12-12
+
+- Merged `LICENSE-CODE` and `LICENSE-DOCS` into a single root `LICENSE`: Part A is the full Apache-2.0 text (code, configuration, JSON), Part B is the full CC BY 4.0 text (original Markdown docs, templates, inventory). Licensing terms are unchanged; only the file layout is simpler.
+- Updated `NOTICE.md`, both READMEs, and `SKILL.md` to point to the corresponding part of `LICENSE`.
+- Updated the regression check: `LICENSE` must contain both full texts and the retired split files must not reappear.
+
 ## 1.0.3 — 2026-12-12
 
 - Added `references/knowledge/rna-interference.md`: siRNA/shRNA mechanism, 19–21 nt duplex and 3′ overhang conventions, target-site selection, seed-region off-target screening, transfection controls, and troubleshooting for failed knockdown.
