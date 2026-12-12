@@ -4,7 +4,7 @@
 
 - Renamed the project to **BioScroll / 生物卷轴**; the skill name and default repository are now `bio-scroll`. Display labels use `BioScroll` on OpenAI-facing metadata and `生物卷轴` on Doubao-facing metadata.
 - Updated the skill title, README titles, prompts, documentation, protocol-rubric references, and release archive layout to the new name. Release archives now extract to `bio-scroll/`.
-- Bumped the metadata schema to 1.2 and changed new exports to `bio-scroll-metadata`. The schema keeps `bio-record-metadata` as a legacy type for records produced by earlier releases.
+- Bumped the metadata schema to 1.2; all new exports use `bio-scroll-metadata`.
 - Updated the updater for `SYSUSKY/bio-scroll` and `bio-scroll-*` release assets. Fresh installations use the new asset names only; the `bio-record-*` compatibility asset was removed from the release.
 - Removed the pre-BioScroll releases and changelog entries before 0.9.0; older notes remain in Git history.
 

@@ -7,7 +7,7 @@ The metadata export is a local, read-only extraction used for ledgers, later rev
 The JSON export has the following top-level fields:
 
 - `schema_version`: current metadata schema version (1.2).
-- `metadata_type`: new exports use `bio-scroll-metadata`. Readers should continue to accept `bio-record-metadata` from 0.9.8 and earlier.
+- `metadata_type`: `bio-scroll-metadata` for all exports from this release onward.
 - `record`: front matter, parsed title, and record section headings.
 - `resources`: rows extracted from the key-resource table.
 - `specialized_tables`: non-empty rows from each declared operation table, with table id, title, section, columns, and row objects keyed by column name.
