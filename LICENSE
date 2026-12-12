@@ -1,0 +1,9 @@
+Copyright 2026 BioScroll contributors
+
+BioScroll is dual-licensed:
+
+- Code, configuration, and JSON data are licensed under Apache-2.0; see `LICENSE-CODE`.
+- Original Markdown documentation, templates, and inventory files are licensed under CC BY 4.0; see `LICENSE-DOCS`.
+- Third-party open materials retain their original licenses; see `NOTICE.md` and the license records under `assets/protocol-library/`.
+
+For third-party proprietary or free-access manufacturer materials, this repository stores links and attribution rather than redistributing copyrighted text.

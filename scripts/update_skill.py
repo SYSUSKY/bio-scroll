@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check for a newer bio-scroll release and optionally install it.
 
-The update source defaults to the organization private repository. If the
+The update source defaults to the configured GitHub repository. If the
 network, GitHub CLI, authentication, or release asset cannot be reached, the
 script reports that the check failed and returns a non-zero status instead of
 claiming the local copy is current.

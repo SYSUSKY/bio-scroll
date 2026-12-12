@@ -11,6 +11,8 @@
 
 匿名化说明：本文件不含机构名称、人员姓名、房间号、内部项目名和联系方式；只保留设备/试剂的通用名称、品牌、型号和货号。设备编号、校准日期、存放位置等仍应在各实验室自己的资产台账中记录。
 
+公开边界：本清单已删除直接身份字段，但设备型号、采购货号、本地配方和默认酶体系组合仍可能形成实验室指纹。公开分发前须确认实验室已同意；若清单涉及未公开采购信息，真实本地清单应放在私有配置中维护，公共包只保留通用模板和匿名示例。
+
 ## 一、常用设备
 
 | 类别 | 设备 | 品牌/型号 | 典型用途 | 记录与核对要点 |
@@ -99,7 +101,7 @@
 - 不要用高压蒸汽灭菌处理含 HEPES、丙酮酸钠、抗生素和血清的完全培养基；用 0.2 µm 过滤。
 - 历史文本中链霉素终浓度字段缺失，个别旧版本还把 µg/mL 写成 mg/mL；以本表 100 µg/mL 为准。
 - 若使用其他包装规格，按包装标签标示的“每升用量”称取；不要仅凭货号推断袋装量。
-- 依据：Cytiva/HyClone 粉末培养基官方指南给出 DME high glucose 的 NaHCO₃ 3.7 g/L、工作 pH 7.0–7.4、0.2 µm 过滤；中文配制资料给出 SH30003.03 的干粉 13.4 g/L，并说明 SH30003.01 为同产品 10×1 L 包装。按 1 L 体系称取 13.4 g；不同经销商页面曾出现包装规格冲突，最终以实物标签为准。
+- 依据：Cytiva/HyClone 粉末培养基官方指南给出 DME high glucose 的 NaHCO₃ 3.7 g/L、工作 pH 7.0–7.4、0.2 µm 过滤、90% 水量先溶粉并定容至最终体积；官方指南未列干粉克重。中文配制资料给出 SH30003.03 的干粉约 13.4 g/L，并说明 SH30003.01 为同产品 10×1 L 包装；1 L 体系按标准配方称取约 13.4 g，包装规格和干粉用量最终以实物标签为准。
 
 ### 2.4 细胞消化液
 
@@ -112,14 +114,14 @@
 | 类别 | 产品 | 货号 | 关键用途 | 关键参数/注意 |
 |---|---|---|---|---|
 | 血清 | Gibco 胎牛血清（FBS） | 10437-028 | 细胞培养 | -20 °C 分装保存，避免反复冻融；新批号先做细胞生长验证；记录批号 |
-| 质粒提取 | Magen HiPure Plasmid EF Mini Kit | P1112-03 | 低内毒素质粒小提中量 | 250 次规格；适合 10–20 mL 高拷贝菌液，最高约 200 µg；碱裂解+硅胶柱；洗脱体积 ≥75 µL；不要过载，裂解要温和，彻底去除乙醇 |
+| 质粒提取 | Magen HiPure Plasmid EF Mini Kit | P1112-03 | 低内毒素质粒小提中量 | 250 次规格；适合 10–20 mL 高拷贝菌液；厂商标称最高约 200 µg，典型产量和单柱结合量随拷贝数、菌液体积和操作变化，不能把 200 µg 写成保证产量；碱裂解+硅胶柱；洗脱体积 ≥75 µL；不要过载，裂解要温和，彻底去除乙醇 |
 | 胶回收 | Magen HiPure Gel Pure DNA Mini Kit | D2111-03 | 琼脂糖凝胶 DNA 回收 | 切胶尽量小；按胶重加溶胶液，50–60 °C 溶胶；结合、洗涤、洗脱按说明书；洗脱用预热的低盐缓冲液或水 |
 | 逆转录 | abm 5× All-In-One RT MasterMix | G492 | 第一链 cDNA 合成，含 gDNA 去除 | 20 µL 体系：RNA ≤2 µg；AccuRT 4× 2 µL，水补至 8 µL；42 °C 2 min 或室温 5 min；加 Stopper 2 µL；加 5× MasterMix 4 µL、水 6 µL；25 °C 10 min；42 °C 15 min（qPCR）或 50 min（PCR）；85 °C 5 min |
 | 高保真 PCR | TOYOBO KOD One PCR Master Mix | KMM-101 | 高保真 PCR、长片段扩增 | 50 µL 体系：2× MasterMix 25 µL；10 µmol/L 引物各 1.5 µL（终浓度 0.3 µmol/L）；模板按说明书；98 °C 10 s，退火（Tm−5）°C 5 s，68 °C 1 s/≤1 kb、5 s/kb（1–10 kb）、10 s/kb（≥10 kb）；25–45 循环 |
 | qPCR | Yeasen Hieff qPCR SYBR Green Master Mix（No Rox） | 11201ES08 | 实时荧光定量 PCR | 20 µL 体系：2× MasterMix 10 µL；10 µmol/L 引物各 0.4 µL（终浓度 0.2 µmol/L）；模板和水补足；95 °C 5 min；95 °C 10 s、60 °C 30 s，40 循环；熔解曲线按仪器默认；LC480 不需要 ROX |
-| RNA 提取 | Thermo Scientific TRIzol Reagent | AM9738 | 总 RNA 提取 | 每 1 mL TRIzol 对应 5–10×10⁶ 细胞或 50–100 mg 组织；加氯仿 0.2 mL/mL，取水相；异丙醇 0.5 mL/mL 沉淀；75% 乙醇 1 mL/mL 洗涤；RNA 溶于无酶水；A260/280 应 ≥1.7 |
+| RNA 提取 | Invitrogen TRI Reagent Solution | AM9738 | 总 RNA 提取 | 每 1 mL TRI Reagent 对应 5–10×10⁶ 细胞或 50–100 mg 组织；加氯仿 0.2 mL/mL，取水相；异丙醇 0.5 mL/mL 沉淀；75% 乙醇 1 mL/mL 洗涤；RNA 溶于无酶水；手册给出总 RNA A260/280 预期 1.8–2.2；本地放行阈值以本室 SOP 或记录约定为准 |
 | ECL | Thermo Scientific Pierce ECL Kit | 32106 | Western blot 化学发光 | 检测试剂 1 和 2 等体积混合；按 0.1 mL/cm² 覆盖膜；室温孵育约 1 min；工作液 1 h 内使用；避免叠氮钠和金属器械；戴手套 |
-| 冻存 | DMSO（细胞培养级） | Merck Millipore 317275 | 细胞冻存、溶剂 | 避光、分装、避免反复冻融；冻存终浓度通常 10%（v/v）；加 DMSO 时逐滴并混匀，减少局部过热 |
+| 冻存 | DMSO（ACS 试剂级；非细胞培养/无菌认证） | Merck Millipore 317275 | 细胞冻存、溶剂 | 避光、分装、避免反复冻融；冻存终浓度通常 10%（v/v）；若用于细胞冻存，须按本地 SOP 完成无菌处理/验证并记录批号与级别；ACS 试剂级不能等同为细胞培养级；加 DMSO 时逐滴并混匀，减少局部过热 |
 | 蛋白 marker | MIKX 预染蛋白 Marker（10–180 kD） | DB182-10 | SDS-PAGE/Western blot 分子量参照 | 10 条带：10、17、25、33、43、55、70、95、130、180 kD；70 kD 橙色、10 kD 绿色；室温解冻混匀，不要煮沸；常规上样 5 µL（5×1.5 mm 胶）或 5–10 µL；-20 °C 保存 |
 
 以上商业试剂盒的关键参数用于写记录和做计划时快速核对；实际体系、孵育时间和循环条件以随盒说明书和本批次验证结果为准。记录中至少写：产品名、品牌、货号、批号、体系体积、关键温度/时间、仪器程序和原始数据文件名。
@@ -150,7 +152,7 @@
 - abm G492 5× All-In-One RT MasterMix 说明书：<https://www.abmgoodchina.com/assets/images/products/RT/pdf/G492%205X%20All-In-One%20RT%20MasterMix%20(with%20AccuRT%20Genomic%20DNA%20Removal%20Kit).pdf>
 - TOYOBO KOD One PCR Master Mix（KMM-101）说明书：<https://www.toyobo-global.com/sites/default/static_root/products/lifescience/support/manual/KMM-101_201.pdf>
 - Yeasen Hieff qPCR SYBR Green Master Mix（No Rox）说明书：<https://upload.yeasen.com/website/file/20210721111845935.pdf>
-- Thermo Scientific TRIzol Reagent（AM9738）说明书：<https://documents.thermofisher.com/TFS-Assets/LSG/manuals/9738M_D.pdf>
+- Invitrogen TRI Reagent Solution（AM9738）说明书：<https://documents.thermofisher.com/TFS-Assets/LSG/manuals/9738M_D.pdf>
 - Thermo Scientific Pierce ECL Western Blotting Substrate（32106）说明书：<https://assets.thermofisher.cn/TFS-Assets/LSG/manuals/MAN0011536_Pierce_ECL_West_Blot_Subs_UG.pdf>
 - MIKX 预染蛋白 Marker（10–180 kD，DB182-10）说明书：<https://28318385.s21i.faiusr.com/61/ABUIABA9GAAgt63ntAYo7KOcwgc.pdf>
-- Magen HiPure Plasmid EF Mini Kit（P1112-03）产品页：<http://www.haiyangbiotech.com/show-39-76-1.html>
+- Magen HiPure Plasmid EF Mini Kit（P1112-03）官方产品页：<https://magen-tec.cn/products/186/>

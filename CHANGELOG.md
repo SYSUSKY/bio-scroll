@@ -1,8 +1,18 @@
 # Changelog
 
+## 1.0.2 — 2026-12-12
+
+- Corrected the AM9738 inventory entry: it is Invitrogen TRI Reagent Solution, not TRIzol Reagent. The manual RNA purity range is recorded as A260/280 1.8–2.2; any local release threshold is kept separate from the manufacturer range.
+- Corrected the 317275 DMSO entry to ACS Reagent Grade and removed the unsupported cell-culture-grade claim. Cell-freezing use requires local sterile handling/validation and batch-level documentation.
+- Softened the P1112-03 plasmid yield wording: the advertised maximum is not a guaranteed yield; typical yield and column binding depend on copy number, input volume, and operation.
+- Added regression negative cases that reject AM9738/TRIzol and 317275/“cell culture grade” fact mismatches.
+- Added a top-level `LICENSE` dual-license index pointing to `LICENSE-CODE` and `LICENSE-DOCS`; third-party attribution remains in `NOTICE.md`.
+- Clarified that the inventory is anonymized but may still form a laboratory fingerprint; public redistribution requires laboratory consent, and private inventory details should remain local when approval is absent.
+- Clarified the updater wording: the source is the configured GitHub update source, defaulting to `SYSUSKY/bio-scroll` and switchable by parameter.
+
 ## 1.0.1 — 2026-12-12
 
-- Added `references/institution/lab-inventory.md`: an anonymized local inventory of 20 equipment categories, 13 recipes, and 10 commercial reagent kits, with catalog numbers, key handbook parameters, and source links.
+- Added `references/institution/lab-inventory.md`: an anonymized local inventory of 21 equipment entries across 15 categories, 13 recipes, and 10 commercial reagent/product entries, with catalog numbers, key handbook parameters, and source links.
 - Corrected the DMEM recipe to a 1 L basis: 13.4 g SH30003.01 powder, 2.35 g HEPES (10 mM), 110 mg sodium pyruvate (1 mM), 3.7 g NaHCO₃ (44 mM), penicillin 100 U/mL, and streptomycin 100 µg/mL. Antibiotic volumes now depend on the stock concentration rather than a fixed 0.5 mL.
 - Clarified that 10% TEMED means a 10% working dilution of the stock, not a 10% stock solution.
 - Documented Q5 `CLN-04` as an external NEB CC BY 4.0 reference, not a local SOP; local high-fidelity PCR uses TOYOBO KOD One PCR Master Mix (KMM-101).

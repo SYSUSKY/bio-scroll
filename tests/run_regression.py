@@ -806,15 +806,35 @@ def main() -> int:
                 failures.append(f"Local lab inventory is missing key fact: {needle}")
         if "终浓度 100 mg/mL" in inventory:
             failures.append("Local lab inventory contains the incorrect streptomycin concentration")
+
+        am9738_line = next((line for line in inventory.splitlines() if "AM9738" in line), "")
+        dmso_line = next((line for line in inventory.splitlines() if "317275" in line), "")
+        plasmid_line = next((line for line in inventory.splitlines() if "P1112-03" in line), "")
+        if "TRI Reagent Solution" not in am9738_line or "1.8–2.2" not in am9738_line:
+            failures.append("AM9738 inventory entry must identify TRI Reagent Solution and the manual purity range")
+        if "TRIzol" in am9738_line:
+            failures.append("AM9738 must not be paired with the TRIzol product name")
+        if "A260/280 应 ≥1.7" in inventory:
+            failures.append("AM9738 entry must not record the unsupported ≥1.7 manufacturer threshold")
+        if "ACS 试剂级" not in dmso_line or "DMSO（细胞培养级）" in dmso_line:
+            failures.append("317275 DMSO must be labeled ACS Reagent Grade and must not be marked cell-culture grade")
+        if "不能把 200 µg 写成保证产量" not in plasmid_line:
+            failures.append("P1112-03 yield must be recorded as a non-guaranteed advertised maximum")
+        if "公开边界" not in inventory:
+            failures.append("Local lab inventory must document the public-redistribution boundary")
+
         skill_text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
         if "references/institution/lab-inventory.md" not in skill_text:
             failures.append("SKILL.md does not route to the local lab inventory")
 
-    # 20. Version metadata is consistent, and both READMEs document the gh dependency.
+    # 20. Version metadata is consistent, license index is present, and both READMEs document the gh dependency.
     version = (SKILL_DIR / "VERSION").read_text(encoding="utf-8").strip()
     skill_text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
     if f'version: "{version}"' not in skill_text:
         failures.append("VERSION and SKILL.md metadata version are inconsistent")
+    license_text = (SKILL_DIR / "LICENSE").read_text(encoding="utf-8") if (SKILL_DIR / "LICENSE").exists() else ""
+    if "LICENSE-CODE" not in license_text or "LICENSE-DOCS" not in license_text:
+        failures.append("Top-level LICENSE index must point to LICENSE-CODE and LICENSE-DOCS")
     if readme_en_path.exists():
         readme_en = readme_en_path.read_text(encoding="utf-8")
         if "GitHub CLI (`gh`)" not in readme_en:
