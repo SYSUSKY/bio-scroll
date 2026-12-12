@@ -2,6 +2,8 @@
 
 **Scope.** A mechanism-level framework for how inflammation-driven tumors organize myeloid and lymphoid cells into a self-reinforcing immunosuppressive ecosystem. Hepatocellular carcinoma (HCC) is used as the paradigmatic example; the principles generalize to other inflammation-associated solid tumors.
 
+**Evidence boundary.** The mechanisms below are synthesized from HCC cohort studies and model systems. Specific frequencies, risk associations, and treatment-response claims are illustrative and context-dependent, not universal rates. For formal use, trace each quantitative claim to its primary study and record the cohort, disease stage, treatment, and assay.
+
 ## 6.1 The ecosystem principle: location defines function
 
 A tumor is not a uniform pool of cells. It has distinct anatomical zones—tumor nest, invasive edge, and peritumoral stroma—with different oxygen, nutrient, matrix, and cytokine conditions.
@@ -36,9 +38,9 @@ Metabolic reprogramming is not a housekeeping accompaniment of activation; it ch
 
 ### Glycolysis and PD-L1
 
-Peritumoral monocytes upregulate aerobic glycolysis. Glycolysis drives PD-L1 expression through the PFKFB3–NF-κB axis. The level of PFKFB3⁺CD68⁺ infiltration predicts disease progression.
+Peritumoral monocytes upregulate aerobic glycolysis. Glycolysis drives PD-L1 expression through the PFKFB3–NF-κB axis. In HCC cohorts, the level of PFKFB3⁺CD68⁺ infiltration has been associated with poor prognosis.
 
-The implication: PD-L1 is not only an IFN-γ-induced checkpoint ligand. It can be a metabolic output, which helps explain why PD-L1 expression alone predicts checkpoint response poorly.
+The implication: PD-L1 is not only an IFN-γ-induced checkpoint ligand. It can be a metabolic output, which helps explain why PD-L1 expression alone is an imperfect predictor of checkpoint response.
 
 ### Intracellular IL-1α
 
@@ -63,7 +65,7 @@ This is a metabolic–immune relay: macrophage inflammation → tumor enzyme →
 
 Ferroptosis is not immunologically silent. In HCC:
 
-- Patients with low-to-moderate ferroptosis activation have the highest recurrence risk, compared with none or extensive activation.
+- In one reported HCC cohort, low-to-moderate ferroptosis activation was associated with higher recurrence risk than no activation or extensive activation; this non-linear association needs validation in other cohorts.
 - Ferroptotic tumor cells release oxidized phospholipids and hyaluronan fragments.
 - These signals activate the NLRP3 inflammasome in macrophages and drive IL-1β secretion.
 - IL-1β recruits neutrophils and promotes sinusoidal vascular remodeling, creating a favorable niche for growth and lung metastasis.
@@ -84,7 +86,7 @@ Neutrophil recruitment is linked to IL-17-induced epithelial chemokines; the sam
 
 ## 6.5 Natural killer cell dysfunction is imposed by myeloid cells
 
-- High infiltration of functional NK cells predicts better survival.
+- In HCC cohorts, high infiltration of functional NK cells has been associated with better survival.
 - In advanced disease, NK cells are reduced in number and produce less TNF-α and IFN-γ.
 - Peritumoral monocyte/macrophage density correlates with impaired intratumoral NK function.
 - Co-culture with tumor-derived monocytes causes rapid transient NK activation, followed by exhaustion and death.
@@ -106,10 +108,10 @@ Tumor-conditioned monocytes can become tolerogenic semimature dendritic cells. T
 
 PD-1 is not a single functional state. In HCC:
 
-- More than 85% of BTLA⁺CD4⁺ cells also express PD-1, and these cells represent about half of PD-1⁺CD4⁺ T cells in tumors.
-- BTLA⁺PD-1⁺ cells are highly dysfunctional and associated with advanced stage.
+- In reported HCC samples, most BTLA⁺CD4⁺ cells also express PD-1, and they account for a substantial fraction of PD-1⁺CD4⁺ T cells.
+- BTLA⁺PD-1⁺ cells are highly dysfunctional and associated with advanced stage in the reported cohorts.
 - BTLA⁻PD-1⁺ cells are still activation-capable.
-- PD-L1 blockade restores IFN-γ/TNF-α production in BTLA⁺PD-1⁺ cells but can partially suppress BTLA⁻PD-1⁺ activation.
+- In the reported functional assays, PD-L1 blockade restored IFN-γ/TNF-α production in BTLA⁺PD-1⁺ cells but could partially suppress BTLA⁻PD-1⁺ activation.
 
 The implication: “PD-1 positivity” is a population, not a decision rule. Co-receptor context determines whether blockade will restore or merely release a partially functional subset.
 
@@ -140,14 +142,14 @@ B cells are abundant in inflamed tumors and can promote or restrain immunity dep
 
 ### CXCR3⁺ B cells and the IL-17 axis
 
-- CXCR3⁺ B cells constitute about 45% of B-cell infiltrate in HCC.
-- Their levels correlate with early recurrence.
+- CXCR3⁺ B cells are enriched in the HCC B-cell infiltrate.
+- Their abundance has been associated with early recurrence.
 - They accumulate at the invading edge and undergo somatic hypermutation and IgG-secreting plasma-cell differentiation.
 - IL-17-producing cells induce epithelial CXCL9/10/11, which recruit CXCR3⁺ B cells.
 
 ### PD-1-high regulatory B cells
 
-- About 10% of B cells in advanced HCC are PD-1-high.
+- A minority of B cells in advanced HCC are PD-1-high.
 - Phenotype: CD5-high, CD24-negative/positive, CD27-high/positive, CD38-dim, distinct from conventional CD24-high CD38-high regulatory B cells.
 - Induction: TLR4-mediated BCL6 upregulation; IL-4–STAT6 signaling opposes it.
 - Function: upon PD-L1 engagement or PD-1 triggering, these cells suppress tumor-specific T-cell immunity through IL-10.
@@ -191,7 +193,7 @@ In CTL-rich HCC, macrophage aggregation is a distinct spatial pattern:
 - Aggregated macrophages shift toward lipid metabolism and an M2-like state.
 - Adjacent CTLs show increased exhaustion.
 - The pattern is associated with an immunosuppressive microenvironment and poor prognosis.
-- In the same CTL-rich setting, macrophage aggregation is associated with higher response rates to anti-PD-1 therapy.
+- In one CTL-rich HCC setting, macrophage aggregation was associated with higher response rates to anti-PD-1 therapy.
 
 This apparent contradiction is informative: a feature can be prognostic in one direction and predictive in another. Spatial biomarkers must be interpreted against the treatment context, not as universal good/bad signs.
 
@@ -201,7 +203,7 @@ This apparent contradiction is informative: a feature can be prognostic in one d
 2. **Treat metabolism as an immune target.** Glycolysis, polyamine efflux, ferroptosis-driven inflammation, and autophagy all converge on immune suppression.
 3. **Restore innate signals.** Type I IFN, NK function, and antigen presentation are required for durable checkpoint responses; interventions that suppress them can undermine T-cell-directed therapy.
 4. **Block adaptive feedback.** IgG sialylation, IL-1β, and Treg recruitment are induced by therapy or by the tumor in response to immune pressure.
-5. **Expect stromal rescue of therapy.** DOT1L targeting is effective in vitro, but in vivo macrophages use NF-κB-driven inflammatory signaling to eliminate its anti-metastatic effect; depleting macrophages or inhibiting NF-κB restores efficacy. A treatment can be defeated by the stromal response it provokes.
+5. **Expect stromal rescue of therapy.** In mouse models, DOT1L targeting is effective in vitro, but in vivo macrophages use NF-κB-driven inflammatory signaling to eliminate its anti-metastatic effect; depleting macrophages or inhibiting NF-κB restores efficacy. A treatment can be defeated by the stromal response it provokes.
 6. **Use combination and sequence, not just combination.** The order of myeloid, metabolic, and checkpoint interventions matters because the ecosystem adapts.
 7. **Measure spatial and functional states.** Abundance alone cannot distinguish a protective from a pathogenic population.
 

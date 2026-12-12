@@ -165,12 +165,21 @@ def extract_skill_root(zip_path: Path, dest: Path) -> Path:
     raise RuntimeError("Extracted archive does not contain a SKILL.md")
 
 
-def ignore_install(path: Path, names: list[str]) -> set[str]:
-    ignored: set[str] = set()
-    for name in names:
-        if name in INSTALL_EXCLUDES or name == "__pycache__" or name.endswith(".pyc"):
-            ignored.add(name)
-    return ignored
+def make_ignore_install(source_root: Path):
+    """Exclude packaging files at the source root, caches at every level."""
+    source_root = source_root.resolve()
+
+    def ignore_install(path: Path, names: list[str]) -> set[str]:
+        ignored: set[str] = set()
+        at_root = Path(path).resolve() == source_root
+        for name in names:
+            if name == "__pycache__" or name.endswith(".pyc"):
+                ignored.add(name)
+            elif at_root and name in INSTALL_EXCLUDES:
+                ignored.add(name)
+        return ignored
+
+    return ignore_install
 
 
 def install_skill(source_root: Path, target: Path) -> None:
@@ -180,7 +189,7 @@ def install_skill(source_root: Path, target: Path) -> None:
         target.rename(backup)
     try:
         target.mkdir(parents=True, exist_ok=True)
-        shutil.copytree(source_root, target, dirs_exist_ok=True, ignore=ignore_install)
+        shutil.copytree(source_root, target, dirs_exist_ok=True, ignore=make_ignore_install(source_root))
     except Exception:
         if backup.exists() and target.exists():
             shutil.rmtree(target)

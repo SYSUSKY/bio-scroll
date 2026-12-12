@@ -747,6 +747,39 @@ def main() -> int:
         else:
             failures.append("Update helper extracted an archive member outside the target directory")
 
+    # 16c. Install excludes only root-level packaging files and keeps nested indexes.
+    with tempfile.TemporaryDirectory() as tmp:
+        archive = Path(tmp) / "release.zip"
+        with zipfile.ZipFile(archive, "w") as zf:
+            zf.writestr("bio-scroll/SKILL.md", "---\nname: bio-scroll\n---\n")
+            zf.writestr("bio-scroll/README.md", "root readme")
+            zf.writestr("bio-scroll/CHANGELOG.md", "changelog")
+            zf.writestr("bio-scroll/references/foundations/README.md", "nested index")
+            zf.writestr("bio-scroll/references/foundations/01-note.md", "note")
+            zf.writestr("bio-scroll/references/foundations/__pycache__/x.pyc", "cache")
+        source_root = updater.extract_skill_root(archive, Path(tmp) / "extracted")
+        target = Path(tmp) / "installed" / "bio-scroll"
+        updater.install_skill(source_root, target)
+        if (target / "README.md").exists():
+            failures.append("Update install kept the root README.md")
+        if (target / "CHANGELOG.md").exists():
+            failures.append("Update install kept the root CHANGELOG.md")
+        if not (target / "references/foundations/README.md").exists():
+            failures.append("Update install dropped the nested foundations README.md")
+        if not (target / "references/foundations/01-note.md").exists():
+            failures.append("Update install dropped a nested theory note")
+        if (target / "references/foundations/__pycache__").exists():
+            failures.append("Update install kept a nested __pycache__ directory")
+
+        # Install the real tree and validate the installed configuration.
+        actual_target = Path(tmp) / "actual" / "bio-scroll"
+        updater.install_skill(SKILL_DIR, actual_target)
+        if not (actual_target / "references/foundations/README.md").exists():
+            failures.append("Full-tree install dropped references/foundations/README.md")
+        config_check = run(["scripts/validate_configs.py"], cwd=actual_target)
+        if config_check.returncode != 0:
+            failures.append("Installed skill failed configuration validation")
+
     # 17. Molecular knowledge notes are present, indexed, and searchable.
     knowledge_notes = [
         "nucleic-acid-prep.md",
@@ -898,6 +931,31 @@ def main() -> int:
     knowledge_index = (SKILL_DIR / "references" / "knowledge" / "index.md").read_text(encoding="utf-8")
     if "../foundations/README.md" not in knowledge_index:
         failures.append("Knowledge index does not link to the foundational theory notes")
+
+    # 22. Guards for previously over-generalized scientific and safety statements.
+    wording_guards = [
+        ("references/knowledge/cell-culture.md", "75% 乙醇灭活", "按本室生物安全与废物处理 SOP"),
+        ("references/foundations/02-synthetic-biology-and-enzyme-engineering.md", "several dozen", "149 genes"),
+        ("references/foundations/03-cell-metabolism-and-metabolic-engineering.md", "1 ATP, 2 NADPH, 1 NADH", "2 NADPH per glucose-6-phosphate oxidized"),
+        ("references/foundations/03-cell-metabolism-and-metabolic-engineering.md", "inverse measure of affinity", "not the binding dissociation constant"),
+        ("references/knowledge/nucleic-acid-prep.md", "等体积异丙醇", "0.5 mL 异丙醇"),
+        ("references/knowledge/molecular-cloning.md", "不要按 1:100", "1:100 不是绝对禁区"),
+        ("references/knowledge/lab-safety.md", "超速管装液 >90% 体积", "并非所有管型统一适用"),
+        ("references/knowledge/rna-interference.md", "5′ 端磷酸化是 RISC 装载所需", "不能一概而论"),
+        ("references/knowledge/rna-interference.md", "用 21 nt 以内短双链", "不能保证完全避免"),
+        ("references/foundations/04-experimental-design-and-statistics.md", "about ≤20", "use an incomplete block design"),
+        ("references/foundations/04-experimental-design-and-statistics.md", "most stringent of the three", "Do not rank procedures"),
+        ("references/foundations/04-experimental-design-and-statistics.md", "which biases the result", "when missingness is not MCAR"),
+        ("references/foundations/04-experimental-design-and-statistics.md", "Pearson requires approximate bivariate normality", "its usual significance test assumes approximate bivariate normality"),
+        ("references/foundations/05-transcriptomics-and-cell-based-assays.md", "20–40%", "not a guarantee of power"),
+        ("references/foundations/06-tumor-immune-microenvironment.md", "More than 85%", "Evidence boundary"),
+    ]
+    for rel, banned, required in wording_guards:
+        text = (SKILL_DIR / rel).read_text(encoding="utf-8")
+        if banned in text:
+            failures.append(f"Over-generalized wording still present in {rel}: {banned}")
+        if required not in text:
+            failures.append(f"Corrected wording missing from {rel}: {required}")
 
     if failures:
         print("\nRegression failures:")

@@ -14,8 +14,8 @@
 
 ### Replication and depth
 
-- A minimum of three biological replicates does not guarantee detection of small effects. With n = 3, only about 20–40% of genes with a 1.5-fold change are detected; for |log₂FC| > 2, detection is often above 85%.
-- Increasing replicates improves precision for all genes. Increasing depth mainly improves low-expression genes. After about 10 million reads per sample, power gains flatten.
+- Three biological replicates is a common minimum, not a guarantee of power for small effects. Detection depends on effect size, expression level, dispersion, library depth, and the test used; report power or precision for the specific design rather than assuming a fixed detection rate.
+- More biological replicates improve precision across the expression range; deeper sequencing mainly helps low-expression genes, with diminishing returns that depend on library complexity and the question.
 - Technical replicates do not substitute for biological replicates.
 
 ### Batch effects

@@ -27,7 +27,7 @@ Typical features: large individual variation, small samples, long cycles, destru
 | Design | Use when | Variation partitioned | Notes |
 |---|---|---|---|
 | Completely randomized | Units are homogeneous | Treatment + error | Error inflates when units differ |
-| Randomized block | A known block effect exists (time, litter, batch) | Treatment + block + error | Keep treatment number moderate (about ≤20, ideally ~10) |
+| Randomized block | A known block effect exists (time, litter, batch) | Treatment + block + error | Keep blocks homogeneous; if a block cannot hold all treatments, use an incomplete block design |
 | Latin square | Two gradients (rows and columns) | Row + column + treatment + error | Assumes no interaction; k×k |
 | Balanced incomplete block | A block cannot hold all treatments | Treatment (adjusted) + block + error | Parameters rv = bk and λ; use adjusted means |
 | Split-plot | One factor is hard to change, another is easy | Main plot + subplot, two error strata | Main-factor test has lower power |
@@ -52,10 +52,10 @@ Partition the total sum of squares and degrees of freedom into treatment, block,
 ## 4.5 Multiple comparisons
 
 - **LSD:** least stringent; no strong family-wise control.
-- **SSR (Duncan):** intermediate.
-- **q (studentized range):** most stringent of the three; Tukey’s HSD is the family-wise version.
+- **SSR (Duncan):** stepwise range test; not a fixed-alpha procedure, and its stringency depends on the number of means and the step.
+- **q (studentized range):** Tukey’s HSD uses the studentized range for family-wise control in the balanced all-pairwise case.
 
-Stringency order: LSD < SSR < q.
+Do not rank procedures by a single fixed order. Choose based on the contrasts you need and the error rate you intend to control; report the procedure and adjusted p values.
 
 Only compare the contrasts that answer the question. A significant omnibus F test does not justify every pairwise comparison. Report adjusted p values, effect sizes, and confidence intervals, not only significance letters.
 
@@ -64,7 +64,7 @@ Only compare the contrasts that answer the question. A significant omnibus F tes
 ## 4.6 Missing data and covariates
 
 - **One missing value** in a randomized block design can be estimated; subtract one degree of freedom from the total and error.
-- **Several missing values:** use a mixed model or multiple imputation; do not simply delete incomplete units, which biases the result.
+- **Several missing values:** use a mixed model or multiple imputation; complete-case deletion can bias the result when missingness is not MCAR. State the missingness assumption and report how many units were excluded.
 
 **ANCOVA:** include a continuous covariate (for example, baseline weight) to adjust treatment means and reduce error. The key assumption is homogeneity of within-group regression slopes. If slopes differ, a common-slope ANCOVA is invalid; report the interaction or fit separate slopes.
 
@@ -75,7 +75,7 @@ Only compare the contrasts that answer the question. A significant omnibus F tes
 - **Prediction interval** is wider than the confidence interval for the mean. Extrapolation beyond the observed range is unsupported.
 - **Linearizable nonlinear models:** exponential (ln y), logarithmic (log x), power (log y vs log x), hyperbola (1/y vs 1/x), logistic (logit). Back-transformation introduces bias; report it.
 - **Multiple regression:** each coefficient is the effect of one predictor holding the others constant. Check collinearity (VIF). Stepwise selection is exploratory and unstable; it is not a causal method.
-- **Correlation:** Pearson requires approximate bivariate normality, linearity, and no strong outliers; otherwise use Spearman. Partial correlation removes the influence of a third variable. Correlation is not causation; \(r^2\) is shared variance, not proof of mechanism.
+- **Correlation:** Pearson measures linear association and is sensitive to outliers; its usual significance test assumes approximate bivariate normality, especially at small n. If linearity or normality is doubtful, use Spearman, permutation, or bootstrap. Partial correlation removes the influence of a third variable. Correlation is not causation; \(r^2\) is shared variance, not proof of mechanism.
 
 ## 4.8 Reporting
 

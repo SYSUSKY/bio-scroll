@@ -13,7 +13,7 @@ Synthetic biology applies engineering logic to biological systems: standardized 
 ## 2.2 Genome synthesis milestones
 
 - **Syn1.0 (2010).** A chemically synthesized *Mycoplasma mycoides* genome was transplanted into a recipient cell, producing a cell controlled by the synthetic genome. Genome size: about 1.08 Mb.
-- **Syn3.0 (2016).** Iterative design–build–test reduced the genome to 531 kb and 473 genes, several dozen of which have no assigned function.
+- **Syn3.0 (2016).** Iterative design–build–test reduced the genome to 531 kb and 473 genes; 149 genes (about one-third) have no assigned function.
 - **Syn61.** An *E. coli* genome recoded to use 61 codons (TCG/TCA/TAG replaced), growing about 1.6× slower. The freed codons can be reassigned to non-canonical amino acids.
 - **Sc2.0.** Synthetic yeast chromosomes, used to study eukaryotic genome design, stability, and rearrangement.
 

@@ -20,11 +20,11 @@ Twelve precursor metabolites feed biosynthesis: glucose-6-phosphate, fructose-6-
 
 ## 3.3 Central carbon metabolism
 
-| Pathway | Net yield per glucose | Main output |
+| Pathway | Net yield / stoichiometry | Main output |
 |---|---|---|
-| EMP (glycolysis) | 2 ATP, 2 NADH | Pyruvate, ATP |
-| Pentose phosphate | 1 ATP, 2 NADPH, 1 NADH | NADPH, ribose-5-phosphate, erythrose-4-phosphate |
-| Entner–Doudoroff | 1 ATP, 1 NADH, 1 NADPH | Pyruvate, glyceraldehyde-3-phosphate |
+| EMP (glycolysis) | 2 ATP, 2 NADH per glucose | Pyruvate, ATP |
+| Pentose phosphate | 2 NADPH per glucose-6-phosphate oxidized; no direct ATP/NADH | NADPH, ribose-5-phosphate, erythrose-4-phosphate |
+| Entner–Doudoroff | 1 ATP, 1 NADH, 1 NADPH per glucose | Pyruvate, glyceraldehyde-3-phosphate |
 
 - **TCA cycle:** energy and precursors (α-ketoglutarate, oxaloacetate). Anaplerotic reactions (pyruvate carboxylase, PEP carboxylase, glyoxylate shunt) replenish oxaloacetate.
 - **Fermentation:** under anaerobiosis, NADH is reoxidized by reducing endogenous metabolites (lactate, ethanol). ATP comes only from substrate-level phosphorylation, so the yield is low.
@@ -32,7 +32,7 @@ Twelve precursor metabolites feed biosynthesis: glucose-6-phosphate, fructose-6-
 
 ## 3.4 Enzyme kinetics and regulation
 
-- **Michaelis–Menten:** \(v = V_{max}[S]/(K_m+[S])\). \(K_m\) is an inverse measure of affinity; \(V_{max}/K_m\) compares catalytic efficiency across enzymes.
+- **Michaelis–Menten:** \(v = V_{max}[S]/(K_m+[S])\). \(K_m\) is the substrate concentration at half-maximal velocity; for a simple Michaelis–Menten enzyme it is often used as an inverse index of apparent affinity, but it is not the binding dissociation constant \(K_d\). \(V_{max}/K_m\) is not a general cross-enzyme efficiency metric; use \(k_{cat}/K_m\) only when substrate, conditions, and mechanism are comparable, and state the limits.
 - **Inhibition:** competitive (increases apparent \(K_m\)), noncompetitive (lowers \(V_{max}\)), uncompetitive (lowers both), irreversible (covalent inactivation).
 - **Allosteric regulation:** fast, non-covalent, no amplification.
 - **Covalent modification:** phosphorylation, adenylylation; amplifies signals.

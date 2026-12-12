@@ -2,6 +2,12 @@
 
 ## 1.1.1 — 2026-12-12
 
+- Fixed `update_skill.py`: `INSTALL_EXCLUDES` now applies only at the release root, so nested indexes such as `references/foundations/README.md` survive an in-place upgrade; cache exclusions remain recursive. Added an extracted-archive install regression that checks root exclusions, nested index retention, and `__pycache__` removal.
+- Corrected the virus-waste inactivation wording in `cell-culture.md`: use a locally validated method for the target pathogen, with final effective concentration, contact time, and organic load; 75% ethanol is not a universal substitute for non-enveloped viruses.
+- Corrected foundational science notes: PPP no longer carries a spurious ATP/NADH yield; `Km` is distinguished from `Kd` and `Vmax/Km` is no longer presented as a general cross-enzyme metric; Syn3.0 now records 149 genes with no assigned function.
+- Corrected `nucleic-acid-prep.md`: TRIzol and TRI Reagent are no longer treated as one fixed protocol; the isopropanol volume is 0.5 mL per mL lysate, with product-specific phase-separation and manual checks.
+- Qualified over-generalized statements in experimental design, RNA-seq, HCC immunology, cloning, ultracentrifugation, and RNAi notes (block size, multiple-comparison stringency, missing-data bias, Pearson assumptions, detection-rate promises, cohort-specific percentages, 1:100 scale-up, ultracentrifuge fill volume, and siRNA 5′ phosphorylation/IFN response).
+- Added content guards in the regression suite for each corrected statement.
 - `build_docx.py` now prints a post-export layout checklist based on the actual table column counts: wide tables, 6–7-column tables without width presets, page breaks, image-embedding limits, and PDF verification.
 - Added `references/record/docx-layout-checklist.md`: concrete fixes for 16-column loading tables, 11-column resource tables, antibody/reagent tables, column-width post-processing with `python-docx`, page breaks, image placeholders, and PDF inspection.
 - Routed the checklist from `SKILL.md` flow A (new record) and flow D (institutional template); updated the `references/record/` index.
