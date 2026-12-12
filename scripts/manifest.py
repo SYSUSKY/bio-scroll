@@ -165,6 +165,7 @@ def main() -> None:
     p_init = sub.add_parser("init", help="Extract files from a record and create a manifest")
     p_init.add_argument("--record", required=True, help="Record Markdown file")
     p_init.add_argument("--out", default="data-manifest.json", help="Manifest output path")
+    p_init.add_argument("--force", action="store_true", help="Overwrite an existing manifest")
 
     p_verify = sub.add_parser("verify", help="Verify local files in the manifest")
     p_verify.add_argument("--manifest", required=True, help="Manifest JSON path")
@@ -178,6 +179,8 @@ def main() -> None:
     if args.command == "init":
         record = Path(args.record).expanduser().resolve()
         out = Path(args.out).expanduser().resolve()
+        if out.exists() and not args.force:
+            raise SystemExit(f"Manifest already exists: {out} (use --force to overwrite)")
         entries = init_manifest(record, out)
         print(f"Created manifest: {out}")
         print(f"Entries: {len(entries)}")

@@ -39,7 +39,7 @@ def matches(row: dict[str, str], keyword: str, category: str, grade: str, action
         return False
     if action != "all" and row["github_action"] != action:
         return False
-    if status and row.get("lifecycle_status", "active") != status:
+    if status and status != "all" and row.get("lifecycle_status", "active") != status:
         return False
     if due_only:
         next_review = (row.get("next_review_date") or "").strip()
@@ -70,6 +70,7 @@ def fmt(row: dict[str, str]) -> dict[str, str]:
         "license": row["license"],
         "action": row["github_action"],
         "use_for": row["use_for"],
+        "limitations": row.get("limitations", ""),
         "url": row["doi_or_url"],
         "local_path": local,
         "citation": row["citation"],
@@ -108,6 +109,8 @@ def main() -> None:
         print(f"  Category: {item['category']}; Grade: {item['grade']}; License: {item['license']}")
         print(f"  Authors/Organization: {item['authors']}; Year: {item['year']}")
         print(f"  Use: {item['use_for']}")
+        if item["limitations"]:
+            print(f"  Limits: {item['limitations']}")
         print(f"  Local material: {item['local_path']}")
         print(f"  URL: {item['url']}")
         print(f"  Lifecycle: {item['lifecycle_status']}; Owner: {item['owner'] or 'not set'}; Review: {item['review_date'] or 'not set'}; Next review: {item['next_review_date'] or 'not set'}")

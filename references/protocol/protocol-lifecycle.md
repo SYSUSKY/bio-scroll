@@ -29,6 +29,8 @@ Protocol 不是写完就固定的文档。试剂版本、仪器、样本类型�
 - 机构内部 SOP：人员、仪器、试剂或安全要求变化时复核。
 - 来源被撤稿、下架或许可变更：立即标记为 `deprecated` 或 `archived`。
 
+目录初始版本未预填复核日期；首次复核后补 `review_date` 与 `next_review_date`，`--due` 只对已填日期的来源生效。
+
 ## 替代与删除规则
 
 - 新版本替代旧版本时，旧版本标记为 `superseded`，并写入 `superseded_by`。

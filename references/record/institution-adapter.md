@@ -32,11 +32,15 @@ references/record/template-index.md  # 按实验类型查看必记项
   "sections": ["实验目的", "实验材料", "实验步骤", "注意事项", "异常点", "实验结果", "结果小结", "讨论思考"],
   "template": null,
   "multi_day": true,
-  "aliases": ["organoid", "类器官"]
+  "aliases": ["organoid", "类器官"],
+  "repro": [
+    {"label": "基质胶批号", "pattern": "Matrigel|基质胶"},
+    {"label": "传代比例或接种密度", "pattern": "传代|密度|个/"}
+  ]
 }
 ```
 
-2. 如有关键信息表，补 `key_table`（两列表字段名）和 `material_table`（三列表表头）。
+2. 如有关键信息表，补 `key_table`（两列表字段名）和 `material_table`（三列表表头）；`repro` 是严格模式按正则逐条检查的必记项，新增类型时必须补。
 3. 在 `references/record/template-index.md` 增加一行：类型、章节骨架、必读时机、额外要求。
 4. 在 `assets/protocol-map.json` 补该类对应的 `doc`/`section`/`omissions`；没有对应章节就留空，不要编造。
 5. 用一条样例记录跑通 `new_record.py → check_record.py → build_docx.py`。

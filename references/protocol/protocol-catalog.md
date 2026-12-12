@@ -26,7 +26,7 @@
 | `lifecycle_status` | `active`、`deprecated`、`superseded` 或 `archived`。 |
 | `superseded_by`、`change_note` | 替代来源编号/版本，以及版本变更原因和影响范围。 |
 | `use_for` | 可参考的实验环节。 |
-| `limitations` | 适用边界。 |
+| `limitations` | 适用边界；未填写时按题录、来源类型和许可判断，不把通用方案直接套到新样本。 |
 
 ## 许可处理
 
@@ -39,7 +39,7 @@
 
 1. 先用 `scripts/search_protocols.py` 按关键词、类别或等级筛选。
 2. 读 `use_for` 和 `limitations`，判断是否匹配当前实验。
-3. 纳入材料直接读 `corpus/open/` 对应文件；link-only 材料按 `url` 访问原始来源。
+3. 纳入材料直接读 `corpus/open/` 对应文件；link-only 材料按 `doi_or_url` 访问原始来源。
 4. 写计划或记录时，引用目录编号和题录；不要把 link-only 说明书整段复制到交付物。
 5. 找不到匹配来源时，在计划中写“以本机构 SOP、现行说明书和仪器手册为准”，不用论坛经验补位。
 

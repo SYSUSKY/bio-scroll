@@ -3,7 +3,7 @@
 
 # 实验类型 → Protocol 来源覆盖矩阵
 
-> 对照 `bio-record` v0.4.0 的 `assets/protocol-map.json` 中的 27 类专用实验。
+> 对照当前版本 `assets/protocol-map.json` 中的 27 类专用实验。
 
 > 说明：一个类型可以有多个来源；优先用 A/A−，B+ 只作补充。`缺口` 表示当前语料库没有可直接照做的全文，不得用论坛内容硬补。
 
@@ -17,6 +17,7 @@
 | Western blot | PRT-01 Addgene WB；PRT-02 Bio-protocol WB | PRT-03 STAR WB；PRT-05 定量 WB | 完整 |
 | 免疫共沉淀 | PRT-04 STAR STING WB/IP/IF | PRT-01/03 WB 检测步骤 | 基本完整（通用 Co-IP 专门 protocol 偏少） |
 | 免疫组化/免疫荧光 | IHC-01 CST IHC Guide | IHC-02 全片多重 IHC；IHC-03 迭代 IF | 完整 |
+| 显微成像与图像分析 | **缺口** | 知识库 `microscopy-imaging.md`（采集与记录要点） | 未收录：采集参数以仪器软件和 REMBI 检查项为准 |
 | 流式细胞术 | FLW-01 Bio-Rad FC4；FLW-02 STAR blood/marrow | FLW-03 肿瘤流式；FLW-04/05 MIFlowCyt | 完整 |
 | 流式分选 | FLW-06 STAR FACS 单细胞分选 | FLW-01 染色/补偿；FLW-02 门控 | 基本完整（缺少“仅分选”的通用 SOP） |
 | ELISA | ELISA-01 Abcam ELISA Guide | ELISA-02 Bio-Rad indirect ELISA/hints | 完整 |

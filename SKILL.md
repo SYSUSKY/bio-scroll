@@ -137,7 +137,7 @@ description: 双模块生物学湿实验技能，附通用实验知识库、写�
    python scripts/search_protocols.py --status active --due
    ```
 
-2. 读 `use_for` 和 `limitations`，判断是否匹配当前样本、试剂和读出指标。
+2. 读 `use_for` 和 `limitations`（有值时），判断是否匹配当前样本、试剂和读出指标；`limitations` 为空时按题录、来源类型和许可判断适用边界。
 3. 核对生命周期状态：`active` 可参考；`deprecated` / `superseded` / `archived` 只用于追溯历史记录。被替代来源必须读取 `superseded_by`。
 4. `include` 材料可直接读 `corpus/open/`；`link-only` 材料按原始链接访问，不转存。
 5. 找不到可靠来源时，写“以本机构 SOP、现行说明书和仪器手册为准”，不用论坛经验补位。

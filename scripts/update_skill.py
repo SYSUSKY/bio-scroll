@@ -149,6 +149,11 @@ def verify_checksum(zip_path: Path, checksum_path: Path | None) -> None:
 
 def extract_skill_root(zip_path: Path, dest: Path) -> Path:
     with zipfile.ZipFile(zip_path) as archive:
+        root = dest.resolve()
+        for member in archive.infolist():
+            target = (dest / member.filename).resolve()
+            if target != root and root not in target.parents:
+                raise RuntimeError(f"Release archive contains an unsafe path: {member.filename}")
         archive.extractall(dest)
     for candidate in dest.rglob("SKILL.md"):
         return candidate.parent

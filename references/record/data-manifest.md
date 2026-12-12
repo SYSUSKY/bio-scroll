@@ -20,7 +20,7 @@ Manifest 记录原始文件、处理副本、分析脚本和产物的追溯关�
 ## 命令
 
 ```bash
-# 从记录提取文件路径，生成清单
+# 从记录提取文件路径，生成清单；已存在时默认不覆盖，确需重建加 --force
 python scripts/manifest.py init --record <记录.md> --out data-manifest.json
 
 # 校验本地文件存在、大小和哈希

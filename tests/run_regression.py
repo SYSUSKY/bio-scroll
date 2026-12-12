@@ -11,6 +11,7 @@ import json
 import subprocess
 import sys
 import tempfile
+import zipfile
 from pathlib import Path
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
@@ -35,6 +36,15 @@ def main() -> int:
     if r.returncode != 0:
         failures.append("Compliant record failed strict validation")
 
+    # 1b. Shipped example records pass strict validation.
+    for example in ("references/examples/compliant-record.md", "references/examples/failed-control-record.md"):
+        if not Path(example).exists():
+            continue
+        r = run(["scripts/check_record.py", example, "--strict"])
+        print(r.stdout)
+        if r.returncode != 0:
+            failures.append(f"Example record failed strict validation: {example}")
+
     # 2. A record missing resource metadata is blocked in strict mode.
     missing = "tests/fixtures/records/missing-resource-wb.md"
     r = run(["scripts/check_record.py", missing, "--strict"])
@@ -49,6 +59,24 @@ def main() -> int:
     if r.returncode != 0:
         failures.append("Test manifest failed verification")
 
+    # 3b. Manifest init refuses to overwrite an existing manifest without --force.
+    with tempfile.TemporaryDirectory() as tmp:
+        record = Path(tmp) / "record.md"
+        record.write_text(
+            "---\nrecord_id: LAB-20260101-01\nsample_ids: S-01\n---\n\n# 20260101——示例\n\n原始文件：`a.tif`。\n",
+            encoding="utf-8",
+        )
+        manifest = Path(tmp) / "data-manifest.json"
+        r = run(["scripts/manifest.py", "init", "--record", str(record), "--out", str(manifest)])
+        if r.returncode != 0:
+            failures.append("Manifest init failed on a new output path")
+        r = run(["scripts/manifest.py", "init", "--record", str(record), "--out", str(manifest)])
+        if r.returncode == 0:
+            failures.append("Manifest init overwrote an existing manifest without --force")
+        r = run(["scripts/manifest.py", "init", "--record", str(record), "--out", str(manifest), "--force"])
+        if r.returncode != 0:
+            failures.append("Manifest init did not overwrite with --force")
+
     # 4. Knowledge-base search works.
     r = run(["scripts/search_knowledge.py", "--list"])
     print(r.stdout)
@@ -56,6 +84,10 @@ def main() -> int:
         failures.append("Knowledge-base list search failed")
 
     # 5. Protocol catalog search and lifecycle status work.
+    r = run(["scripts/search_protocols.py", "--keyword", "细胞", "--limit", "3"])
+    print(r.stdout)
+    if r.returncode != 0 or "Matched 0 sources" in r.stdout:
+        failures.append("Protocol catalog default search returned nothing")
     r = run(["scripts/search_protocols.py", "--keyword", "细胞", "--status", "active", "--limit", "3"])
     print(r.stdout)
     if r.returncode != 0:
@@ -292,6 +324,18 @@ def main() -> int:
         failures.append("Update helper treated the same version as newer")
     if updater.is_newer("0.8.1", "0.8.2"):
         failures.append("Update helper treated an older remote version as newer")
+
+    # 16b. Update extraction rejects archive members that escape the target directory.
+    with tempfile.TemporaryDirectory() as tmp:
+        archive = Path(tmp) / "unsafe.zip"
+        with zipfile.ZipFile(archive, "w") as zf:
+            zf.writestr("../escape.txt", "x")
+        try:
+            updater.extract_skill_root(archive, Path(tmp) / "out")
+        except RuntimeError:
+            pass
+        else:
+            failures.append("Update helper extracted an archive member outside the target directory")
 
     # 17. Molecular knowledge notes are present, indexed, and searchable.
     knowledge_notes = [
