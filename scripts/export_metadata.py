@@ -291,8 +291,8 @@ def build_metadata(record: Path, manifest_path: Path | None) -> dict[str, object
     profile = resolve_profile(load_profiles(), fm.get("experiment_type", "").strip())
     manifest = load_manifest(manifest_path)
     return {
-        "schema_version": "1.1",
-        "metadata_type": "bio-record-metadata",
+        "schema_version": "1.2",
+        "metadata_type": "bio-scroll-metadata",
         "record": {
             **fm,
             "title": title_match.group(1).strip() if title_match else "",

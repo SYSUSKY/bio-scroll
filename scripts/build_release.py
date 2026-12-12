@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a clean, tested bio-record release archive.
+"""Build a clean, tested bio-scroll release archive.
 
 The script stages a copy of the skill, runs validation and regression tests,
 removes Python caches, creates a ZIP archive with SHA-256 checksum, then
@@ -86,30 +86,30 @@ def create_zip(staging_root: Path, zip_path: Path) -> None:
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as archive:
         for file in staging_root.rglob("*"):
             if file.is_file():
-                archive.write(file, arcname=Path("bio-record") / file.relative_to(staging_root))
+                archive.write(file, arcname=Path("bio-scroll") / file.relative_to(staging_root))
 
 
 def build_release(version: str, output_dir: Path) -> Path:
     output_dir.mkdir(parents=True, exist_ok=True)
     tag = f"v{version}" if not version.startswith("v") else version
-    with tempfile.TemporaryDirectory(prefix="bio-record-release-") as tmp:
-        staging = Path(tmp) / "bio-record"
+    with tempfile.TemporaryDirectory(prefix="bio-scroll-release-") as tmp:
+        staging = Path(tmp) / "bio-scroll"
         clean_copy(SOURCE_ROOT, staging)
         test_skill(staging)
         clean_caches(staging)
 
-        zip_path = output_dir / f"bio-record-{tag}-release.zip"
+        zip_path = output_dir / f"bio-scroll-{tag}-release.zip"
         create_zip(staging, zip_path)
-        checksum_path = output_dir / f"bio-record-{tag}-release.zip.sha256"
+        checksum_path = output_dir / f"bio-scroll-{tag}-release.zip.sha256"
         checksum_path.write_text(
             f"{sha256_file(zip_path)}  {zip_path.name}\n",
             encoding="utf-8",
         )
 
-        with tempfile.TemporaryDirectory(prefix="bio-record-release-verify-") as verify_tmp:
+        with tempfile.TemporaryDirectory(prefix="bio-scroll-release-verify-") as verify_tmp:
             with zipfile.ZipFile(zip_path) as archive:
                 archive.extractall(verify_tmp)
-            verify_root = Path(verify_tmp) / "bio-record"
+            verify_root = Path(verify_tmp) / "bio-scroll"
             test_skill(verify_root)
 
     print(f"Release archive: {zip_path}")
@@ -119,7 +119,7 @@ def build_release(version: str, output_dir: Path) -> Path:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Build a tested bio-record release archive")
+    parser = argparse.ArgumentParser(description="Build a tested bio-scroll release archive")
     parser.add_argument("--version", help="Release version; defaults to VERSION file")
     parser.add_argument("--output-dir", default=str(DEFAULT_OUTPUT), help="Release output directory")
     args = parser.parse_args()

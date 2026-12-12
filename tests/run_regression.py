@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Minimal regression tests for bio-record.
+"""Minimal regression tests for bio-scroll.
 
 Run:
     python tests/run_regression.py
@@ -293,6 +293,8 @@ def main() -> int:
                 failures.append("Metadata export schema version does not match schema file")
             if metadata.get("metadata_type") != schema["metadata_type"]:
                 failures.append("Metadata export type does not match schema file")
+            if "bio-record-metadata" not in schema.get("legacy_metadata_types", []):
+                failures.append("Metadata schema does not document the legacy bio-record type")
             if not set(schema["top_level_fields"]).issubset(metadata.keys()):
                 failures.append("Metadata export is missing schema top-level fields")
             if not metadata["resources"] or not metadata["manifest"]["entries"]:

@@ -1,4 +1,6 @@
-# bio-record
+# 生物卷轴
+
+**湿实验记录与方案**
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 

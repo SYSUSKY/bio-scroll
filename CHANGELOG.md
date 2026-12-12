@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.9 — 2026-12-12
+
+- Renamed the project to **BioScroll / 生物卷轴**; the skill name and default repository are now `bio-scroll`. Display labels use `BioScroll` on OpenAI-facing metadata and `生物卷轴` on Doubao-facing metadata.
+- Updated the skill title, README titles, prompts, documentation, protocol-rubric references, and release archive layout to the new name. Release archives now extract to `bio-scroll/`.
+- Bumped the metadata schema to 1.2 and changed new exports to `bio-scroll-metadata`. The schema documents `bio-record-metadata` as a legacy type so older exports remain readable.
+- Updated the updater for `SYSUSKY/bio-scroll` and both `bio-scroll-*` and legacy `bio-record-*` release asset names. A compatibility asset is published for installations that still run the 0.9.8 updater.
+- Trimmed detailed changelog entries before 0.8.0; older notes remain in Git history.
+
 ## 0.9.8 — 2026-12-12
 
 - Moved the Chinese display name out of `SKILL.md`; `agents/openai.yaml` and `agents/doubao.yaml` remain the source for UI labels. `SKILL.md` now uses only generic frontmatter keys.
@@ -55,7 +63,6 @@
 
 - Rewrote unnecessary defensive negations as direct positive statements: scope disclaimers such as “does not replace the SOP / manual” now state the governing source instead; capability denials in the knowledge notes are phrased as limits or positive actions. Safety and integrity red lines are kept intact.
 - Added three optional role cards under `agents/roles/`: record-writer, protocol-planner, and stats-figure-reviewer, each wired into flows A, G, and I in `SKILL.md`.
-- Kept the `bio-record` name; agents platform metadata structure unchanged.
 - Regression README simplification checks skip installed packages, where READMEs are excluded from the update copy.
 
 ## 0.9.1 — 2026-12-12
@@ -105,33 +112,4 @@
 - Added an evidence-claim checklist to result analysis: evidence before claim, observation vs inference, traceable quantification, uncertainty, and retained negative/failed results.
 - Converted validator diagnostic messages to English while preserving Chinese section names, placeholders, and record schemas.
 
-## 0.7.0 — 2026-12-12
-
-- Added `scripts/export_metadata.py` to export record header, resources, design items, and manifest entries as JSON or split CSV files.
-- Added Protocol lifecycle fields to the local catalog: owner, review date, next review date, status, superseding source, and change note; search supports status and due-review filters.
-- Added `assets/design-checklist.json` and `references/protocol/design-checklist.md` for experimental unit, groups, replicates, controls, randomization, blinding, statistics, and raw-data exclusion rules.
-- Added lifecycle guidance in `references/protocol/protocol-lifecycle.md`, covering active, deprecated, superseded, archived states, review cadence, and reference-protection rules.
-- Updated planning generation, record validation, regression fixtures, SKILL routing, bilingual READMEs, and version metadata.
-
-## 0.6.0 — 2026-12-12
-
-- Added a standard key-resource table for antibodies, cells, plasmids, reagents, instruments, and software, with supplier, catalog/lot, clone/version, condition, validation, and optional identifiers.
-- Added `assets/reporting-guidelines.json` and concise checklist mappings for MIQE, MIFlowCyt, ARRIVE 2.0, REMBI, and basic MDAR items.
-- Added `scripts/manifest.py` to initialize, verify, and export a raw-data manifest with file role, path, type, size, SHA-256, and processed-file provenance.
-- Added project-layout and ID-traceability guidance, plus optional record header fields for issue ID, sample IDs, and manifest path.
-- Added minimal regression fixtures and `tests/run_regression.py` for record validation, manifest verification, knowledge/protocol search, and planning smoke tests.
-- Updated SKILL routing, field dictionary, reproducibility checklist, data-management guidance, bilingual README, and version metadata.
-
-## 0.5.0 — 2026-12-12
-
-- Added `references/writing/theory.md`: a compact guide to FINER, PICOT, SMART, Fisher's design principles, PDCA, ALCOA+, GLP, IMRaD, Gopen & Swan, MEAL, PDSA, 5 Whys/Ishikawa, and FAIR.
-- Added `agents/roles/theory-advisor.md`: an optional writing-theory role for diagnosing plans, records, and discussion paragraphs.
-- Added Flow K and lightweight theory checkpoints to record writing, experiment planning, and result analysis.
-- Updated `SKILL.md`, `VERSION`, README files, and `NOTICE.md` to 0.5.0.
-- No changes to record schemas, protocol catalog entries, or bundled third-party materials.
-
-## 0.4.0 — 2026-12-11
-
-- Added six record profiles: molecular cloning, PCR amplification, prokaryotic expression and purification, cell proliferation and toxicity, cell migration and invasion, and apoptosis detection.
-- Added the wet-lab knowledge base under `references/knowledge/` and the `search_knowledge.py` helper.
-- Added data-management guidance and anonymized institutional training notes.
+Earlier release notes are kept in Git history.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check for a newer bio-record release and optionally install it.
+"""Check for a newer bio-scroll release and optionally install it.
 
 The update source defaults to the organization private repository. If the
 network, GitHub CLI, authentication, or release asset cannot be reached, the
@@ -9,7 +9,7 @@ claiming the local copy is current.
 Usage:
     python scripts/update_skill.py --check
     python scripts/update_skill.py --apply
-    python scripts/update_skill.py --repo SYSUSKY/bio-record --apply
+    python scripts/update_skill.py --repo SYSUSKY/bio-scroll --apply
 """
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
-DEFAULT_REPO = "SYSUSKY/bio-record"
+DEFAULT_REPO = "SYSUSKY/bio-scroll"
 UPDATE_CHECK_FAILED = (
     "Update check could not be completed. Current version: v{version}. "
     "A newer version may exist; please check network, authentication, and release assets."
@@ -87,23 +87,24 @@ def remote_latest_tag(repo: str) -> str:
 
 
 def download_release(repo: str, tag: str, dest: Path) -> tuple[Path, Path | None]:
-    subprocess.run(
-        [
-            "gh",
-            "release",
-            "download",
-            tag,
-            "--repo",
-            repo,
-            "--dir",
-            str(dest),
-            "--pattern",
-            "bio-record-*-release.zip",
-        ],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    for pattern in ("bio-scroll-*-release.zip", "bio-record-*-release.zip"):
+        subprocess.run(
+            [
+                "gh",
+                "release",
+                "download",
+                tag,
+                "--repo",
+                repo,
+                "--dir",
+                str(dest),
+                "--pattern",
+                pattern,
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
     subprocess.run(
         [
             "gh",
@@ -121,11 +122,16 @@ def download_release(repo: str, tag: str, dest: Path) -> tuple[Path, Path | None
         text=True,
         check=False,
     )
-    zips = sorted(dest.glob("bio-record-*-release.zip"))
+    zips = sorted(dest.glob("bio-scroll-*-release.zip"))
+    if not zips:
+        zips = sorted(dest.glob("bio-record-*-release.zip"))
     if not zips:
         raise RuntimeError("Release archive was not downloaded")
     checksums = sorted(dest.glob("*.sha256"))
-    return zips[0], checksums[0] if checksums else None
+    checksum = next((path for path in checksums if path.name == f"{zips[0].name}.sha256"), None)
+    if checksum is None and checksums:
+        checksum = checksums[0]
+    return zips[0], checksum
 
 
 def sha256_file(path: Path) -> str:
@@ -189,7 +195,7 @@ def install_skill(source_root: Path, target: Path) -> None:
 
 
 def apply_update(repo: str, tag: str, install_dir: Path) -> None:
-    with tempfile.TemporaryDirectory(prefix="bio-record-update-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="bio-scroll-update-") as tmp:
         tmp_path = Path(tmp)
         zip_path, checksum_path = download_release(repo, tag, tmp_path)
         verify_checksum(zip_path, checksum_path)
@@ -198,7 +204,7 @@ def apply_update(repo: str, tag: str, install_dir: Path) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Check or install the latest bio-record release")
+    parser = argparse.ArgumentParser(description="Check or install the latest bio-scroll release")
     parser.add_argument("--repo", default=DEFAULT_REPO, help="GitHub owner/repository")
     parser.add_argument("--install-dir", default=str(SKILL_DIR), help="Skill directory to update")
     parser.add_argument("--check", action="store_true", help="Only check for a newer release")

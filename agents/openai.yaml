@@ -1,6 +1,6 @@
 interface:
-  display_name: "实验记录与方案"
-  short_description: "湿实验记录、Protocol 生命周期、设计清单与元数据导出"
-  default_prompt: "使用 bio-record 帮我整理实验记录并查询 Protocol"
+  display_name: "BioScroll"
+  short_description: "Biology Experiments: Records & Protocols"
+  default_prompt: "Use bio-scroll to organize my experiment records and look up protocols"
 policy:
   allow_implicit_invocation: true
