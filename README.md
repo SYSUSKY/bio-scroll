@@ -40,7 +40,7 @@ A dual-module wet-lab biology skill for experimental records, result analysis, p
 - Keep records, analysis, raw data, protocols, and materials traceable through a lightweight project layout and ID convention.
 - Record method substitutions, invalid-control outcomes, excluded samples, thresholds, and analysis-scope decisions in an optional lightweight decision log; ordinary routine choices stay in the discussion. The log captures rationale, evidence, and follow-up review.
 - Validate bundled profiles, reporting guidelines, design checklist, and protocol catalog schema, lifecycle values, and date formats.
-- Check the organization private repository for a newer release and install a verified backup-preserving update when requested.
+- Check the organization's private repository for a newer release and install a verified backup-preserving update when requested.
 - Build a clean, tested release archive with a SHA-256 checksum and extracted-package regression verification.
 
 ## Repository layout
@@ -51,7 +51,7 @@ A dual-module wet-lab biology skill for experimental records, result analysis, p
 - `references/`: recording rules, reproducibility checklist, result analysis, protocol planning, key-resource table, data manifest, decision log, project layout, anonymized examples, knowledge base, and writing guidance.
 - `tests/`: regression fixtures and runner.
 - `.github/workflows/ci.yml`: GitHub Actions workflow that runs configuration validation, compilation, and the regression suite on Python 3.11 and 3.13.
-- `agents/`: panel metadata configuration and optional role cards under `agents/roles/` (record writing, protocol planning, statistics and figure review, writing-theory advisor).
+- `agents/`: agent metadata configuration and optional role cards under `agents/roles/` (record writing, protocol planning, statistics and figure review, writing-theory advisor).
 
 ## Requirements and examples
 

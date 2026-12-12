@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0 — 2026-12-12
+
+- Promoted BioScroll to 1.0.0 as a fresh-install release. `VERSION`, `SKILL.md` metadata, release archive, and tag all use the same version.
+- Packaged the license and metadata cleanup: BioScroll attribution in `LICENSE-CODE`, `LICENSE-DOCS`, and `NOTICE.md`; `requirements.txt` identifies the BioScroll runtime dependency; the frontmatter validator accepts the standard `compatibility` key.
+- Bumped the metadata schema to 1.3. New exports use `bio-scroll-metadata` only, and `legacy_metadata_types` is removed.
+- Removed the legacy `bio-record-*` asset lookup from the updater. Release assets use `bio-scroll-*` only.
+- Removed pre-1.0.0 releases and tags. Changelog entries start at 0.9.0.
+
 ## 0.9.9 — 2026-12-12
 
 - Renamed the project to **BioScroll / 生物卷轴**; the skill name and default repository are now `bio-scroll`. Display labels use `BioScroll` on OpenAI-facing metadata and `生物卷轴` on Doubao-facing metadata.
