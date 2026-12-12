@@ -108,6 +108,19 @@ def norm_heading(heading: str) -> str:
     return h.strip()
 
 
+def norm_table_cell(text: str) -> str:
+    return (
+        str(text)
+        .strip()
+        .replace("（", "(")
+        .replace("）", ")")
+        .replace("：", ":")
+        .replace(" ", "")
+        .replace("\u3000", "")
+        .lower()
+    )
+
+
 def find_section(sections: list[dict[str, str]], name: str) -> dict[str, str] | None:
     target = norm_heading(name)
     for sec in sections:
@@ -155,7 +168,7 @@ def parse_tables(text: str) -> list[tuple[list[str], list[list[str]]]]:
 
 
 RESOURCE_COLUMN_ALIASES: dict[str, list[str]] = {
-    "category": ["类别", "类别/类型", "资源类别", "类型"],
+    "category": ["类别", "类别/类型", "资源类别"],
     "name": ["名称", "资源名称"],
     "supplier": ["供应商/来源", "供应商", "来源"],
     "catalog": ["货号/编号", "货号", "编号"],
@@ -474,8 +487,33 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
 
     for spec in prof.get("tables") or []:
         title = str(spec.get("title", "")).strip()
-        if title and title not in body:
+        if not title:
+            continue
+        if title not in body:
             rep.warn(f"Profile specialized table missing: {title}")
+            continue
+        expected = [norm_table_cell(str(c)) for c in spec.get("columns", [])]
+        matched = None
+        for header, rows in parse_tables(body):
+            if [norm_table_cell(h) for h in header] == expected:
+                matched = rows
+                break
+        if matched is None:
+            continue
+        defaults = [[norm_table_cell(c) for c in row] for row in spec.get("rows", [])]
+        filled = 0
+        for idx, row in enumerate(matched):
+            norm = [norm_table_cell(c) for c in row]
+            if not any(norm):
+                continue
+            if idx < len(defaults) and norm == defaults[idx]:
+                continue
+            filled += 1
+        if filled == 0:
+            if status == "定稿":
+                rep.err(f"Specialized table '{title}' has no filled rows; fill it or write 不适用")
+            else:
+                rep.warn(f"Specialized table '{title}' has no filled rows yet")
 
     # Procedure
     steps_sec = find_first(sections, ["步骤", "流程", "染色流程", "具体步骤"])

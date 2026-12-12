@@ -8,7 +8,7 @@ A dual-module wet-lab biology skill for experimental records, result analysis, p
 
 ### Module 1: Experimental records and result analysis
 
-- Generate record skeletons from 28 record profiles (including a generic fallback) and validate required fields, reproducibility, and traceability chains.
+- Generate record skeletons from 30 record profiles (including a generic fallback) and validate required fields, reproducibility, and traceability chains.
 - Organize observations, measurements, source file names, negative results, anomalies, and rework records.
 - Help analyze missing signals, contamination, abnormal bands, invalid controls, and other issues, then propose verifiable next steps.
 - Cover cell culture, primary cells, molecular cloning, PCR, protein expression and purification, flow cytometry, IHC/IF, microscopy and image analysis, plate-based functional assays, and lab safety.

@@ -31,10 +31,14 @@ def main() -> int:
 
     # 1. A compliant record passes strict validation.
     good = "tests/fixtures/records/good-cell-culture.md"
-    r = run(["scripts/check_record.py", good, "--strict"])
-    print(r.stdout)
-    if r.returncode != 0:
-        failures.append("Compliant record failed strict validation")
+    good_coip = "tests/fixtures/records/good-coip.md"
+    good_mihc = "tests/fixtures/records/good-multiplex-ihc.md"
+    good_myeloid = "tests/fixtures/records/good-myeloid.md"
+    for record_path in (good, good_coip, good_mihc, good_myeloid):
+        r = run(["scripts/check_record.py", record_path, "--strict"])
+        print(r.stdout)
+        if r.returncode != 0:
+            failures.append(f"Compliant record failed strict validation: {record_path}")
 
     # 1b. Shipped example records pass strict validation.
     for example in ("references/examples/compliant-record.md", "references/examples/failed-control-record.md"):
@@ -162,6 +166,11 @@ def main() -> int:
         "原代细胞分离": ["标本/分离回收表", "消化酶配方表"],
         "动物实验": ["纵向观察表", "存活/健康状况"],
         "电镜": ["样品与铜网记录表", "铜网/镍网编号"],
+        "免疫共沉淀": ["缓冲液与抑制剂配方表", "转染质粒与试剂表", "IP 抗体与磁珠表", "洗涤与洗脱记录表"],
+        "多重组化染色": ["标本来源与编号表", "染色标记（抗体 Panel）表", "试剂与缓冲液配制表", "逐轮染色记录表", "轮间脱色与洗脱表"],
+        "髓系细胞培养": ["Donor 铺板表", "分组与刺激矩阵", "抑制剂稀释表", "排板顺序表", "多日形态观察表"],
+        "B细胞培养": ["Donor/样本回收表", "分组与处理矩阵", "试剂稀释配方表"],
+        "T细胞培养": ["Donor/样本回收表", "分组与处理矩阵", "试剂稀释配方表"],
     }
     with tempfile.TemporaryDirectory() as tmp:
         for profile_type, expected in specialized_cases.items():
@@ -186,6 +195,74 @@ def main() -> int:
             if "类别" in record_text and "供应商/来源" in record_text and "货号/编号" in record_text:
                 continue
             failures.append(f"{profile_type} skeleton missing the standard resource table")
+
+    # 7d. Specialized tables must be filled before a record is finalized.
+    with tempfile.TemporaryDirectory() as tmp:
+        r = run([
+            "scripts/new_record.py", "--type", "髓系细胞培养",
+            "--title", "空表骨架", "--recorder", "匿名记录人",
+            "--date", "2026-12-12", "--outdir", tmp,
+        ])
+        print(r.stdout)
+        skeleton = next(Path(tmp).glob("*.md"), None)
+        if skeleton is None:
+            failures.append("Empty-table regression skeleton was not created")
+        else:
+            r = run(["scripts/check_record.py", str(skeleton)])
+            print(r.stdout)
+            if "no filled rows yet" not in r.stdout:
+                failures.append("Draft skeleton with empty specialized tables did not warn")
+
+    blank_source = (SKILL_DIR / "tests/fixtures/records/good-myeloid.md").read_text(encoding="utf-8")
+    blank_lines = []
+    for line in blank_source.splitlines():
+        if line.startswith("| 2-DG |") or line.startswith("| 6-AN（DMSO 溶解） |"):
+            cells = line.strip("|").split("|")
+            blank_lines.append("|" + "|".join(" " for _ in cells) + "|")
+        else:
+            blank_lines.append(line)
+    finalized = "\n".join(blank_lines).replace("status: 草稿", "status: 定稿")
+    blank_record = SKILL_DIR / "tests/fixtures/records/_tmp-final-blank.md"
+    blank_record.write_text(finalized, encoding="utf-8")
+    try:
+        r = run(["scripts/check_record.py", str(blank_record), "--strict"])
+        print(r.stdout)
+        if "no filled rows" not in r.stdout or r.returncode == 0:
+            failures.append("Final record with an empty specialized table was not blocked")
+    finally:
+        blank_record.unlink()
+
+    # 7e. Every declared specialized table reaches the Word export.
+    profiles = json.loads((SKILL_DIR / "assets" / "record-profiles.json").read_text(encoding="utf-8"))
+    from docx import Document
+
+    with tempfile.TemporaryDirectory() as tmp:
+        for profile_key, prof in profiles.items():
+            specs = prof.get("tables") or []
+            if not specs:
+                continue
+            outdir = Path(tmp) / profile_key.replace("/", "_")
+            outdir.mkdir()
+            r = run([
+                "scripts/new_record.py", "--type", profile_key,
+                "--title", f"出口检查 {profile_key}", "--recorder", "匿名记录人",
+                "--date", "2026-12-12", "--outdir", str(outdir),
+            ])
+            record = next(outdir.glob("*.md"), None)
+            docx_path = outdir / "export.docx"
+            if r.returncode != 0 or record is None:
+                failures.append(f"Word export skeleton generation failed: {profile_key}")
+                continue
+            r = run(["scripts/build_docx.py", str(record), "-o", str(docx_path)])
+            if r.returncode != 0 or not docx_path.exists():
+                failures.append(f"Word export failed: {profile_key}")
+                continue
+            document = Document(docx_path)
+            headers = [[cell.text.strip() for cell in table.rows[0].cells] for table in document.tables]
+            for spec in specs:
+                expected = [str(column).strip() for column in spec["columns"]]
+                if expected not in headers:
+                    failures.append(f"Word export missing specialized table: {profile_key} / {spec['title']}")
 
     example_files = [
         "references/examples/compliant-record.md",
@@ -227,6 +304,56 @@ def main() -> int:
         if not csv_prefix.with_suffix(".resources.csv").exists():
             failures.append("CSV resource table was not generated")
 
+        coip_json = Path(tmp) / "coip-metadata.json"
+        coip_record = SKILL_DIR / "tests/fixtures/records/good-coip.md"
+        r = run(["scripts/export_metadata.py", "--record", str(coip_record), "--manifest", str(manifest), "--out", str(coip_json)])
+        print(r.stdout)
+        if r.returncode != 0 or not coip_json.exists():
+            failures.append("Co-IP metadata JSON export failed")
+        else:
+            coip_metadata = json.loads(coip_json.read_text(encoding="utf-8"))
+            coip_names = [item.get("name", "") for item in coip_metadata["resources"]]
+            if len(coip_metadata["resources"]) != 4:
+                failures.append("Co-IP metadata exported an unexpected number of resources")
+            if any("Clone-FL01" in name and "/" in name for name in coip_names):
+                failures.append("Co-IP specialized antibody/beads table was duplicated as a resource")
+
+        myeloid_json = Path(tmp) / "myeloid-metadata.json"
+        myeloid_record = SKILL_DIR / "tests/fixtures/records/good-myeloid.md"
+        r = run(["scripts/export_metadata.py", "--record", str(myeloid_record), "--manifest", str(manifest), "--out", str(myeloid_json)])
+        print(r.stdout)
+        if r.returncode != 0 or not myeloid_json.exists():
+            failures.append("Myeloid metadata JSON export failed")
+        else:
+            myeloid_metadata = json.loads(myeloid_json.read_text(encoding="utf-8"))
+            tables = myeloid_metadata.get("specialized_tables") or []
+            required = {"id", "title", "section", "columns", "rows"}
+            if len(tables) != 5:
+                failures.append("Myeloid metadata did not export all five specialized tables")
+            for table in tables:
+                if not required.issubset(table.keys()):
+                    failures.append(f"Specialized table export missing fields: {table.get('id', '?')}")
+            if not any(
+                row.get("使用浓度", "").strip() for table in tables for row in table.get("rows", [])
+            ):
+                failures.append("Specialized table export lost recorded row values")
+
+        tables_csv = Path(tmp) / "myeloid-tables.csv"
+        r = run([
+            "scripts/export_metadata.py", "--record", str(myeloid_record), "--manifest", str(manifest),
+            "--format", "csv", "--section", "tables", "--out", str(tables_csv.with_suffix("")),
+        ])
+        print(r.stdout)
+        if r.returncode != 0 or not tables_csv.exists():
+            failures.append("Specialized table CSV export failed")
+        else:
+            with tables_csv.open(encoding="utf-8-sig", newline="") as fh:
+                table_rows = list(csv.DictReader(fh))
+            if not table_rows:
+                failures.append("Specialized table CSV export produced no rows")
+            elif not {"table_id", "row_index", "column", "value"}.issubset(table_rows[0].keys()):
+                failures.append("Specialized table CSV is missing long-format fields")
+
     # 9. Bundled configurations load and satisfy the expected schema.
     r = run(["scripts/validate_configs.py"])
     print(r.stdout)
@@ -240,6 +367,78 @@ def main() -> int:
         print(r.stdout)
         if r.returncode != 0 or not docx_path.exists() or docx_path.stat().st_size == 0:
             failures.append("Word document generation smoke test failed")
+
+        coip_docx = Path(tmp) / "coip-record.docx"
+        r = run(["scripts/build_docx.py", good_coip, "-o", str(coip_docx)])
+        print(r.stdout)
+        if r.returncode != 0 or not coip_docx.exists() or coip_docx.stat().st_size == 0:
+            failures.append("Co-IP Word document generation failed")
+        else:
+            from docx import Document
+
+            document = Document(coip_docx)
+            table_headers = [[cell.text for cell in table.rows[0].cells] for table in document.tables]
+            expected_headers = [
+                ["组分/缓冲液", "储存液或配方", "工作浓度/比例", "用量/体积", "备注"],
+                ["质粒/组分", "用量", "稀释液", "体积/条件", "备注"],
+                ["类型", "名称/克隆号", "用量/体积", "孵育条件", "备注"],
+                ["步骤", "缓冲液/试剂", "次数/体积", "离心/吸附条件", "备注"],
+            ]
+            if len(document.tables) != 6:
+                failures.append("Co-IP Word document does not contain the expected six tables")
+            for expected in expected_headers:
+                if expected not in table_headers:
+                    failures.append(f"Co-IP Word document missing specialized table: {expected}")
+
+        mihc_docx = Path(tmp) / "mihc-record.docx"
+        r = run(["scripts/build_docx.py", good_mihc, "-o", str(mihc_docx)])
+        print(r.stdout)
+        if r.returncode != 0 or not mihc_docx.exists() or mihc_docx.stat().st_size == 0:
+            failures.append("Multiplex IHC Word document generation failed")
+        else:
+            from docx import Document
+
+            document = Document(mihc_docx)
+            table_headers = [[cell.text for cell in table.rows[0].cells] for table in document.tables]
+            expected_headers = [
+                ["癌种/组织类型", "病例编号", "蜡块/切片编号", "切片厚度(μm)", "备注"],
+                ["轮次", "抗体", "公司", "货号", "稀释比例", "种属", "每张用量"],
+                ["试剂/缓冲液", "储存液或配方", "工作浓度/比例", "本次用量", "备注"],
+                ["轮次", "日期", "抗体(稀释比例、种属)", "修复或洗脱方式", "二抗 HRP", "显色系统及时间", "苏木素染色时长"],
+                ["步骤", "试剂/条件", "时间", "温度", "判据/备注"],
+            ]
+            if len(document.tables) != 6:
+                failures.append("Multiplex IHC Word document does not contain the expected six tables")
+            for expected in expected_headers:
+                if expected not in table_headers:
+                    failures.append(f"Multiplex IHC Word document missing specialized table: {expected}")
+            if not any(p.text.startswith("2026-12-") and p.style.name == "Heading 3" for p in document.paragraphs):
+                failures.append("Multiplex IHC Word document lost per-day date headings")
+
+        myeloid_docx = Path(tmp) / "myeloid-record.docx"
+        r = run(["scripts/build_docx.py", good_myeloid, "-o", str(myeloid_docx)])
+        print(r.stdout)
+        if r.returncode != 0 or not myeloid_docx.exists() or myeloid_docx.stat().st_size == 0:
+            failures.append("Myeloid culture Word document generation failed")
+        else:
+            from docx import Document
+
+            document = Document(myeloid_docx)
+            table_headers = [[cell.text for cell in table.rows[0].cells] for table in document.tables]
+            expected_headers = [
+                ["Donor", "细胞类型", "孔板", "孔数", "每孔密度", "培养体系"],
+                ["组别", "Donor", "刺激/抑制剂", "工作浓度", "加入体积", "复孔"],
+                ["抑制剂", "储存浓度", "使用浓度", "稀释比例", "500 μL 体系加入量", "处理时长"],
+                ["行", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"],
+                ["日期/Day", "Donor", "组别", "密度/融合度", "形态", "备注/照片编号"],
+            ]
+            if len(document.tables) != 6:
+                failures.append("Myeloid culture Word document does not contain the expected six tables")
+            for expected in expected_headers:
+                if expected not in table_headers:
+                    failures.append(f"Myeloid culture Word document missing specialized table: {expected}")
+            if not any(p.text.startswith("2026-12-") and p.style.name == "Heading 3" for p in document.paragraphs):
+                failures.append("Myeloid culture Word document lost per-day date headings")
 
     # 11. Missing front-matter fields are rejected with a clear diagnostic.
     with tempfile.TemporaryDirectory() as tmp:

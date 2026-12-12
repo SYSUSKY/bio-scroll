@@ -20,7 +20,7 @@ if hasattr(sys.stdout, "reconfigure"):
 SKILL_DIR = Path(__file__).resolve().parent.parent
 
 RESOURCE_COLUMNS = {
-    "category": ["类别", "类别/类型", "资源类别", "类型", "category", "type"],
+    "category": ["类别", "类别/类型", "资源类别", "category", "type"],
     "name": ["名称", "资源名称", "name", "resource"],
     "supplier": ["供应商/来源", "供应商", "来源", "supplier", "source"],
     "catalog": ["货号/编号", "货号", "编号", "catalog", "catalog number", "item no."],
@@ -101,6 +101,140 @@ def match_column(header: str, aliases: list[str]) -> bool:
     return any(a.lower() == h or a.lower() in h for a in aliases)
 
 
+def norm_cell(text: str) -> str:
+    return (
+        str(text)
+        .strip()
+        .replace("（", "(")
+        .replace("）", ")")
+        .replace("：", ":")
+        .replace(" ", "")
+        .replace("\u3000", "")
+        .lower()
+    )
+
+
+def norm_heading(text: str) -> str:
+    return re.sub(r"^[一二三四五六七八九十]+\s*[、.．]\s*", "", str(text).strip()).strip()
+
+
+def load_profiles() -> dict[str, dict]:
+    path = SKILL_DIR / "assets" / "record-profiles.json"
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def resolve_profile(profiles: dict[str, dict], type_name: str) -> dict:
+    if type_name in profiles:
+        return profiles[type_name]
+    low = type_name.strip().lower()
+    for key, prof in profiles.items():
+        if key.lower() == low:
+            return prof
+        for alias in prof.get("aliases", []):
+            if str(alias).lower() == low:
+                return prof
+    for key, prof in profiles.items():
+        if key != "default" and (key in type_name or type_name in key):
+            return prof
+    return profiles.get("default", {})
+
+
+def find_table_by_title(text: str, title: str) -> tuple[list[str], list[list[str]]] | None:
+    lines = text.splitlines()
+    for index, line in enumerate(lines):
+        stripped = line.strip()
+        if not stripped.startswith("**") or stripped.strip("*").strip() != title:
+            continue
+        cursor = index + 1
+        while cursor < len(lines) and not lines[cursor].strip():
+            cursor += 1
+        block = []
+        while cursor < len(lines) and lines[cursor].strip().startswith("|"):
+            block.append(lines[cursor])
+            cursor += 1
+        if not block:
+            continue
+        tables = parse_tables("\n".join(block))
+        if tables:
+            return tables[0]
+    return None
+
+
+def extract_specialized_tables(sections: list[dict[str, str]], profile: dict) -> list[dict[str, object]]:
+    specs = profile.get("tables") or []
+    if not specs:
+        return []
+    parsed = []
+    for sec in sections:
+        heading = norm_heading(sec["heading"])
+        for headers, rows in parse_tables(sec["content"]):
+            parsed.append((heading, [norm_cell(h) for h in headers], headers, rows))
+    tables: list[dict[str, object]] = []
+    for spec in specs:
+        title = str(spec.get("title", "")).strip()
+        expected = [norm_cell(c) for c in spec.get("columns", [])]
+        target_section = norm_heading(spec.get("section", ""))
+        hit = next(
+            (item for item in parsed if item[0] == target_section and item[1] == expected),
+            None,
+        )
+        if hit is None:
+            hit = next((item for item in parsed if item[1] == expected), None)
+        if hit is None and title:
+            for sec in sections:
+                found = find_table_by_title(sec["content"], title)
+                if found is not None:
+                    hit = (norm_heading(sec["heading"]), [norm_cell(h) for h in found[0]], found[0], found[1])
+                    break
+        if hit is None:
+            continue
+        heading, _, headers, rows = hit
+        exact_header = [norm_cell(h) for h in headers] == expected
+        defaults = [[norm_cell(c) for c in row] for row in spec.get("rows", [])]
+        exported_rows = []
+        for idx, row in enumerate(rows):
+            norm = [norm_cell(c) for c in row]
+            if not any(norm):
+                continue
+            if exact_header and idx < len(defaults) and norm == defaults[idx]:
+                continue
+            exported_rows.append(
+                {headers[i]: (row[i].strip() if i < len(row) else "") for i in range(len(headers))}
+            )
+        tables.append(
+            {
+                "id": str(spec.get("id", "")),
+                "title": title,
+                "section": spec.get("section", heading),
+                "columns": [str(c) for c in headers],
+                "rows": exported_rows,
+            }
+        )
+    return tables
+
+
+def flatten_tables(tables: list[dict[str, object]]) -> list[dict[str, object]]:
+    rows: list[dict[str, object]] = []
+    for table in tables:
+        columns = [str(c) for c in table.get("columns", [])]
+        for index, row in enumerate(table.get("rows", []), start=1):
+            for column in columns:
+                value = str(row.get(column, "")).strip()  # type: ignore[union-attr]
+                if not value:
+                    continue
+                rows.append(
+                    {
+                        "table_id": table.get("id", ""),
+                        "table_title": table.get("title", ""),
+                        "section": table.get("section", ""),
+                        "row_index": index,
+                        "column": column,
+                        "value": value,
+                    }
+                )
+    return rows
+
+
 def extract_resources(sections: list[dict[str, str]]) -> list[dict[str, str]]:
     resources: list[dict[str, str]] = []
     for sec in sections:
@@ -154,9 +288,10 @@ def build_metadata(record: Path, manifest_path: Path | None) -> dict[str, object
     sections = split_sections(body)
     title_match = re.search(r"^#\s+(.+)$", body, flags=re.M)
     resources = extract_resources(sections)
+    profile = resolve_profile(load_profiles(), fm.get("experiment_type", "").strip())
     manifest = load_manifest(manifest_path)
     return {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "metadata_type": "bio-record-metadata",
         "record": {
             **fm,
@@ -164,6 +299,7 @@ def build_metadata(record: Path, manifest_path: Path | None) -> dict[str, object
             "sections": [sec["heading"] for sec in sections],
         },
         "resources": resources,
+        "specialized_tables": extract_specialized_tables(sections, profile),
         "design": extract_design(sections),
         "manifest": manifest,
     }
@@ -185,7 +321,7 @@ def main() -> None:
     parser.add_argument("--manifest", help="Raw-data manifest JSON")
     parser.add_argument("--format", choices=["json", "csv"], default="json")
     parser.add_argument("--out", help="Output file or CSV prefix")
-    parser.add_argument("--section", choices=["record", "resources", "manifest", "all"], default="all")
+    parser.add_argument("--section", choices=["record", "resources", "tables", "manifest", "all"], default="all")
     args = parser.parse_args()
 
     record = Path(args.record).expanduser().resolve()
@@ -202,9 +338,11 @@ def main() -> None:
     base = Path(args.out).expanduser().resolve() if args.out else record.with_suffix(".metadata")
     base.parent.mkdir(parents=True, exist_ok=True)
     record_row = {**metadata["record"], **metadata["design"]}
+    tables = metadata.get("specialized_tables") or []
     sections = {
         "record": [record_row],
         "resources": metadata["resources"],
+        "tables": flatten_tables(tables),
         "manifest": (metadata["manifest"] or {}).get("entries", []) if isinstance(metadata["manifest"], dict) else [],
     }
     selected = [args.section] if args.section != "all" else list(sections)

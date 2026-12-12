@@ -1,12 +1,13 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "metadata_type": "bio-record-metadata",
-  "description": "Structured metadata exported from a bio-record experiment record, resource table, design summary, and raw-data manifest.",
+  "description": "Structured metadata exported from a bio-record experiment record, resource table, specialized operation tables, design summary, and raw-data manifest.",
   "top_level_fields": [
     "schema_version",
     "metadata_type",
     "record",
     "resources",
+    "specialized_tables",
     "design",
     "manifest"
   ],
@@ -35,6 +36,13 @@
     "validation",
     "notes"
   ],
+  "specialized_table_fields": [
+    "id",
+    "title",
+    "section",
+    "columns",
+    "rows"
+  ],
   "design_fields": [
     "experimental_unit",
     "replicates",
@@ -58,6 +66,7 @@
   "csv_outputs": {
     "record": "One row with record header and extracted design fields.",
     "resources": "One row per standardized key resource.",
+    "tables": "One row per non-empty cell of a specialized table, with table id, section, row index, column, and value.",
     "manifest": "One row per verified raw-data or processed-data entry."
   },
   "compatibility": {

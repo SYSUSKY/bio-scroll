@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.9.6 — 2026-12-12
+
+- Restored Co-IP specialized operation tables: buffer/inhibitor recipe, transfection plasmids and reagents, IP antibody/beads, and wash/elution record.
+- Split multiplex IHC into its own profile with sample matrix, antibody panel, reagent mix, per-round staining, and stripping tables; it no longer routes through the IHC/IF profile.
+- Split myeloid culture into its own profile with donor plating, group/stimulation matrix, inhibitor dilution, plate layout, and multi-day morphology tables; fibroblast culture stays on the general cell-culture profile.
+- Added a cell count/density column to the cell-culture status table.
+- B and T cell profiles now include a material section, so their skeletons carry the standard resource table.
+- Final-state records must fill each profile's specialized tables; an all-blank table is an error, while draft records get a warning.
+- Metadata export schema 1.1 adds `specialized_tables` (id, title, section, columns, filled rows) and a long-format tables CSV; tables are matched by header and fall back to the bold table title for older records with custom columns.
+- Resource extraction now recognizes only standard resource tables; Panel, recipe, and other operation tables are no longer duplicated as resource entries during validation and metadata export.
+- Added regression coverage for Co-IP, multiplex IHC, and myeloid strict fixtures, plus a Word-export check that every declared specialized table reaches the generated document across all table-bearing profiles; updated the template index, field dictionary, and profile counts.
+
 ## 0.9.5 — 2026-12-12
 
 - Restored original-lab-template specialized operation tables for supported wet-lab types: donor/sample recovery, treatment matrix, reagent dilution, antibody/flow panel, tissue extraction, plate/well layout, staining round, longitudinal observation, EM grid, and cloning/packaging recipe tables.
