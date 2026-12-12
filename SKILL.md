@@ -2,7 +2,7 @@
 name: bio-scroll
 license: "Apache-2.0 AND CC-BY-4.0"
 metadata:
-  version: "1.0.2"
+  version: "1.0.3"
 description: 面向生物学湿实验的实验记录、结果分析、Protocol 检索与实验计划。用于把纸质笔记、语音、照片和仪器导出整理成实验记录或记录本，补写和修订记录；校验关键资源、原始数据、manifest 与 SHA-256，导出 JSON/CSV 元数据；分析 Western blot、qPCR、流式、ELISA、ELISpot、IHC/IF、多重组化染色、Co-IP、显微成像、细胞、动物、电镜、克隆、蛋白纯化或细胞功能实验的结果与失败原因；检索和管理 Protocol 版本，设计分组、对照、重复、盲法和统计安排，撰写预实验方案或教学 SOP；查询湿实验知识库及 MIQE/MIFlowCyt/ARRIVE/REMBI/MDAR 报告项。仅用于湿实验；纯生信分析、临床病历、论文方法学写作，以及与湿实验无关的通用写作和去 AI 痕迹任务不使用。
 ---
 
@@ -233,7 +233,7 @@ description: 面向生物学湿实验的实验记录、结果分析、Protocol �
 - `references/record/`：字段词典、模板索引、复现性清单、风格表、记录规则、历史方法对照、数据管理、关键资源表、manifest、决策日志和项目目录规则。
 - `references/institution/`：匿名化的本实验室设备、试剂货号、常用配方和商业试剂盒要点（`lab-inventory.md`）。
 - `references/examples/`：匿名合规记录、失败记录、教学 SOP 和改前/改后写法对照。
-- `references/knowledge/`：核酸提取与质量评估、电泳与转膜、分子克隆、末端保护碱基、PCR 变体与定量、文库构建与筛选、原核表达与纯化、细胞培养、原代细胞、流式、IHC/IF、显微成像、微孔板功能实验和实验室安全。
+- `references/knowledge/`：核酸提取与质量评估、电泳与转膜、分子克隆、RNA 干扰、末端保护碱基、PCR 变体与定量、文库构建与筛选、原核表达与纯化、细胞培养、原代细胞、流式、IHC/IF、显微成像、微孔板功能实验和实验室安全。
 - `references/writing/`：写作理论速查（问题与设计、记录规范、段落逻辑）、中文自然化与去 AI 腔（`references/writing/plain-language.md`）、选题与风险判断（`references/writing/experiment-strategy.md`）。
 - `agents/roles/`：可选角色卡（记录撰写、方案设计、统计与图表审阅、写作理论顾问），分别对应流程 A、G、E、J。
 - `assets/reporting-guidelines.json`：实验类型到 MIQE/MIFlowCyt/ARRIVE/REMBI/MDAR 检查项的映射。

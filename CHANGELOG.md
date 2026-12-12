@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.3 — 2026-12-12
+
+- Added `references/knowledge/rna-interference.md`: siRNA/shRNA mechanism, 19–21 nt duplex and 3′ overhang conventions, target-site selection, seed-region off-target screening, transfection controls, and troubleshooting for failed knockdown.
+- Expanded `cell-culture.md` with transfection method selection and controls, incubator water-pan maintenance, reagent ownership/stocking, and virus-waste inactivation; sections renumbered accordingly.
+- Expanded `electrophoresis.md` with lysis-buffer selection, SDS/DTT denaturation conditions, and a two-antibody stripping protocol (1 M NaCl, 37 °C, 30 min).
+- Expanded `primary-cells.md` with collagenase IV/DNase I stock dilutions (1:80 and 1:40), lymph-node lymphocyte isolation, and a stepwise low-yield troubleshooting order.
+- Expanded `ihc-if.md` with PAP/ABC/polymer/TSA signal amplification, fluorophore species pairing, wet mounting, paraffin vs frozen section boundaries, and section-defect troubleshooting.
+- Expanded `molecular-cloning.md` with the four functional parts of a vector, pGL3 reporter variants, retrovirus/lentivirus/adenovirus/AAV comparison, shRNA cassette structure, and 1:500–1:1,000 scale-up inoculation.
+- Expanded `lab-safety.md` with RCF/rpm conversion, small-tube speed limits, and an ultracentrifuge section covering balance tolerance, density-based speed derating, buckets, tube materials, vacuum release, and rotor care.
+- Expanded `microscopy-imaging.md` with whole-slide imaging practice and light-source/switch-off rules; added section-defect troubleshooting.
+- Expanded `data-management.md` with server/shared-storage upload rules and the principle that internal addresses and credentials stay out of public repositories.
+- Updated `references/knowledge/index.md` with the new RNA-interference note and two additional workflow routes.
+- Sources: 2025 new-student training materials, distilled and anonymized (no names, room numbers, internal addresses, or internal construct codes); manufacturer parameters are cited as manufacturer claims, not local validation.
+
 ## 1.0.2 — 2026-12-12
 
 - Corrected the AM9738 inventory entry: it is Invitrogen TRI Reagent Solution, not TRIzol Reagent. The manual RNA purity range is recorded as A260/280 1.8–2.2; any local release threshold is kept separate from the manufacturer range.

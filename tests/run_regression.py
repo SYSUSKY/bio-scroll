@@ -747,6 +747,7 @@ def main() -> int:
         "pcr-variants.md",
         "library-screening.md",
         "restriction-flanking-bases.md",
+        "rna-interference.md",
     ]
     for name in knowledge_notes:
         if not (SKILL_DIR / "references" / "knowledge" / name).exists():

@@ -1,6 +1,6 @@
 # 湿实验知识库索引
 
-本目录把核酸提取、电泳与转膜、分子克隆、PCR 变体、文库筛选、细胞培养、原代细胞、流式、组化、微孔板检测、安全与数据管理的通用知识集中整理，供模块一的记录撰写、模块二的方法选择和教学 SOP 共用。
+本目录把核酸提取、电泳与转膜、分子克隆、RNA 干扰、PCR 变体、文库筛选、细胞培养、原代细胞、流式、组化、微孔板检测、安全与数据管理的通用知识集中整理，供模块一的记录撰写、模块二的方法选择和教学 SOP 共用。
 
 知识库回答“这类实验通常怎么做、关键参数在哪里、失败先查什么”。本次操作以本机构现行 SOP、试剂盒说明书和仪器手册为准；记录只写本次实际完成的步骤。
 
@@ -20,6 +20,7 @@
 | 流式细胞术 | `flow-cytometry.md` | panel 设计、补偿、表面/胞内染色、周期/凋亡、分选、marker 选择 | 流式细胞术、流式分选、细胞凋亡检测 |
 | 免疫组化与免疫荧光 | `ihc-if.md` | 取材固定、抗原修复、封闭、抗体、显色、多标、对照与判读 | 免疫组化/免疫荧光 |
 | 显微成像与图像分析 | `microscopy-imaging.md` | 物镜倍率、通道、曝光、原始图、ROI/阈值、对照与图像处理链 | 显微成像与图像分析 |
+| RNA 干扰 | `rna-interference.md` | siRNA/shRNA 靶点设计、转染与对照、敲低无效或毒性排查 | 敲低/过表达、RNA 提取与 qPCR |
 | 微孔板与细胞功能 | `plate-assays.md` | MTT/CCK-8、BrdU/CFSE、Transwell、划痕、ELISA/ELISpot、Seahorse | 细胞增殖与毒性、细胞迁移与侵袭、ELISA、ELISpot、Seahorse |
 | 实验室安全 | `lab-safety.md` | 生物/化学安全、离心、液氮、灭菌、废物、急救 | 所有类型 |
 | 数据管理 | `../record/data-management.md` | 原始数据命名、双索引、备份、归档、交接 | 所有类型 |
@@ -58,6 +59,8 @@
 | 分离、转膜与显影 | `electrophoresis.md` | `protein-expression.md`（表达检测） |
 | 表达与纯化 | `protein-expression.md` | `electrophoresis.md`（纯度判断） |
 | 建库与筛选 | `library-screening.md` | `nucleic-acid-prep.md`（DNA 质量） |
+| 敲低/过表达 | `rna-interference.md` | `molecular-cloning.md`（载体）、`cell-culture.md`（转染） |
+| 图像采集与定量 | `microscopy-imaging.md` | `ihc-if.md`（染色判读） |
 
 ## 五、引用与许可
 
