@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.1 — 2026-12-12
+
+- `build_docx.py` now prints a post-export layout checklist based on the actual table column counts: wide tables, 6–7-column tables without width presets, page breaks, image-embedding limits, and PDF verification.
+- Added `references/record/docx-layout-checklist.md`: concrete fixes for 16-column loading tables, 11-column resource tables, antibody/reagent tables, column-width post-processing with `python-docx`, page breaks, image placeholders, and PDF inspection.
+- Routed the checklist from `SKILL.md` flow A (new record) and flow D (institutional template); updated the `references/record/` index.
+- Added regression checks for the checklist output and reference file.
+
 ## 1.1.0 — 2026-12-12
 
 - Added `references/foundations/`: six English foundational theory notes plus an index, covering molecular biology and gene expression, synthetic biology and enzyme engineering, cell metabolism and metabolic engineering, experimental design and statistics, transcriptomics and cell-based assays, and the tumor immune microenvironment.

@@ -2,7 +2,7 @@
 name: bio-scroll
 license: "Apache-2.0 AND CC-BY-4.0"
 metadata:
-  version: "1.1.0"
+  version: "1.1.1"
 description: 面向生物学湿实验的实验记录、结果分析、Protocol 检索与实验计划。用于把纸质笔记、语音、照片和仪器导出整理成实验记录或记录本，补写和修订记录；校验关键资源、原始数据、manifest 与 SHA-256，导出 JSON/CSV 元数据；分析 Western blot、qPCR、流式、ELISA、ELISpot、IHC/IF、多重组化染色、Co-IP、显微成像、细胞、动物、电镜、克隆、蛋白纯化或细胞功能实验的结果与失败原因；检索和管理 Protocol 版本，设计分组、对照、重复、盲法和统计安排，撰写预实验方案或教学 SOP；查询湿实验知识库、基础理论笔记及 MIQE/MIFlowCyt/ARRIVE/REMBI/MDAR 报告项。仅用于湿实验；纯生信分析、临床病历、论文方法学写作，以及与湿实验无关的通用写作和去 AI 痕迹任务不使用。
 ---
 
@@ -81,6 +81,8 @@ description: 面向生物学湿实验的实验记录、结果分析、Protocol �
    python scripts/build_docx.py <记录.md> -o <记录.docx>
    ```
 
+   `build_docx.py` 结束时会打印版面检查提示；按提示核对宽表、列宽、分页和图片嵌入限制，细节见 `references/record/docx-layout-checklist.md`。模板导出同样适用。
+
 8. **回报缺口。** 列出待补字段、待确认参数和缺失原始数据。
 
 ## 流程 B：补写与修订
@@ -125,7 +127,7 @@ description: 面向生物学湿实验的实验记录、结果分析、Protocol �
 - 不改模板原件；`build_docx.py --template <模板路径>` 复制后填写。
 - 模板提供版式；填完后按 `config.json` 强制中文字体和 Times New Roman，覆盖模板里的主题字体与直接格式。
 - 可把待填格改成 `{{字段名}}` 占位符；或在 `assets/institution/config.json` 的 `cell_mapping` 写行标题到表格/行/列的映射。
-- 生成后逐格核对：模板示例值（细胞名、编号、XX、序列）必须被替换或标待补。细节见 `references/record/institution-adapter.md`。
+- 生成后逐格核对：模板示例值（细胞名、编号、XX、序列）必须被替换或标待补。同时按 `build_docx.py` 的版面提示检查模板表格是否被挤压，细节见 `references/record/institution-adapter.md` 和 `references/record/docx-layout-checklist.md`。
 
 ## 流程 E：结果分析
 
@@ -247,7 +249,7 @@ description: 面向生物学湿实验的实验记录、结果分析、Protocol �
 - `assets/legacy-methods/`：匿名化整理后的历史方法文本。
 - `assets/protocol-library/catalog/`：52 条来源目录、许可审计和引用。
 - `assets/protocol-library/docs/`：Protocol 模板、结果判读清单、评分表、覆盖矩阵、排除说明。
-- `references/record/`：字段词典、模板索引、复现性清单、风格表、记录规则、历史方法对照、数据管理、关键资源表、manifest、决策日志和项目目录规则。
+- `references/record/`：字段词典、模板索引、复现性清单、风格表、记录规则、历史方法对照、数据管理、关键资源表、manifest、决策日志、Word 版面检查和项目目录规则。
 - `references/institution/`：匿名化的本实验室设备、试剂货号、常用配方和商业试剂盒要点（`lab-inventory.md`）。
 - `references/examples/`：匿名合规记录、失败记录、教学 SOP 和改前/改后写法对照。
 - `references/knowledge/`：核酸提取与质量评估、电泳与转膜、分子克隆、RNA 干扰、末端保护碱基、PCR 变体与定量、文库构建与筛选、原核表达与纯化、细胞培养、原代细胞、流式、IHC/IF、显微成像、微孔板功能实验和实验室安全。

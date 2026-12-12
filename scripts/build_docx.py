@@ -855,6 +855,33 @@ def build_compile(paths: list[Path], out_path: Path, cfg: dict,
     print(f"Generated notebook: {out_path} ({len(recs)} records)")
 
 
+LAYOUT_REF = "references/record/docx-layout-checklist.md"
+
+
+def print_layout_report(out_path: Path) -> None:
+    """Print a short post-export checklist so callers can finish Word layout."""
+    try:
+        doc = Document(out_path)
+    except Exception as exc:  # pragma: no cover - defensive
+        print(f"Layout check skipped: could not reopen {out_path} ({exc})")
+        return
+    counts = sorted({len(table.columns) for table in doc.tables})
+    wide = [n for n in counts if n >= 8]
+    medium = [n for n in counts if 6 <= n < 8]
+
+    print("\n[BioScroll] Word 导出后版面检查：")
+    if wide:
+        cols = "、".join(str(n) for n in wide)
+        print(f"- 宽表：检测到 {cols} 列表格。点样表用 MK/M1–M3/V1–V3/G1–G3 缩写并加图例；资源表可拆成抗体、试剂、仪器三张，避免货号/批号断行。")
+    if medium:
+        cols = "、".join(str(n) for n in medium)
+        print(f"- 6–7 列表格：检测到 {cols} 列。脚本没有内置列宽预设；重点检查公司名、货号、批号是否从中间断行，必要时在 Word 中调宽或降到 9.5–10 pt。")
+    print("- 分页：检查表格是否跨页、标题是否孤行；必要时在大表前加分页。")
+    print("- 图片：build_docx.py 只写文件名，不嵌入图片；需要时手动插入，模拟图必须标注“模拟示意图”。")
+    print("- 复核：转 PDF 逐页检查宽表断行、跨页表头、空白页和页脚。")
+    print(f"  细节与后处理示例：{LAYOUT_REF}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Convert Markdown records to lab-format Word")
     parser.add_argument("files", nargs="+", help="One or more .md record files")
@@ -905,6 +932,7 @@ def main() -> None:
         build_single(files[0], out_path, cfg, template)
 
     print("Note: TOC and page fields may require F9 on first open; automatic field update is enabled in document settings.")
+    print_layout_report(out_path)
 
 
 if __name__ == "__main__":

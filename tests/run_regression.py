@@ -368,6 +368,12 @@ def main() -> int:
         docx_path = Path(tmp) / "record.docx"
         r = run(["scripts/build_docx.py", good, "-o", str(docx_path)])
         print(r.stdout)
+        if "[BioScroll] Word 导出后版面检查" not in r.stdout:
+            failures.append("Word export did not print the post-export layout checklist")
+        if "references/record/docx-layout-checklist.md" not in r.stdout:
+            failures.append("Word export layout checklist lacks the reference path")
+        if not (SKILL_DIR / "references/record/docx-layout-checklist.md").exists():
+            failures.append("Word layout checklist reference is missing")
         if r.returncode != 0 or not docx_path.exists() or docx_path.stat().st_size == 0:
             failures.append("Word document generation smoke test failed")
         else:
