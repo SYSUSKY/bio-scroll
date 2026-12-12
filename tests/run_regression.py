@@ -152,6 +152,41 @@ def main() -> int:
             if "条带命名" not in wb_text:
                 failures.append("WB record missing band-naming prompt")
 
+    # 7c. Original-template specialized tables are generated in the record skeleton.
+    specialized_cases: dict[str, list[str]] = {
+        "组织蛋白提取": ["组织蛋白提取记录表", "组织重量(mg)", "裂解液体积(µL)"],
+        "ELISA": ["96 孔板排布", "抗体稀释配方表", "稀释比例"],
+        "RNA提取与qPCR": ["RNA 质检表", "逆转录 Mix 表", "qPCR Mix 表", "板位/管号表"],
+        "流式细胞术": ["抗体 Panel 表", "缓冲液配方表", "克隆号"],
+        "免疫组化/免疫荧光": ["逐轮染色记录表", "苏木素染色时长"],
+        "原代细胞分离": ["标本/分离回收表", "消化酶配方表"],
+        "动物实验": ["纵向观察表", "存活/健康状况"],
+        "电镜": ["样品与铜网记录表", "铜网/镍网编号"],
+    }
+    with tempfile.TemporaryDirectory() as tmp:
+        for profile_type, expected in specialized_cases.items():
+            r = run([
+                "scripts/new_record.py", "--type", profile_type,
+                "--title", f"示例 {profile_type}", "--recorder", "匿名记录人",
+                "--date", "2026-12-12", "--outdir", tmp,
+            ])
+            print(r.stdout)
+            if r.returncode != 0:
+                failures.append(f"Specialized-table record generation failed: {profile_type}")
+                continue
+            slug = profile_type.replace("/", "")
+            record_path = next(Path(tmp).glob(f"*{slug}*.md"), None)
+            if record_path is None:
+                failures.append(f"Specialized-table record was not created: {profile_type}")
+                continue
+            record_text = record_path.read_text(encoding="utf-8")
+            for needle in expected:
+                if needle not in record_text:
+                    failures.append(f"{profile_type} skeleton missing specialized table field: {needle}")
+            if "类别" in record_text and "供应商/来源" in record_text and "货号/编号" in record_text:
+                continue
+            failures.append(f"{profile_type} skeleton missing the standard resource table")
+
     example_files = [
         "references/examples/compliant-record.md",
         "references/examples/failed-control-record.md",
@@ -249,6 +284,26 @@ def main() -> int:
         failures.append("Validator did not report an empty profile sections list")
     if not any("empty item" in item for item in validator_errors):
         failures.append("Validator did not report an empty design checklist item")
+
+    # 13b. Profile validator rejects malformed specialized tables.
+    table_errors: list[str] = []
+    vc.validate_profiles(
+        {
+            "default": {"sections": ["实验结果", "结果小结", "讨论思考"]},
+            "bad-table": {
+                "sections": ["实验设计与安排", "实验结果", "结果小结", "讨论思考"],
+                "tables": [
+                    {"id": "missing-section", "section": "不存在章节", "title": "缺章节", "columns": ["A"], "rows": [[""]]},
+                    {"id": "bad-columns", "section": "实验设计与安排", "title": "缺列", "columns": [], "rows": []},
+                    {"id": "short-row", "section": "实验设计与安排", "title": "短行", "columns": ["A", "B"], "rows": [[""]]},
+                ],
+            },
+        },
+        table_errors,
+    )
+    for expected in ("references missing section", "needs non-empty columns", "must match 2 columns"):
+        if not any(expected in item for item in table_errors):
+            failures.append(f"Profile table validator did not report: {expected}")
 
     # 14. Catalog validator rejects duplicate, license-action, path, and reference errors.
     with tempfile.TemporaryDirectory() as tmp:

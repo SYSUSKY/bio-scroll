@@ -428,11 +428,16 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
             tables = parse_tables(material["content"])
             for header, _ in tables:
                 joined = " ".join(header)
+                header_set = set(header)
+                recipe_markers = {"稀释比例", "原液体积", "缓冲液体积", "配方", "用量/体积"}
+                panel_markers = {"克隆号", "通道", "用量/test", "种属"}
+                is_recipe = bool(recipe_markers & header_set)
+                is_panel = bool(panel_markers & header_set)
                 if ("批号" not in joined) and ("Lot" not in joined) and ("货号" in joined):
                     rep.info("Material table has no lot/clone column; add lot for traceability")
-                if ("试剂" in joined or "抗体" in joined or "材料" in joined) and "货号" not in joined:
+                if not is_recipe and (("试剂" in joined or "抗体" in joined or "材料" in joined) and "货号" not in joined):
                     rep.warn("Material/antibody table is missing the catalog number column")
-                if "抗体" in joined:
+                if "抗体" in joined and is_panel:
                     for need in ("公司", "货号", "种属"):
                         if need not in joined:
                             rep.warn(f"Antibody table is missing the '{need}' column")
@@ -466,6 +471,11 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
             rep.warn("Key table missing rows: " + ", ".join(missing_rows))
         if empty_rows:
             rep.err("Key table still has empty values: " + ", ".join(empty_rows))
+
+    for spec in prof.get("tables") or []:
+        title = str(spec.get("title", "")).strip()
+        if title and title not in body:
+            rep.warn(f"Profile specialized table missing: {title}")
 
     # Procedure
     steps_sec = find_first(sections, ["步骤", "流程", "染色流程", "具体步骤"])

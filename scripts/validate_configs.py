@@ -47,6 +47,41 @@ def validate_profiles(profiles: dict, errors: list[str]) -> None:
             fail(errors, f"Profile {key} aliases must be a list")
         if "repro" in profile and not isinstance(profile["repro"], list):
             fail(errors, f"Profile {key} repro items must be a list")
+        if "tables" in profile:
+            tables = profile["tables"]
+            if not isinstance(tables, list):
+                fail(errors, f"Profile {key} tables must be a list")
+                continue
+            table_ids: set[str] = set()
+            for idx, spec in enumerate(tables):
+                prefix = f"Profile {key} table {idx}"
+                if not isinstance(spec, dict):
+                    fail(errors, f"{prefix} must be an object")
+                    continue
+                table_id = str(spec.get("id", "")).strip()
+                if not table_id:
+                    fail(errors, f"{prefix} needs an id")
+                elif table_id in table_ids:
+                    fail(errors, f"{prefix} duplicate table id: {table_id}")
+                else:
+                    table_ids.add(table_id)
+                if not str(spec.get("title", "")).strip():
+                    fail(errors, f"{prefix} needs a title")
+                if spec.get("section") not in sections:
+                    fail(errors, f"{prefix} references missing section {spec.get('section')!r}")
+                columns = spec.get("columns")
+                if not isinstance(columns, list) or not columns or not all(str(c).strip() for c in columns):
+                    fail(errors, f"{prefix} needs non-empty columns")
+                    continue
+                rows = spec.get("rows", [])
+                if rows is None:
+                    rows = []
+                if not isinstance(rows, list):
+                    fail(errors, f"{prefix} rows must be a list")
+                    continue
+                for row_idx, row in enumerate(rows):
+                    if not isinstance(row, list) or len(row) != len(columns):
+                        fail(errors, f"{prefix} row {row_idx} must match {len(columns)} columns")
 
 
 def validate_reference_keys(profiles: dict, guidelines: dict, protocol_map: dict, errors: list[str]) -> None:

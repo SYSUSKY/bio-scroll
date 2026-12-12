@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-A dual-module wet-lab biology skill for experimental records, result analysis, protocol lookup, and experiment planning, with a shared knowledge base, writing-theory guide, key-resource table, reporting-guideline mapping, raw-data manifest, protocol lifecycle, and design checklist.
+A dual-module wet-lab biology skill for experimental records, result analysis, protocol lookup, and experiment planning, with a shared knowledge base, writing-theory guide, key-resource and specialized operation tables, reporting-guideline mapping, raw-data manifest, protocol lifecycle, and design checklist.
 
 ## Features
 
@@ -30,6 +30,7 @@ A dual-module wet-lab biology skill for experimental records, result analysis, p
 ### Shared reproducibility aids
 
 - Standardize antibodies, cells, plasmids, reagents, instruments, and software in a key-resource table with supplier, catalog/lot, clone/version, condition, validation, and optional identifiers.
+- Specialized operation tables preserve donor/sample recovery, treatment matrices, reagent recipes, antibody/flow panels, plate maps, tissue extraction records, staining rounds, longitudinal observations, EM grids, and cloning/packaging recipes.
 - Map experiment types to relevant reporting checklists: MIQE, MIFlowCyt, ARRIVE 2.0, REMBI, and basic MDAR items.
 - Generate and verify a raw-data manifest with file role, path, type, size, SHA-256, and processed-file provenance.
 - Export record, resource, design, and manifest metadata as JSON or CSV for later ledger or analysis use.

@@ -9,7 +9,7 @@ assets/institution/
 ├── config.json          # 版式与输出配置（字体、字号、页边距、页眉页脚）
 ├── record-template.md   # 通用记录骨架
 └── templates/           # 可选：本机私有 Word 模板；公开包不附带
-assets/record-profiles.json   # 实验类型 → 章节骨架 / 关键表 / 必记项
+assets/record-profiles.json   # 实验类型 → 章节骨架 / 专用操作表 / 必记项
 references/record/template-index.md  # 按实验类型查看必记项
 ```
 
@@ -40,7 +40,7 @@ references/record/template-index.md  # 按实验类型查看必记项
 }
 ```
 
-2. 如有关键信息表，补 `key_table`（两列表字段名）和 `material_table`（三列表表头）；`repro` 是严格模式按正则逐条检查的必记项，新增类型时必须补。
+2. 如有关键信息表，补 `key_table`（两列表字段名）；如原模板有专用操作表，补 `tables`（`id`、`section`、`title`、`columns`、`rows`）。标准 11 列资源表由骨架自动生成，不需要重复配置。`repro` 是严格模式按正则逐条检查的必记项，新增类型时必须补。
 3. 在 `references/record/template-index.md` 增加一行：类型、章节骨架、必读时机、额外要求。
 4. 在 `assets/protocol-map.json` 补该类对应的 `doc`/`section`/`omissions`；没有对应章节就留空，不要编造。
 5. 用一条样例记录跑通 `new_record.py → check_record.py → build_docx.py`。

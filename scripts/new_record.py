@@ -24,6 +24,10 @@ PROTOCOL_MAP_PATH = SKILL_DIR / "assets" / "protocol-map.json"
 LEDGER_NAME = "lab-ledger.csv"
 LEDGER_HEADER = ["记录编号", "日期", "实验类型", "实验名称", "实验人", "状态", "文件路径", "备注"]
 CN_NUMS = ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "十一", "十二"]
+RESOURCE_COLUMNS = [
+    "类别", "名称", "供应商/来源", "货号/编号", "批号/克隆号", "标识符",
+    "版本/代次", "工作条件/稀释比", "种属/类型", "验证方式", "备注",
+]
 
 
 def die(msg: str) -> None:
@@ -104,10 +108,30 @@ def wb_layout_table() -> list[str]:
     return [header, sep, sample_row, ""]
 
 
+def md_table(headers: list[str], rows: list[list[str]]) -> list[str]:
+    lines = ["| " + " | ".join(headers) + " |"]
+    lines.append("|" + "---|" * len(headers))
+    for row in rows:
+        lines.append("| " + " | ".join(row) + " |")
+    return lines
+
+
+def resource_table() -> list[str]:
+    return md_table(RESOURCE_COLUMNS, [["" for _ in RESOURCE_COLUMNS]])
+
+
+def table_block(spec: dict) -> list[str]:
+    headers = [str(c) for c in spec.get("columns", [])]
+    rows = spec.get("rows") or [["" for _ in headers]]
+    lines = [f"**{spec.get('title', '记录表')}**"]
+    lines.extend(md_table(headers, rows))
+    return lines
+
+
 def section_body(profile_key: str, name: str, prof: dict) -> str:
     lines: list[str] = []
     if name == "实验基本信息":
-        lines += ["（1）实验目的：", "", "（2）样品信息与点样排布：", ""]
+        lines += ["（1）实验目的：", "", "（2）样品信息与点样排布：" if profile_key == "Western blot" else "（2）样品信息：", ""]
         if profile_key == "Western blot":
             lines += wb_layout_table()
     elif name == "实验目的":
@@ -119,10 +143,7 @@ def section_body(profile_key: str, name: str, prof: dict) -> str:
     elif name == "实验材料与试剂":
         lines += ["（1）试剂：", "", "（2）仪器：", ""]
     elif name in ("实验所使用的关键材料和仪器",):
-        cols = prof.get("material_table") or ["试剂或材料名称", "供应商", "货号"]
-        lines.append("| " + " | ".join(cols) + " |")
-        lines.append("|" + "---|" * len(cols))
-        lines.append("|" + "  |" * len(cols))
+        lines += [""]
     elif name in ("构建关键信息记录", "实验关键信息记录"):
         cols = prof.get("key_table") or ["项目", "内容"]
         if len(cols) == 2:
@@ -177,6 +198,7 @@ def build_markdown(profile_key: str, prof: dict, values: dict, title: str) -> st
     parts.append("    ".join(info))
     parts.append("")
 
+    tables = prof.get("tables") or []
     for idx, section in enumerate(prof.get("sections", [])):
         num = CN_NUMS[idx] if idx < len(CN_NUMS) else str(idx + 1)
         parts.append(f"## {num}、{section}")
@@ -184,6 +206,13 @@ def build_markdown(profile_key: str, prof: dict, values: dict, title: str) -> st
         body = section_body(profile_key, section, prof)
         if body:
             parts.extend(body.split("\n"))
+        if any(key in section for key in ("材料", "试剂")):
+            parts.append("")
+            parts.extend(resource_table())
+        for spec in tables:
+            if spec.get("section") == section:
+                parts.append("")
+                parts.extend(table_block(spec))
         parts.append("")
     return "\n".join(parts).rstrip() + "\n"
 

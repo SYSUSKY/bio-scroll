@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.5 — 2026-12-12
+
+- Restored original-lab-template specialized operation tables for supported wet-lab types: donor/sample recovery, treatment matrix, reagent dilution, antibody/flow panel, tissue extraction, plate/well layout, staining round, longitudinal observation, EM grid, and cloning/packaging recipe tables.
+- Generated record skeletons now include the standard 11-column resource table in material sections; specialized tables remain attached to the section where the actual operation belongs.
+- Extended the profile schema and validator to check table IDs, referenced sections, columns, and row widths; regression guards cover representative original-template profiles and malformed table configurations.
+- Antibody recipe tables are no longer misread as antibody-panel tables: supplier, catalog, species, and dilution warnings apply to panel-style tables only.
+- Updated shipped cell-culture fixtures and the compliant example for the new design-section layout and state log table.
+
 ## 0.9.3 — 2026-12-12
 
 - Clarified the decision-log boundary: ordinary routine choices stay in the discussion section; the optional log records only method substitutions, invalid-control outcomes, excluded samples, thresholds, or analysis-scope decisions. The compliant example no longer opens a decision-log section for a routine continuation choice.
