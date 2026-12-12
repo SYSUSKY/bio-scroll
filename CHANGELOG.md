@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.6 — 2026-12-12
+
+- Removed the unverified “五段工作法” section and its source row from `references/writing/theory.md`; the remaining two checklists are now numbered 14–15.
+- Reworded the section introduction so it no longer promises a “round-of-work” framework that the file does not document.
+- No template, script, or record-schema changes.
+
 ## 1.0.5 — 2026-12-12
 
 - Merged `README.zh-CN.md` into `README.md`. The page opens in English; a collapsed `<details>` block labelled 中文 holds the full Chinese version, so one file serves both languages without a second document to keep in sync.
