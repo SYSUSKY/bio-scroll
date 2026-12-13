@@ -1,8 +1,10 @@
-# BioScroll 1.4.3 Quick Start and Upgrade Notes
+# BioScroll 1.4.4 Quick Start and Upgrade Notes
 
-Copy a project before upgrading from 1.4.x. Run all commands from the skill root. BioScroll never starts a network update on its own. 1.4.3 is a small patch: wet-lab-only writing boundaries are clearer, the manual update fallback is documented, and the evaluation pack has a structural validation snapshot.
+Copy a project before upgrading from 1.4.x. Run all commands from the skill root. BioScroll never starts a network update on its own. 1.4.4 is a small patch: Windows UTF-8 terminal guidance is documented, release ZIP permission metadata is normalized, and official Release checksums are distinguished from local-build checks.
 
 If GitHub CLI, authentication, or network access is unavailable, do not retry the automatic updater. Download the release archive from the public repository in a browser, or manage the checkout through Git; compare `VERSION` and `docs/CHANGELOG.md`, and back up local records and institution settings before replacing the installation.
+
+On Windows, use a UTF-8 terminal before recording Chinese output: CMD can run `chcp 65001`, and PowerShell can run `[Console]::OutputEncoding = [Text.Encoding]::UTF8`. The repository itself stores files as UTF-8; garbled console text indicates a terminal encoding-chain issue, not a data corruption issue. Verify downloaded updates against the public Release ZIP and `.sha256`; a locally rebuilt archive is only for self-checking.
 
 ## First run
 

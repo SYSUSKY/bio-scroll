@@ -24,6 +24,7 @@ if hasattr(sys.stdout, "reconfigure"):
 DEFAULT_OUTPUT = SOURCE_ROOT / "release-dist"
 PUBLIC_FILES = "scripts/release-files.txt"
 EXCLUDE_SUFFIXES = {".pyc", ".pyo", ".DS_Store"}
+ARCHIVE_FILE_MODE = 0o644
 PUBLIC_CONFIG = "{\n  \"institution\": \"示例机构\",\n  \"org_line\": \"\",\n  \"font_body\": \"宋体\",\n  \"font_heading\": \"宋体\",\n  \"size_body\": 12,\n  \"size_title\": 16,\n  \"line_spacing\": 1.5,\n  \"margin_cm\": {\n    \"top\": 2.54,\n    \"bottom\": 2.54,\n    \"left\": 3.17,\n    \"right\": 3.17\n  },\n  \"show_header\": false,\n  \"show_page_number\": false,\n  \"footer_text\": \"\",\n  \"templates_dir\": \"templates\",\n  \"extra_fields\": {}\n}\n"
 
 
@@ -101,7 +102,9 @@ def create_zip(staging_root: Path, zip_path: Path) -> None:
             arcname = Path("bio-scroll") / file.relative_to(staging_root)
             info = zipfile.ZipInfo(arcname.as_posix(), date_time=(1980, 1, 1, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
-            info.external_attr = (file.stat().st_mode & 0o7777) << 16
+            # Normalize member modes explicitly so Windows and Linux checkouts
+            # produce the same archive metadata and SHA-256.
+            info.external_attr = ARCHIVE_FILE_MODE << 16
             archive.writestr(info, file.read_bytes())
 
 

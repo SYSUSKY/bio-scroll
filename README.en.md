@@ -6,9 +6,9 @@
 
 [Quick start](#three-minute-quickstart) · [Changelog](docs/CHANGELOG.md)
 
-**1.4.3 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11+.
+**1.4.4 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11+.
 
-A dual-module wet-lab biology skill for experimental records, result analysis, protocol lookup, and experiment planning, with a shared knowledge base, foundational theory notes, writing-theory guide, key-resource and specialized operation tables, reporting-guideline mapping, raw-data manifest, protocol lifecycle, and design checklist. 1.2.3 adds a project-level `doctor`, history verification, and backups with a verifiable file manifest; 1.3.0 adds a one-command `quickstart` and clearer next-step hints; 1.3.1 improves `doctor` human-readable hints, the `init` ledger, and `quickstart` failure cleanup; 1.4.0 adds a [project index JSON](docs/project-index.md), structured search, and an [AI behavior evaluation pack](evals/README.md); 1.4.1 hardens the AI evaluation validator and clarifies compatibility; 1.4.2 quotes spaced paths in `quickstart`, stabilizes release-archive hashes, and aligns the sample record; 1.4.3 clarifies the wet-lab-only boundary for natural-language edits, documents the manual update fallback, and archives a structural validation snapshot for the eval pack.
+A dual-module wet-lab biology skill for experimental records, result analysis, protocol lookup, and experiment planning, with a shared knowledge base, foundational theory notes, writing-theory guide, key-resource and specialized operation tables, reporting-guideline mapping, raw-data manifest, protocol lifecycle, and design checklist. 1.2.3 adds a project-level `doctor`, history verification, and backups with a verifiable file manifest; 1.3.0 adds a one-command `quickstart` and clearer next-step hints; 1.3.1 improves `doctor` human-readable hints, the `init` ledger, and `quickstart` failure cleanup; 1.4.0 adds a [project index JSON](docs/project-index.md), structured search, and an [AI behavior evaluation pack](evals/README.md); 1.4.1 hardens the AI evaluation validator and clarifies compatibility; 1.4.2 quotes spaced paths in `quickstart`, stabilizes release-archive hashes, and aligns the sample record; 1.4.3 clarifies the wet-lab-only boundary for natural-language edits, documents the manual update fallback, and archives a structural validation snapshot for the eval pack; 1.4.4 adds Windows UTF-8 terminal guidance, normalizes release ZIP permissions, and distinguishes official Release checksums from local-build checksums.
 
 ## Three-minute quickstart
 
@@ -78,7 +78,7 @@ You can also start from [docs/PREVIEW.md](docs/PREVIEW.md); keep every record pr
 - Record method substitutions, invalid-control outcomes, excluded samples, thresholds, and analysis-scope decisions in an optional lightweight decision log; ordinary routine choices stay in the discussion. The log captures rationale, evidence, and follow-up review.
 - Validate bundled profiles, reporting guidelines, design checklist, and protocol catalog schema, lifecycle values, and date formats.
 - Check the configured GitHub update source (default `SYSUSKY/bio-scroll`) for a newer release and install a verified backup-preserving update when requested.
-- Build a clean, tested release archive with a SHA-256 checksum and extracted-package regression verification.
+- Build a clean, tested release archive with fixed ZIP permission metadata, a SHA-256 checksum, and extracted-package regression verification.
 
 ## Repository layout
 
@@ -145,6 +145,8 @@ python scripts/build_release.py
 
 - `quickstart` says the target exists: choose a new directory, or inspect and remove the old one yourself; the command never overwrites files.
 - Word export fails: run `python -m pip install -r requirements.txt` and check that the output directory is writable.
+- Windows console shows garbled Chinese output: switch the terminal to UTF-8. In CMD, run `chcp 65001`; in PowerShell, run `[Console]::OutputEncoding = [Text.Encoding]::UTF8`. Repository files are read and written as UTF-8; garbling is a terminal encoding-chain issue.
+- Release verification: use the ZIP and `.sha256` attached to the public Release. A locally rebuilt archive is only a self-check; do not compare its local checksum with the official Release checksum.
 - Word fields look stale: press `F9` in Word to update the table of contents and page fields; automatic update is enabled.
 - Keep local equipment, catalog numbers, or recipes in `references/institution/lab-inventory.local.md`; do not edit the public inventory. The local file is excluded from release archives and preserved across updates.
 - Uninstall by deleting the standalone BioScroll copy. Record projects outside the program directory are unaffected; back up records, manifests, and history snapshots first.

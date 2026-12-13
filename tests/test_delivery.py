@@ -1,5 +1,6 @@
 """Checks generated Word structure, release boundaries and upgrade behavior."""
 import json
+import zipfile
 from pathlib import Path
 import sys
 import tempfile
@@ -70,6 +71,9 @@ class Delivery(unittest.TestCase):
         build_release.create_zip(source, first)
         build_release.create_zip(source, second)
         self.assertEqual(first.read_bytes(), second.read_bytes())
+        with zipfile.ZipFile(first) as archive:
+            for info in archive.infolist():
+                self.assertEqual((info.external_attr >> 16) & 0o777, 0o644)
 
     def test_installed_files(self):
         self.assertTrue(update_skill.is_newer("v1.1.2", "1.1.2rc1"))

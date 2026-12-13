@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.4 — 2026-12-13
+
+- Documented UTF-8 terminal setup for Windows consoles, including CMD `chcp 65001` and PowerShell console-output encoding guidance.
+- Normalized release ZIP member permissions explicitly in the archive builder, so Windows and Linux checkouts produce the same archive metadata and SHA-256 baseline.
+- Clarified that official Release verification uses the attached public Release ZIP and `.sha256`; locally rebuilt archives are self-check artifacts and must not be compared directly against the official checksum.
+- Added regression coverage for normalized archive member modes.
+- No record format, evaluation-pack contract, visual asset, GitHub topic, repository description, or workflow changes.
+
 ## 1.4.3 — 2026-12-13
 
 - Clarified the writing-routing boundary: wet-lab record or plan language naturalization remains supported, while generic writing, paper-method editing, and non-record de-AI requests are out of scope.
