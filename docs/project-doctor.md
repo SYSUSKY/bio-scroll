@@ -31,6 +31,10 @@ python scripts/bioscroll.py doctor records/ --deep --strict --json
 `doctor` is read-only. It does not rewrite records, manifests, markers, or the
 ledger, and it does not run a network request.
 
+For a read-only project inventory without validation, use
+[project-index.md](project-index.md) and the `list --json` / `search --json`
+commands.
+
 ## Human-readable output
 
 The default output groups findings by record or project area. Errors come before

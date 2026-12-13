@@ -6,9 +6,9 @@
 
 [快速体验与升级说明](docs/PREVIEW.md) · [变更记录](docs/CHANGELOG.md)
 
-**1.3.1 · 稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11+。
+**1.4.0 · 稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11+。
 
-内部结构见 [docs/refactor-1.1.3.md](docs/refactor-1.1.3.md)。1.2.0 新增 [结构化校验报告](docs/validation-report.md) 与 [记录生命周期](docs/record-lifecycle.md)；1.2.3 新增 [项目级 doctor](docs/project-doctor.md)、历史快照校验和[带清单的备份恢复](docs/backup-verification.md)；1.3.0 新增 `quickstart` 首次体验和更清楚的下一步提示；1.3.1 优化 `doctor` 可读报告与提示、`init` 空台账和 `quickstart` 失败清理。原有命令、人类可读输出和退出码保持兼容，JSON 只新增字段并稳定错误码。
+内部结构见 [docs/refactor-1.1.3.md](docs/refactor-1.1.3.md)。1.2.0 新增 [结构化校验报告](docs/validation-report.md) 与 [记录生命周期](docs/record-lifecycle.md)；1.2.3 新增 [项目级 doctor](docs/project-doctor.md)、历史快照校验和[带清单的备份恢复](docs/backup-verification.md)；1.3.0 新增 `quickstart` 首次体验和更清楚的下一步提示；1.3.1 优化 `doctor` 可读报告与提示、`init` 空台账和 `quickstart` 失败清理；1.4.0 新增[项目索引 JSON](docs/project-index.md)、结构化搜索和 [AI 行为评测包](evals/README.md)。原有命令、人类可读输出和退出码保持兼容，JSON 只新增字段并稳定错误码。
 
 ## 3 分钟体验
 
@@ -22,6 +22,8 @@ python -m bio_scroll quickstart ../bioscroll-demo
 `quickstart` 会复制一份匿名示例（记录、清单和一个 23 字节的小型数据文件），建立 `experiments/`、`plans/`、`data/`、`analysis/` 和台账，执行严格校验，导出 `example-record.docx`，最后运行项目 `doctor --deep`。目标目录已存在时会拒绝；全程不联网，不读取本地 inventory，不写入安装目录。看到 `Doctor: passed` 后，打开 `../bioscroll-demo/example-record.docx`，再运行它打印的下一步命令。
 
 只想要一个空项目时可以运行 `python -m bio_scroll init ../bioscroll-project`；它会创建四个目录和空台账，并打印下一条命令。
+
+需要给脚本或 AI 读取项目清单时，用 `python -m bio_scroll list ../bioscroll-demo --json`；`search ../bioscroll-demo <关键词> --json` 返回匹配记录和第一处匹配行。
 
 已有示例命令（只读仓库，不创建项目）：
 
@@ -84,6 +86,8 @@ python -m bio_scroll doctor <记录目录> --deep
 - 备份包内写入 `backup-manifest.json`，恢复时逐文件校验大小与 SHA-256；没有清单的旧备份仍按兼容路径恢复。
 - 导出记录、资源、专用表、设计项和清单条目的 JSON 或 CSV 元数据，供台账或后续分析使用。
 - 用轻量项目目录和编号规则保持记录、分析、原始数据、Protocol 和材料可追溯。
+- 用 `list --json` 和 `search --json` 输出稳定版本的项目索引与结构化搜索结果，便于脚本、Agent 和外部工具读取。
+- 用 `evals/` 的 16 条结构化用例检查 AI 是否编造信息、改写数值、误配文件或绕过定稿流程；`scripts/check_evals.py` 校验用例完整性并生成人工运行清单。
 - 用可选轻量决策日志记录方法替换、对照失败后的取舍、样本/异常值排除、阈值和分析范围；常规操作选择写在讨论思考，不单独建日志。
 - 校验内置记录配置、报告指南、设计清单和 Protocol 目录的结构、生命周期值与日期格式。
 - 检查配置的 GitHub 更新源（默认 `SYSUSKY/bio-scroll`）是否有新版本，并在确认后下载、校验并保留备份地安装更新。
@@ -92,11 +96,11 @@ python -m bio_scroll doctor <记录目录> --deep
 ## 目录概览
 
 - `SKILL.md`：技能主流程与触发规则。
-- `docs/`：快速体验、变更记录、NOTICE、结构化校验、记录生命周期、项目医生、备份校验与重构说明。
-- `scripts/`：记录生成、严格校验、Word 汇编、Protocol 检索、知识库检索、计划生成、数据清单生成/校验、元数据导出、配置校验、版本检查升级和 Release 打包脚本。
+- `docs/`：快速体验、变更记录、NOTICE、结构化校验、记录生命周期、项目医生、项目索引、备份校验与重构说明。
+- `scripts/`：记录生成、严格校验、Word 汇编、Protocol 检索、知识库检索、计划生成、数据清单生成/校验、元数据导出、配置校验、AI 评测校验、版本检查升级和 Release 打包脚本。
 - `assets/`：实验类型配置、历史方法文本、报告指南映射、元数据 Schema、Protocol 目录与开放材料。
 - `references/`：记录规则、复现性清单、结果分析、Protocol 计划说明、关键资源表、数据清单、决策日志、项目目录规则、通用匿名设备/试剂清单（可加本地覆盖文件）、匿名示例、`references/knowledge/` 知识库、`references/foundations/` 基础理论笔记和 `references/writing/` 写作辅助。
-- `tests/`：回归夹具和运行脚本。
+- `tests/`：回归夹具和运行脚本；`evals/`：AI 行为评测用例、评分规则和结果模板。
 - `.github/workflows/ci.yml`：GitHub Actions 工作流，在 Ubuntu 与 Windows 的 Python 3.11 和 3.13 上运行配置校验、编译和回归测试。
 - `agents/`：Agent 元数据配置，以及 `agents/roles/` 下的可选角色卡（记录撰写、方案设计、统计与图表审阅、写作理论顾问）。
 

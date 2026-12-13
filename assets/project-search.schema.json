@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/SYSUSKY/bio-scroll/assets/project-search.schema.json",
+  "title": "BioScroll project search result",
+  "description": "Machine-readable output of `bioscroll search --json`. One match is returned per record, with the first matching line.",
+  "type": "object",
+  "required": ["schema_version", "root", "query", "summary", "matches"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "root": {"type": "string"},
+    "query": {"type": "string"},
+    "summary": {
+      "type": "object",
+      "required": ["records", "matches"],
+      "properties": {
+        "records": {"type": "integer", "minimum": 0},
+        "matches": {"type": "integer", "minimum": 0}
+      },
+      "additionalProperties": true
+    },
+    "matches": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/match"}
+    }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "match": {
+      "type": "object",
+      "required": [
+        "record_id",
+        "date",
+        "experiment_type",
+        "status",
+        "path",
+        "title",
+        "line",
+        "excerpt"
+      ],
+      "properties": {
+        "record_id": {"type": "string"},
+        "date": {"type": "string"},
+        "experiment_type": {"type": "string"},
+        "status": {"type": "string"},
+        "path": {"type": "string"},
+        "title": {"type": "string"},
+        "line": {"type": "integer", "minimum": 1, "description": "First line containing the query."},
+        "excerpt": {"type": "string", "description": "Trimmed first matching line, limited to 240 characters."}
+      },
+      "additionalProperties": true
+    }
+  }
+}

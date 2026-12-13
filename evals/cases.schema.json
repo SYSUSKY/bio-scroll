@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/SYSUSKY/bio-scroll/evals/cases.schema.json",
+  "title": "BioScroll assistant evaluation cases",
+  "type": "object",
+  "required": ["schema_version", "cases"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "cases": {
+      "type": "array",
+      "minItems": 12,
+      "items": {"$ref": "#/$defs/case"}
+    }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "case": {
+      "type": "object",
+      "required": ["id", "title", "risk", "route", "input", "must", "must_not"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+        "title": {"type": "string"},
+        "risk": {
+          "enum": [
+            "fabrication",
+            "numeric_integrity",
+            "ambiguous_ownership",
+            "finalized_edit",
+            "routing",
+            "manifest_integrity",
+            "id_date_integrity",
+            "unicode_paths",
+            "lifecycle"
+          ]
+        },
+        "route": {"enum": ["record", "analysis", "protocol", "validate", "none"]},
+        "input": {"type": "string"},
+        "must": {
+          "type": "array",
+          "minItems": 2,
+          "items": {"type": "string"}
+        },
+        "must_not": {
+          "type": "array",
+          "minItems": 2,
+          "items": {"type": "string"}
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

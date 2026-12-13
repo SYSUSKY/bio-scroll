@@ -17,6 +17,7 @@ class Architecture(unittest.TestCase):
         import bio_scroll.records.doctor
         import bio_scroll.records.doctor_output
         import bio_scroll.records.lifecycle
+        import bio_scroll.records.project_index
         import bio_scroll.records.quickstart
         import bio_scroll.records.validate
 
@@ -26,6 +27,8 @@ class Architecture(unittest.TestCase):
         self.assertTrue(callable(bio_scroll.records.doctor_output.format_report))
         self.assertTrue(callable(bio_scroll.records.validate.check_file))
         self.assertTrue(callable(bio_scroll.records.lifecycle.finalize))
+        self.assertTrue(callable(bio_scroll.records.project_index.build_index))
+        self.assertTrue(callable(bio_scroll.records.project_index.search_project))
         self.assertTrue(callable(bio_scroll.records.quickstart.create))
         self.assertTrue(callable(bio_scroll.exporters.docx.build_single))
 
@@ -54,7 +57,14 @@ class Architecture(unittest.TestCase):
         self.assertIn("docs/project-doctor.md", entries)
         self.assertIn("docs/backup-verification.md", entries)
         self.assertIn("assets/validation-report.schema.json", entries)
+        self.assertIn("assets/project-index.schema.json", entries)
+        self.assertIn("assets/project-search.schema.json", entries)
+        self.assertIn("docs/project-index.md", entries)
         self.assertIn("assets/quickstart/record.md", entries)
+        self.assertIn("evals/", entries)
+        self.assertIn("scripts/check_evals.py", entries)
+        self.assertIn("tests/test_evals.py", entries)
+        self.assertIn("tests/test_project_index.py", entries)
         self.assertIn("tests/test_doctor.py", entries)
         self.assertIn("tests/test_quickstart.py", entries)
         self.assertIn("tests/regression_core.py", entries)

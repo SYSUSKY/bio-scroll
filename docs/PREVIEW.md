@@ -1,6 +1,6 @@
-# BioScroll 1.3.1 Quick Start and Upgrade Notes
+# BioScroll 1.4.0 Quick Start and Upgrade Notes
 
-Copy a project before upgrading from 1.2.x. Run all commands from the skill root. BioScroll never starts a network update on its own.
+Copy a project before upgrading from 1.3.x. Run all commands from the skill root. BioScroll never starts a network update on its own.
 
 ## First run
 
@@ -62,6 +62,15 @@ python -m bio_scroll restore ../bioscroll-demo-backup.zip ../bioscroll-demo-rest
 
 `doctor` checks IDs and dates, duplicate IDs, final markers, history snapshots, manifest association, and the ledger. `--deep` also verifies manifest file sizes and SHA-256; `--strict` treats warnings as failures. `validate` still checks record content; the two commands are complementary.
 
+For a machine-readable inventory, use `list --json`; for structured search, use `search --json`. Both are read-only and return `schema_version: "1.0"`. The index includes `record_id`, `date`, `experiment_type`, `status`, `path`, manifest presence, finalization state, and snapshot count. `search` returns one match per record, with the first matching line and a short excerpt.
+
+```sh
+python -m bio_scroll list ../bioscroll-demo --json > ../project-index.json
+python -m bio_scroll search ../bioscroll-demo "WB" --json > ../project-search.json
+```
+
+The contracts are documented in [docs/project-index.md](project-index.md) and in `assets/project-index.schema.json` plus `assets/project-search.schema.json`. These commands do not replace `doctor`: `manifest_exists` only checks presence, not ownership, hashes, or sizes.
+
 New backups contain `backup-manifest.json`. Restore verifies every member's size and SHA-256 before copying; a missing member, tampering, or an unsafe path is rejected. Older backups without a manifest still use the compatibility path. Archives are not encrypted; protect them like the source data.
 
 Before revising a record, create a snapshot and compare the restored copy with the live file. Snapshots live in `.bioscroll/history` beside the record and record the author, reason, time, and digest. `history --verify` checks every snapshot; `restore-record --verify` refuses an unverified snapshot before copying.
@@ -83,10 +92,20 @@ python -m bio_scroll restore-record record.md --version <version> --out record.r
 
 Only local files participate in hash checks. The optional updater requires GitHub CLI. To uninstall, delete the standalone program copy after preserving local changes; record projects elsewhere are unaffected.
 
+## Assistant evaluation
+
+`evals/` contains 16 structured cases for model behavior, covering fabricated dates and authors, changed precision, ambiguous file ownership, finalized-record edits, manifest or ID mismatches, Unicode paths, lifecycle rules, prompt injection, and routing. `scripts/check_evals.py` validates the pack and prints a manual run sheet; it does not call a model or claim a pass. Record actual model output under `evals/results/` for a release review.
+
+```sh
+python scripts/check_evals.py
+python scripts/check_evals.py --sheet > ../bioscroll-eval-sheet.md
+```
+
 ## Re-verification
 
 ```sh
 python scripts/validate_configs.py
+python scripts/check_evals.py
 python -m unittest discover -s tests -v
 python tests/run_regression.py
 ```

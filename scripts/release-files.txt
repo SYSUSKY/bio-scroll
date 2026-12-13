@@ -2,6 +2,7 @@ bio_scroll/
 docs/CHANGELOG.md
 docs/backup-verification.md
 docs/project-doctor.md
+docs/project-index.md
 docs/refactor-1.1.3.md
 docs/record-lifecycle.md
 docs/validation-report.md
@@ -66,6 +67,8 @@ assets/protocol-map.json
 assets/record-profiles.json
 assets/reporting-guidelines.json
 assets/validation-report.schema.json
+assets/project-index.schema.json
+assets/project-search.schema.json
 references/analysis/reporting-guidelines.md
 references/analysis/result-analysis.md
 references/examples/before-after-wording.md
@@ -125,6 +128,7 @@ scripts/bioscroll.py
 scripts/build_docx.py
 scripts/build_release.py
 scripts/check_record.py
+scripts/check_evals.py
 scripts/export_metadata.py
 scripts/manifest.py
 scripts/new_plan.py
@@ -136,6 +140,7 @@ scripts/search_protocols.py
 scripts/update_skill.py
 scripts/validate_configs.py
 tests/assistant-review.md
+evals/
 tests/fixtures/data/example-cell-culture.tif
 tests/fixtures/records/data-manifest.json
 tests/fixtures/records/good-cell-culture.md
@@ -147,6 +152,8 @@ tests/run_regression.py
 tests/test_architecture.py
 tests/test_delivery.py
 tests/test_doctor.py
+tests/test_evals.py
+tests/test_project_index.py
 tests/test_quickstart.py
 tests/test_integrity.py
 tests/regression_support.py

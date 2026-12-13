@@ -2,7 +2,7 @@
 name: bio-scroll
 license: "Apache-2.0 AND CC-BY-4.0"
 metadata:
-  version: "1.3.1"
+  version: "1.4.0"
 description: 面向生物学湿实验的实验记录、结果分析、Protocol 检索与实验计划。用于把纸质笔记、语音、照片和仪器导出整理成实验记录或记录本，补写和修订记录；校验关键资源、原始数据、manifest 与 SHA-256，导出 JSON/CSV 元数据；分析 Western blot、qPCR、流式、ELISA、ELISpot、IHC/IF、多重组化染色、Co-IP、显微成像、细胞、动物、电镜、克隆、蛋白纯化或细胞功能实验的结果与失败原因；检索和管理 Protocol 版本，设计分组、对照、重复、盲法和统计安排，撰写预实验方案或教学 SOP；查询湿实验知识库、基础理论笔记及 MIQE/MIFlowCyt/ARRIVE/REMBI/MDAR 报告项。仅用于湿实验；纯生信分析、临床病历、论文方法学写作，以及与湿实验无关的通用写作和去 AI 痕迹任务不使用。
 ---
 
@@ -107,6 +107,7 @@ description: 面向生物学湿实验的实验记录、结果分析、Protocol �
   ```
 
 - 优先在程序目录外建立项目。同一项目使用同一记录根目录。清单以自身所在目录为路径基准，多样本文件保留空归属直到人工核对。交接前运行 `python scripts/bioscroll.py validate <记录目录> --json`，再运行 `python scripts/bioscroll.py doctor <记录目录> --deep` 检查编号、定稿标记、历史快照、清单与台账之间的关系。
+- 需要机器可读的项目清单时，运行 `python -m bio_scroll list <记录目录> --json`；结构化搜索用 `python -m bio_scroll search <记录目录> <关键词> --json`。两者都只读，不写项目、不联网。
 - 修改已定稿记录前执行 `python scripts/bioscroll.py amend <记录.md> --author <更正人> --reason <原因>`；完成后重新 `finalize`。`history` 列出快照，`restore-record` 将旧版复制到新文件，不覆盖当前记录；加 `--verify` 可在恢复前校验快照哈希。1.1.x 旧定稿没有 marker 时，可先 `snapshot` 保留原件，再按旧流程修订。修订历史可作为讨论思考之后的一个二级附录。
 - 追溯链：样本编号 → 处理记录 → 检测记录 → 原始数据文件；断链在台账备注标“断链”。
 - 原始数据清单：

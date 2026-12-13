@@ -6,9 +6,9 @@
 
 [Quick start](#three-minute-quickstart) · [Changelog](docs/CHANGELOG.md)
 
-**1.3.1 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11+.
+**1.4.0 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11+.
 
-A dual-module wet-lab biology skill for experimental records, result analysis, protocol lookup, and experiment planning, with a shared knowledge base, foundational theory notes, writing-theory guide, key-resource and specialized operation tables, reporting-guideline mapping, raw-data manifest, protocol lifecycle, and design checklist. 1.2.3 adds a project-level `doctor`, history verification, and backups with a verifiable file manifest; 1.3.0 adds a one-command `quickstart` and clearer next-step hints; 1.3.1 improves `doctor` human-readable hints, the `init` ledger, and `quickstart` failure cleanup.
+A dual-module wet-lab biology skill for experimental records, result analysis, protocol lookup, and experiment planning, with a shared knowledge base, foundational theory notes, writing-theory guide, key-resource and specialized operation tables, reporting-guideline mapping, raw-data manifest, protocol lifecycle, and design checklist. 1.2.3 adds a project-level `doctor`, history verification, and backups with a verifiable file manifest; 1.3.0 adds a one-command `quickstart` and clearer next-step hints; 1.3.1 improves `doctor` human-readable hints, the `init` ledger, and `quickstart` failure cleanup; 1.4.0 adds a [project index JSON](docs/project-index.md), structured search, and an [AI behavior evaluation pack](evals/README.md).
 
 ## Three-minute quickstart
 
@@ -22,6 +22,8 @@ python -m bio_scroll quickstart ../bioscroll-demo
 `quickstart` copies one anonymous record with its manifest and a 23-byte data file, creates `experiments/`, `plans/`, `data/`, `analysis/`, and a ledger, runs strict validation, exports `example-record.docx`, and finishes with project `doctor --deep`. It refuses an existing target, never uses the network, never reads a local inventory, and never writes into the installation. After `Doctor: passed`, open `../bioscroll-demo/example-record.docx` and run the printed next command.
 
 For an empty project, run `python -m bio_scroll init ../bioscroll-project`; it creates the four directories and an empty ledger, then prints the next command.
+
+For scripts or an agent that need a project inventory, run `python -m bio_scroll list ../bioscroll-demo --json`; `search ../bioscroll-demo <query> --json` returns matching records and the first matching line.
 
 Read-only examples (no project is created):
 
@@ -71,6 +73,8 @@ You can also start from [docs/PREVIEW.md](docs/PREVIEW.md); keep every record pr
 - Write `backup-manifest.json` into new backups and verify every file's size and SHA-256 on restore; backups without a manifest still restore through the compatibility path.
 - Export record, resource, specialized-table, design, and manifest metadata as JSON or CSV for later ledger or analysis use.
 - Keep records, analysis, raw data, protocols, and materials traceable through a lightweight project layout and ID convention.
+- Emit a stable project index with `list --json` and structured search results with `search --json` for scripts, agents, and external tools.
+- Check AI behavior with 16 structured cases in `evals/` covering fabrication, numeric changes, file ownership, finalization, and routing; `scripts/check_evals.py` validates the pack and prints a manual run sheet.
 - Record method substitutions, invalid-control outcomes, excluded samples, thresholds, and analysis-scope decisions in an optional lightweight decision log; ordinary routine choices stay in the discussion. The log captures rationale, evidence, and follow-up review.
 - Validate bundled profiles, reporting guidelines, design checklist, and protocol catalog schema, lifecycle values, and date formats.
 - Check the configured GitHub update source (default `SYSUSKY/bio-scroll`) for a newer release and install a verified backup-preserving update when requested.
@@ -79,11 +83,11 @@ You can also start from [docs/PREVIEW.md](docs/PREVIEW.md); keep every record pr
 ## Repository layout
 
 - `SKILL.md`: main workflow and trigger rules for the skill.
-- `docs/`: quick start, changelog, notice, validation, lifecycle, project doctor, backup verification, and refactor notes.
-- `scripts/`: record generation, strict validation, Word compilation, protocol lookup, knowledge search, planning, manifest generation/verification, metadata export, configuration validation, update check, and release packaging.
+- `docs/`: quick start, changelog, notice, validation, lifecycle, project doctor, project index, backup verification, and refactor notes.
+- `scripts/`: record generation, strict validation, Word compilation, protocol lookup, knowledge search, planning, manifest generation/verification, metadata export, configuration validation, AI evaluation checks, update check, and release packaging.
 - `assets/`: experiment-type profiles, anonymized legacy methods, reporting-guideline mapping, metadata schema, protocol catalog, and open materials.
 - `references/`: recording rules, reproducibility checklist, result analysis, protocol planning, key-resource table, data manifest, decision log, project layout, generic anonymized equipment/reagent inventory with an optional local overlay, anonymized examples, knowledge base, foundational theory notes, and writing guidance.
-- `tests/`: regression fixtures and runner.
+- `tests/`: regression fixtures and runner; `evals/`: AI behavior cases, rubric, and result template.
 - `.github/workflows/ci.yml`: GitHub Actions workflow that runs configuration validation, compilation, and the regression suite on Python 3.11 and 3.13.
 - `agents/`: agent metadata configuration and optional role cards under `agents/roles/` (record writing, protocol planning, statistics and figure review, writing-theory advisor).
 

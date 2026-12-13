@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.0 — 2026-12-13
+
+- Added `bioscroll list <directory> --json` and `bioscroll search <directory> <query> --json`. Both use a stable `schema_version: "1.0"` contract, remain read-only, and preserve the existing human-readable list/search output.
+- Added `assets/project-index.schema.json`, `assets/project-search.schema.json`, `docs/project-index.md`, and tests for relative paths, manifest presence, history counts, summary counts, path matching, empty queries, and invalid project roots.
+- Added a 16-case assistant evaluation pack under `evals/`, covering fabrication, numeric integrity, ambiguous ownership, finalized-record edits, routing, manifest integrity, ID/date integrity, Unicode paths, lifecycle rules, and prompt injection.
+- Added `scripts/check_evals.py` with structural validation, `--json`, and a manual `--sheet` output; added `evals/cases.schema.json`, `evals/rubric.md`, and `evals/results/TEMPLATE.md`.
+- No record format, existing command semantics, or exit codes changed. `list`/`search` human output keeps its tab-separated fields; JSON is additive.
+
 ## 1.3.1 — 2026-12-13
 
 - `doctor` now groups human-readable output by record or project area, lists errors before warnings and info, prints the hint already stored in the JSON report, and adds a copyable next command for common failures. JSON remains the same 1.0 envelope; common doctor codes now include a `hint` when one is available.

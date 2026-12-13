@@ -26,6 +26,7 @@ from bio_scroll.records.lifecycle import (
     restore_record,
 )
 from bio_scroll.records.project import backup, init_project, rebuild, restore
+from bio_scroll.records.project_index import build_index, search_project
 
 
 def _call(entry, argv: list[str]) -> int:
@@ -54,7 +55,7 @@ def run(argv: list[str]) -> int:
         p.add_argument("directory", type=Path)
         if cmd == "search":
             p.add_argument("query")
-        if cmd == "validate":
+        if cmd in ("list", "search", "validate"):
             p.add_argument("--json", action="store_true")
         if cmd in ("backup", "rebuild"):
             p.add_argument("--out", type=Path, required=True)
@@ -176,6 +177,22 @@ def run(argv: list[str]) -> int:
         backup(args.directory, args.out)
     elif args.cmd == "restore":
         restore(args.archive, args.destination)
+    elif args.cmd == "list":
+        index = build_index(args.directory)
+        if args.json:
+            print(json.dumps(index, ensure_ascii=False, indent=2))
+        else:
+            for record in index["records"]:
+                display = Path(args.directory) / record["path"]
+                print(f"{record['record_id'] or '-'}\t{record['status'] or '-'}\t{display}")
+    elif args.cmd == "search":
+        result = search_project(args.directory, args.query)
+        if args.json:
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+        else:
+            for match in result["matches"]:
+                display = Path(args.directory) / match["path"]
+                print(f"{match['record_id'] or '-'}\t{match['status'] or '-'}\t{display}")
     else:
         if not args.directory.is_dir():
             raise ValueError("Missing record directory")
@@ -186,13 +203,7 @@ def run(argv: list[str]) -> int:
                 return 1
             flags = ["--strict"] + (["--json"] if args.json else [])
             return _call(validate_record.main, [*flags, *(str(path) for path, _ in records)])
-        if args.cmd == "rebuild":
-            rebuild(args.directory, records, args.out)
-        else:
-            for path, fm in records:
-                if args.cmd == "search" and args.query.casefold() not in path.read_text(encoding="utf-8").casefold():
-                    continue
-                print(f"{fm.get('record_id', '-')}\t{fm.get('status', '-')}\t{path}")
+        rebuild(args.directory, records, args.out)
     return 0
 
 
