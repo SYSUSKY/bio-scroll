@@ -26,6 +26,9 @@ assets/legacy-methods/legacy-method-2011.txt
 assets/legacy-methods/legacy-method-early.txt
 assets/legacy-methods/legacy-method-supplement.txt
 assets/metadata-schema.json
+assets/quickstart/record.md
+assets/quickstart/data/example-cell-culture.tif
+assets/quickstart/data-manifest.json
 assets/protocol-library/LICENSES/CC-by-3.0.txt
 assets/protocol-library/LICENSES/CC-by-4.0.txt
 assets/protocol-library/LICENSES/CC-by-sa-3.0.txt
@@ -144,6 +147,7 @@ tests/run_regression.py
 tests/test_architecture.py
 tests/test_delivery.py
 tests/test_doctor.py
+tests/test_quickstart.py
 tests/test_integrity.py
 tests/regression_support.py
 tests/regression_core.py

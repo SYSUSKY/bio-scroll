@@ -16,6 +16,7 @@ class Architecture(unittest.TestCase):
         import bio_scroll.exporters.docx
         import bio_scroll.records.doctor
         import bio_scroll.records.lifecycle
+        import bio_scroll.records.quickstart
         import bio_scroll.records.validate
 
         self.assertEqual(bio_scroll.cli.__name__, "bio_scroll.cli")
@@ -23,6 +24,7 @@ class Architecture(unittest.TestCase):
         self.assertTrue(callable(bio_scroll.records.doctor.scan))
         self.assertTrue(callable(bio_scroll.records.validate.check_file))
         self.assertTrue(callable(bio_scroll.records.lifecycle.finalize))
+        self.assertTrue(callable(bio_scroll.records.quickstart.create))
         self.assertTrue(callable(bio_scroll.exporters.docx.build_single))
 
     def test_wrappers_are_thin(self):
@@ -50,7 +52,9 @@ class Architecture(unittest.TestCase):
         self.assertIn("docs/project-doctor.md", entries)
         self.assertIn("docs/backup-verification.md", entries)
         self.assertIn("assets/validation-report.schema.json", entries)
+        self.assertIn("assets/quickstart/record.md", entries)
         self.assertIn("tests/test_doctor.py", entries)
+        self.assertIn("tests/test_quickstart.py", entries)
         self.assertIn("tests/regression_core.py", entries)
 
     def test_shared_parsers_have_one_definition(self):

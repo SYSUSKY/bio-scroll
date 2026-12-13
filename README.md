@@ -4,19 +4,31 @@
 
 **简体中文** | [English](README.en.md)
 
-[中文快速体验与升级说明](docs/PREVIEW.md) · [变更记录](docs/CHANGELOG.md)
+[快速体验与升级说明](docs/PREVIEW.md) · [变更记录](docs/CHANGELOG.md)
 
-**1.2.3 · 稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11+。
+**1.3.0 · 稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11+。
 
-内部结构见 [docs/refactor-1.1.3.md](docs/refactor-1.1.3.md)。1.2.0 新增 [结构化校验报告](docs/validation-report.md) 与 [记录生命周期](docs/record-lifecycle.md)；1.2.3 新增 [项目级 doctor](docs/project-doctor.md)、历史快照校验和[带清单的备份恢复](docs/backup-verification.md)。原有命令、人类可读输出和退出码保持兼容，JSON 只新增字段并稳定错误码。
+内部结构见 [docs/refactor-1.1.3.md](docs/refactor-1.1.3.md)。1.2.0 新增 [结构化校验报告](docs/validation-report.md) 与 [记录生命周期](docs/record-lifecycle.md)；1.2.3 新增 [项目级 doctor](docs/project-doctor.md)、历史快照校验和[带清单的备份恢复](docs/backup-verification.md)；1.3.0 新增 `quickstart` 首次体验和更清楚的下一步提示。原有命令、人类可读输出和退出码保持兼容，JSON 只新增字段并稳定错误码。
+
+## 3 分钟体验
+
+在技能根目录运行，把演示项目建在程序目录之外：
 
 ```sh
 python -m pip install -r requirements.txt
+python -m bio_scroll quickstart ../bioscroll-demo
+```
+
+`quickstart` 会复制一份匿名示例（记录、清单和一个 23 字节的小型数据文件），建立 `experiments/`、`plans/`、`data/`、`analysis/` 和台账，执行严格校验，导出 `example-record.docx`，最后运行项目 `doctor --deep`。目标目录已存在时会拒绝；全程不联网，不读取本地 inventory，不写入安装目录。看到 `Doctor: passed` 后，打开 `../bioscroll-demo/example-record.docx`，再运行它打印的下一步命令。
+
+已有示例命令（只读仓库，不创建项目）：
+
+```sh
 python scripts/bioscroll.py validate references/examples --json
 python scripts/bioscroll.py word references/examples/compliant-record.md -o ../demo.docx
 ```
 
-这三条命令只读仓库示例：先校验匿名记录，再导出 Word。第一次使用请从 `docs/PREVIEW.md` 的“第一次使用”开始；记录项目放在程序目录外。
+第一次使用也可以从 [docs/PREVIEW.md](docs/PREVIEW.md) 的 First run 开始；记录项目始终放在程序目录外。
 
 记录定稿与修订：
 
@@ -122,6 +134,14 @@ python scripts/update_skill.py --check
 python scripts/update_skill.py --apply
 python scripts/build_release.py
 ```
+
+## 常见问题
+
+- `quickstart` 提示目标目录已存在：换一个新目录，或先确认旧目录内容后自行删除；命令不会覆盖现有文件。
+- Word 导出失败：确认已执行 `python -m pip install -r requirements.txt`，并检查目标目录是否可写。
+- 打开 Word 后目录或页码未更新：在 Word 中按 `F9` 更新域；脚本已开启打开时更新。
+- 需要保留本机设备、货号或配方：写入 `references/institution/lab-inventory.local.md`，不要改公共清单；该文件不进入发布包，升级时保留。
+- 卸载：删除独立的 BioScroll 程序副本即可；放在程序目录之外的记录项目不受影响。删除前先备份仍在使用的记录、清单和历史快照。
 
 ## 材料边界
 

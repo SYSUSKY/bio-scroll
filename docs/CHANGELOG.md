@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.0 — 2026-12-13
+
+- Added `bioscroll quickstart [directory]`. It copies a shipped anonymous record, its manifest, and a small data file into a new project outside the installation, creates the standard four directories and ledger, runs strict validation, exports `example-record.docx`, and finishes with a deep `doctor` check that verifies the data hash. It refuses an existing target and never uses the network, a local inventory, or the installation directory.
+- Added quickstart regression tests for the full demo flow, Unicode and spaced paths, an existing target, and a path inside the skill.
+- Added a "3-minute quickstart", FAQ, and uninstall section to both READMEs. `docs/PREVIEW.md` is now English and focuses on first-run and upgrade notes; no screenshots, GIFs, or other visual assets were added.
+- Added printed next-step commands to `quickstart`, so a successful first run ends with `doctor --deep` and JSON validation examples instead of a dead end.
+- Kept `init`, record formats, validation rules, lifecycle commands, and all existing exit codes unchanged. GitHub topics, repository description, SKILL routing topics, and record profiles are unchanged.
+- Bumped `VERSION`, `SKILL.md`, READMEs, and PREVIEW to 1.3.0.
+
 ## 1.2.3 — 2026-12-13
 
 - Added history verification: `history <record> --verify` checks every snapshot's metadata, record ID, and SHA-256; `restore-record --verify` refuses to copy an unverified snapshot. Failures report `HISTORY_*` codes, and `HISTORY_VERIFICATION_FAILED` blocks the restore.

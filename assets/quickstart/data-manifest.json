@@ -1,0 +1,17 @@
+{
+  "record_id": "LAB-20261212-01",
+  "entries": [
+    {
+      "record_id": "LAB-20261212-01",
+      "sample_id": "S-01",
+      "role": "raw",
+      "file_path": "../data/example-cell-culture.tif",
+      "file_type": "tif",
+      "size_bytes": 23,
+      "sha256": "938fee25ad09b04946ce885f77eb5e2fabab47abb301d204627ec229d1aba9b9",
+      "processed_from": "",
+      "software_version": "",
+      "notes": ""
+    }
+  ]
+}

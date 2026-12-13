@@ -2,7 +2,7 @@
 name: bio-scroll
 license: "Apache-2.0 AND CC-BY-4.0"
 metadata:
-  version: "1.2.3"
+  version: "1.3.0"
 description: 面向生物学湿实验的实验记录、结果分析、Protocol 检索与实验计划。用于把纸质笔记、语音、照片和仪器导出整理成实验记录或记录本，补写和修订记录；校验关键资源、原始数据、manifest 与 SHA-256，导出 JSON/CSV 元数据；分析 Western blot、qPCR、流式、ELISA、ELISpot、IHC/IF、多重组化染色、Co-IP、显微成像、细胞、动物、电镜、克隆、蛋白纯化或细胞功能实验的结果与失败原因；检索和管理 Protocol 版本，设计分组、对照、重复、盲法和统计安排，撰写预实验方案或教学 SOP；查询湿实验知识库、基础理论笔记及 MIQE/MIFlowCyt/ARRIVE/REMBI/MDAR 报告项。仅用于湿实验；纯生信分析、临床病历、论文方法学写作，以及与湿实验无关的通用写作和去 AI 痕迹任务不使用。
 ---
 
@@ -16,6 +16,8 @@ description: 面向生物学湿实验的实验记录、结果分析、Protocol �
 2. **模块二：Protocol 查询与实验计划**。在本地合规目录中查找方法来源，比较适用条件、参数和风险，撰写实验计划、预实验方案或教学 SOP。
 
 记录是“本次实际做了什么”，Protocol 是“标准做法和参考来源”。标准步骤只写进 Protocol，本次完成的事实才写入记录。
+
+第一次使用可运行 `python -m bio_scroll quickstart ../bioscroll-demo`。它会在安装目录外创建带匿名记录、清单和小型数据文件的演示项目，严格校验、导出 Word 并运行 `doctor --deep`；目标已存在时拒绝执行，不联网，也不读取本地 inventory。
 
 另有**通用实验知识库** `references/knowledge/`，为两个模块提供实验要点、关键参数、常见失败和排查路径。参数与现行说明书冲突时，以说明书为准，并在记录里注明版本。
 

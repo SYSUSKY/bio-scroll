@@ -4,11 +4,31 @@
 
 [简体中文](README.md) | **English**
 
-[Quick start](#requirements-and-examples) · [Changelog](docs/CHANGELOG.md)
+[Quick start](#three-minute-quickstart) · [Changelog](docs/CHANGELOG.md)
 
-**1.2.3 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11+.
+**1.3.0 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11+.
 
-A dual-module wet-lab biology skill for experimental records, result analysis, protocol lookup, and experiment planning, with a shared knowledge base, foundational theory notes, writing-theory guide, key-resource and specialized operation tables, reporting-guideline mapping, raw-data manifest, protocol lifecycle, and design checklist. 1.2.3 adds a project-level `doctor`, history verification, and backups with a verifiable file manifest.
+A dual-module wet-lab biology skill for experimental records, result analysis, protocol lookup, and experiment planning, with a shared knowledge base, foundational theory notes, writing-theory guide, key-resource and specialized operation tables, reporting-guideline mapping, raw-data manifest, protocol lifecycle, and design checklist. 1.2.3 adds a project-level `doctor`, history verification, and backups with a verifiable file manifest; 1.3.0 adds a one-command `quickstart` and clearer next-step hints.
+
+## Three-minute quickstart
+
+Run this from the skill directory and keep the demo project outside the program directory:
+
+```bash
+python -m pip install -r requirements.txt
+python -m bio_scroll quickstart ../bioscroll-demo
+```
+
+`quickstart` copies one anonymous record with its manifest and a 23-byte data file, creates `experiments/`, `plans/`, `data/`, `analysis/`, and a ledger, runs strict validation, exports `example-record.docx`, and finishes with project `doctor --deep`. It refuses an existing target, never uses the network, never reads a local inventory, and never writes into the installation. After `Doctor: passed`, open `../bioscroll-demo/example-record.docx` and run the printed next command.
+
+Read-only examples (no project is created):
+
+```bash
+python scripts/bioscroll.py validate references/examples --json
+python scripts/bioscroll.py word references/examples/compliant-record.md -o ../demo.docx
+```
+
+You can also start from [docs/PREVIEW.md](docs/PREVIEW.md); keep every record project outside the program directory.
 
 ## Features
 
@@ -114,6 +134,14 @@ python scripts/update_skill.py --check
 python scripts/update_skill.py --apply
 python scripts/build_release.py
 ```
+
+## FAQ
+
+- `quickstart` says the target exists: choose a new directory, or inspect and remove the old one yourself; the command never overwrites files.
+- Word export fails: run `python -m pip install -r requirements.txt` and check that the output directory is writable.
+- Word fields look stale: press `F9` in Word to update the table of contents and page fields; automatic update is enabled.
+- Keep local equipment, catalog numbers, or recipes in `references/institution/lab-inventory.local.md`; do not edit the public inventory. The local file is excluded from release archives and preserved across updates.
+- Uninstall by deleting the standalone BioScroll copy. Record projects outside the program directory are unaffected; back up records, manifests, and history snapshots first.
 
 ## Material boundary
 

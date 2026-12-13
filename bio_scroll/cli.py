@@ -5,19 +5,25 @@ from __future__ import annotations
 import argparse
 import difflib
 import json
-from pathlib import Path
 import sys
 import zipfile
+from pathlib import Path
 
 from bio_scroll.exporters import docx as docx_exporter
 from bio_scroll.exporters import metadata as metadata_exporter
 from bio_scroll.records import create as create_record
 from bio_scroll.records import doctor as project_doctor
 from bio_scroll.records import manifest as manifest_tool
+from bio_scroll.records import quickstart as quickstart_project
 from bio_scroll.records import validate as validate_record
 from bio_scroll.records.discovery import record_files
 from bio_scroll.records.history import snapshot, verify_history
-from bio_scroll.records.lifecycle import amend, finalize, history_entries, restore_record
+from bio_scroll.records.lifecycle import (
+    amend,
+    finalize,
+    history_entries,
+    restore_record,
+)
 from bio_scroll.records.project import backup, rebuild, restore
 
 
@@ -56,6 +62,14 @@ def run(argv: list[str]) -> int:
     p.add_argument("--json", action="store_true")
     p.add_argument("--deep", action="store_true", help="Verify every manifest file hash")
     p.add_argument("--strict", action="store_true", help="Treat warnings as failures")
+    p = sub.add_parser("quickstart")
+    p.add_argument(
+        "directory",
+        nargs="?",
+        type=Path,
+        default=Path("../bioscroll-demo"),
+        help="New demo directory outside the BioScroll installation",
+    )
     p = sub.add_parser("snapshot")
     p.add_argument("record", type=Path)
     p.add_argument("--author", required=True)
@@ -87,6 +101,21 @@ def run(argv: list[str]) -> int:
     if args.cmd == "init":
         for name in ["experiments", "plans", "data", "analysis"]:
             (args.directory / name).mkdir(parents=True, exist_ok=True)
+    elif args.cmd == "quickstart":
+        project = quickstart_project.create(args.directory)
+        print(f"Created: {project['target']}")
+        print(f"Record:  {project['record']}")
+        print(f"Manifest: {project['manifest']}")
+        print(f"Word:    {project['word']}")
+        print(f"Ledger:  {project['ledger']}")
+        summary = project["doctor"]["summary"]
+        print(
+            f"Doctor:  passed (records: {summary['records']}, "
+            f"warnings: {summary['warnings']})"
+        )
+        print("Next:")
+        print(f"  python -m bio_scroll doctor {project['target']} --deep")
+        print(f"  python -m bio_scroll validate {project['target']}/experiments --json")
     elif args.cmd == "snapshot":
         print(snapshot(args.record, args.author, args.reason))
     elif args.cmd == "finalize":
