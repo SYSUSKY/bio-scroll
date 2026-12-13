@@ -11,6 +11,7 @@ well-formed; a human or an external evaluation runner records the actual result.
 - `cases.schema.json`: the JSON shape for tools that want to read the cases.
 - `rubric.md`: what counts as a pass and what must block a release.
 - `results/TEMPLATE.md`: a record for one model and one skill version.
+- `results/pack-validation-*.json`: a structural validator snapshot for the current pack; it is not an assistant or model result.
 
 ## Check the pack
 

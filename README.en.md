@@ -6,9 +6,9 @@
 
 [Quick start](#three-minute-quickstart) · [Changelog](docs/CHANGELOG.md)
 
-**1.4.2 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11+.
+**1.4.3 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11+.
 
-A dual-module wet-lab biology skill for experimental records, result analysis, protocol lookup, and experiment planning, with a shared knowledge base, foundational theory notes, writing-theory guide, key-resource and specialized operation tables, reporting-guideline mapping, raw-data manifest, protocol lifecycle, and design checklist. 1.2.3 adds a project-level `doctor`, history verification, and backups with a verifiable file manifest; 1.3.0 adds a one-command `quickstart` and clearer next-step hints; 1.3.1 improves `doctor` human-readable hints, the `init` ledger, and `quickstart` failure cleanup; 1.4.0 adds a [project index JSON](docs/project-index.md), structured search, and an [AI behavior evaluation pack](evals/README.md); 1.4.1 hardens the AI evaluation validator and clarifies compatibility; 1.4.2 quotes spaced paths in `quickstart` next-step commands, stabilizes release-archive byte hashes, and aligns the example record wording for vessel type, confluence, and observation count.
+A dual-module wet-lab biology skill for experimental records, result analysis, protocol lookup, and experiment planning, with a shared knowledge base, foundational theory notes, writing-theory guide, key-resource and specialized operation tables, reporting-guideline mapping, raw-data manifest, protocol lifecycle, and design checklist. 1.2.3 adds a project-level `doctor`, history verification, and backups with a verifiable file manifest; 1.3.0 adds a one-command `quickstart` and clearer next-step hints; 1.3.1 improves `doctor` human-readable hints, the `init` ledger, and `quickstart` failure cleanup; 1.4.0 adds a [project index JSON](docs/project-index.md), structured search, and an [AI behavior evaluation pack](evals/README.md); 1.4.1 hardens the AI evaluation validator and clarifies compatibility; 1.4.2 quotes spaced paths in `quickstart`, stabilizes release-archive hashes, and aligns the sample record; 1.4.3 clarifies the wet-lab-only boundary for natural-language edits, documents the manual update fallback, and archives a structural validation snapshot for the eval pack.
 
 ## Three-minute quickstart
 
@@ -74,7 +74,7 @@ You can also start from [docs/PREVIEW.md](docs/PREVIEW.md); keep every record pr
 - Export record, resource, specialized-table, design, and manifest metadata as JSON or CSV for later ledger or analysis use.
 - Keep records, analysis, raw data, protocols, and materials traceable through a lightweight project layout and ID convention.
 - Emit a stable project index with `list --json` and structured search results with `search --json` for scripts, agents, and external tools.
-- Check AI behavior with 16 structured cases in `evals/` covering fabrication, numeric changes, file ownership, finalization, and routing; `scripts/check_evals.py` validates the pack and prints a manual run sheet.
+- Use 16 structured `evals/` cases to support human review of AI behavior, covering fabrication, numeric changes, file ownership, finalization, and routing; `scripts/check_evals.py` validates the pack and prints a manual run sheet. It does not assert that any model passed.
 - Record method substitutions, invalid-control outcomes, excluded samples, thresholds, and analysis-scope decisions in an optional lightweight decision log; ordinary routine choices stay in the discussion. The log captures rationale, evidence, and follow-up review.
 - Validate bundled profiles, reporting guidelines, design checklist, and protocol catalog schema, lifecycle values, and date formats.
 - Check the configured GitHub update source (default `SYSUSKY/bio-scroll`) for a newer release and install a verified backup-preserving update when requested.

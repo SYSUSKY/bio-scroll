@@ -1,6 +1,8 @@
-# BioScroll 1.4.2 Quick Start and Upgrade Notes
+# BioScroll 1.4.3 Quick Start and Upgrade Notes
 
-Copy a project before upgrading from 1.4.x. Run all commands from the skill root. BioScroll never starts a network update on its own. 1.4.2 is a small patch: `quickstart` next-step commands quote spaced or Unicode paths, release archives are byte-deterministic, and the bundled cell-culture example wording is aligned with the reproducibility rules.
+Copy a project before upgrading from 1.4.x. Run all commands from the skill root. BioScroll never starts a network update on its own. 1.4.3 is a small patch: wet-lab-only writing boundaries are clearer, the manual update fallback is documented, and the evaluation pack has a structural validation snapshot.
+
+If GitHub CLI, authentication, or network access is unavailable, do not retry the automatic updater. Download the release archive from the public repository in a browser, or manage the checkout through Git; compare `VERSION` and `docs/CHANGELOG.md`, and back up local records and institution settings before replacing the installation.
 
 ## First run
 

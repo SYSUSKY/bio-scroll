@@ -101,6 +101,19 @@ class EvaluationPack(unittest.TestCase):
         for case in self.data["cases"]:
             self.assertIn(f'`{case["id"]}`', template)
 
+    def test_archived_pack_validation_matches_current_pack(self):
+        snapshots = sorted((ROOT / "evals" / "results").glob("pack-validation-*.json"))
+        self.assertTrue(snapshots)
+        snapshot = json.loads(snapshots[-1].read_text(encoding="utf-8"))
+        version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+        self.assertEqual(snapshot["skill_version"], version)
+        self.assertIsNone(snapshot["evaluated_model"])
+        self.assertEqual(snapshot["model_output"], "not_evaluated")
+        self.assertTrue(snapshot["passed"])
+        self.assertEqual(snapshot["cases"], len(self.data["cases"]))
+        self.assertEqual(set(snapshot["coverage"]), check_evals.REQUIRED_RISKS)
+        self.assertEqual(snapshot["errors"], [])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -6,9 +6,9 @@
 
 [快速体验与升级说明](docs/PREVIEW.md) · [变更记录](docs/CHANGELOG.md)
 
-**1.4.2 · 稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11+。
+**1.4.3 · 稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11+。
 
-内部结构见 [docs/refactor-1.1.3.md](docs/refactor-1.1.3.md)。1.2.0 新增 [结构化校验报告](docs/validation-report.md) 与 [记录生命周期](docs/record-lifecycle.md)；1.2.3 新增 [项目级 doctor](docs/project-doctor.md)、历史快照校验和[带清单的备份恢复](docs/backup-verification.md)；1.3.0 新增 `quickstart` 首次体验和更清楚的下一步提示；1.3.1 优化 `doctor` 可读报告与提示、`init` 空台账和 `quickstart` 失败清理；1.4.0 新增[项目索引 JSON](docs/project-index.md)、结构化搜索和 [AI 行为评测包](evals/README.md)；1.4.1 加固 AI 评测校验器并修正兼容性说明；1.4.2 修正 `quickstart` 下一步命令的空格路径引用、稳定发布包字节哈希，并对齐示例记录中的容器、汇合度与观察次数表述。
+内部结构见 [docs/refactor-1.1.3.md](docs/refactor-1.1.3.md)。1.2.0 新增 [结构化校验报告](docs/validation-report.md) 与 [记录生命周期](docs/record-lifecycle.md)；1.2.3 新增 [项目级 doctor](docs/project-doctor.md)、历史快照校验和[带清单的备份恢复](docs/backup-verification.md)；1.3.0 新增 `quickstart` 首次体验和更清楚的下一步提示；1.3.1 优化 `doctor` 可读报告与提示、`init` 空台账和 `quickstart` 失败清理；1.4.0 新增[项目索引 JSON](docs/project-index.md)、结构化搜索和 [AI 行为评测包](evals/README.md)；1.4.1 加固 AI 评测校验器并修正兼容性说明；1.4.2 修正 `quickstart` 下一步命令的空格路径引用、稳定发布包字节哈希，并对齐示例记录表述；1.4.3 澄清湿实验语境下的文字自然化边界，补充自动升级不可用时的手动降级路径，并归档评测包结构校验记录。
 
 ## 3 分钟体验
 
@@ -87,7 +87,7 @@ python -m bio_scroll doctor <记录目录> --deep
 - 导出记录、资源、专用表、设计项和清单条目的 JSON 或 CSV 元数据，供台账或后续分析使用。
 - 用轻量项目目录和编号规则保持记录、分析、原始数据、Protocol 和材料可追溯。
 - 用 `list --json` 和 `search --json` 输出稳定版本的项目索引与结构化搜索结果，便于脚本、Agent 和外部工具读取。
-- 用 `evals/` 的 16 条结构化用例检查 AI 是否编造信息、改写数值、误配文件或绕过定稿流程；`scripts/check_evals.py` 校验用例完整性并生成人工运行清单。
+- 用 `evals/` 的 16 条结构化用例支持人工评测 AI 行为，覆盖编造信息、改写数值、误配文件或绕过定稿流程；`scripts/check_evals.py` 只校验用例完整性并生成人工运行清单，不代表模型已通过。
 - 用可选轻量决策日志记录方法替换、对照失败后的取舍、样本/异常值排除、阈值和分析范围；常规操作选择写在讨论思考，不单独建日志。
 - 校验内置记录配置、报告指南、设计清单和 Protocol 目录的结构、生命周期值与日期格式。
 - 检查配置的 GitHub 更新源（默认 `SYSUSKY/bio-scroll`）是否有新版本，并在确认后下载、校验并保留备份地安装更新。

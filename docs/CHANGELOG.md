@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.3 — 2026-12-13
+
+- Clarified the writing-routing boundary: wet-lab record or plan language naturalization remains supported, while generic writing, paper-method editing, and non-record de-AI requests are out of scope.
+- Documented the manual update fallback when GitHub CLI, authentication, network access, or release assets are unavailable: use a browser release download or Git checkout, compare `VERSION` and `CHANGELOG.md`, and back up local records and institution settings first.
+- Archived a structural evaluation-pack validation snapshot under `evals/results/`. This records pack completeness only; it does not contain model outputs and does not claim that any assistant passed the cases.
+- Added a regression test that keeps the archived validation snapshot aligned with the current case count, risk coverage, and VERSION.
+- No record format, release-archive contract, visual asset, GitHub topic, repository description, or workflow changes.
+
 ## 1.4.2 — 2026-12-13
 
 - `quickstart` now quotes the printed `doctor` and `validate` target paths through the shared path formatter, so paths with spaces or Unicode characters can be copied and pasted as a single shell argument.

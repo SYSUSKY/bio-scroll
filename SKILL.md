@@ -2,8 +2,8 @@
 name: bio-scroll
 license: "Apache-2.0 AND CC-BY-4.0"
 metadata:
-  version: "1.4.2"
-description: 面向生物学湿实验的实验记录、结果分析、Protocol 检索与实验计划。用于把纸质笔记、语音、照片和仪器导出整理成实验记录或记录本，补写和修订记录；校验关键资源、原始数据、manifest 与 SHA-256，导出 JSON/CSV 元数据；分析 Western blot、qPCR、流式、ELISA、ELISpot、IHC/IF、多重组化染色、Co-IP、显微成像、细胞、动物、电镜、克隆、蛋白纯化或细胞功能实验的结果与失败原因；检索和管理 Protocol 版本，设计分组、对照、重复、盲法和统计安排，撰写预实验方案或教学 SOP；查询湿实验知识库、基础理论笔记及 MIQE/MIFlowCyt/ARRIVE/REMBI/MDAR 报告项。仅用于湿实验；纯生信分析、临床病历、论文方法学写作，以及与湿实验无关的通用写作和去 AI 痕迹任务不使用。
+  version: "1.4.3"
+description: 面向生物学湿实验的实验记录、结果分析、Protocol 检索与实验计划。用于把纸质笔记、语音、照片和仪器导出整理成实验记录或记录本，补写和修订记录；校验关键资源、原始数据、manifest 与 SHA-256，导出 JSON/CSV 元数据；分析 Western blot、qPCR、流式、ELISA、ELISpot、IHC/IF、多重组化染色、Co-IP、显微成像、细胞、动物、电镜、克隆、蛋白纯化或细胞功能实验的结果与失败原因；检索和管理 Protocol 版本，设计分组、对照、重复、盲法和统计安排，撰写预实验方案或教学 SOP；查询湿实验知识库、基础理论笔记及 MIQE/MIFlowCyt/ARRIVE/REMBI/MDAR 报告项。仅用于湿实验；纯生信分析、临床病历、论文方法学写作、与湿实验无关的通用写作，以及脱离实验记录语境的去 AI 痕迹任务不使用。
 ---
 
 # 生物卷轴｜湿实验记录与方案
@@ -199,7 +199,7 @@ description: 面向生物学湿实验的实验记录、结果分析、Protocol �
 1. 先判断任务：计划用 FINER/PICOT/SMART/Fisher/PDCA；记录用 ALCOA+/GLP/IMRaD/Gopen & Swan/MEAL；讨论用 PDSA/5 Whys/Ishikawa/FAIR。需要判断选题、风险分级、是否该停，读 `references/writing/experiment-strategy.md`。
 2. 读 `references/writing/theory.md` 的对应小节，只选 1–2 个框架，不要全套堆给用户；需要角色化提示时读 `agents/roles/theory-advisor.md`。
 3. 先诊断再改：指出缺的是问题、设计、记录完整性还是段落逻辑；给 1 个改前/改后示例句。
-4. 用户要求“去 AI 味”“自然一点”“像人写的”，按 `references/writing/plain-language.md` 改：删铺垫和总结、把形容词换成数字、拆掉三段式对称。改完逐项确认数值、单位、样本量、显著性和结论方向未变。
+4. 用户要求“去 AI 味”“自然一点”“像人写的”，仅限本次湿实验记录或方案；按 `references/writing/plain-language.md` 改：删铺垫和总结、把形容词换成数字、拆掉三段式对称。不承接通用写作润色。改完逐项确认数值、单位、样本量、显著性和结论方向未变。
 5. 输出三行以内能执行的建议；理论名称保留，但不写教科书式长篇解释。
 
 ## 流程 K：版本检查与升级
@@ -217,8 +217,9 @@ description: 面向生物学湿实验的实验记录、结果分析、Protocol �
    ```
 
 3. 在安装目录外保管个人记录和工作文件。升级会保留本地机构配置、私有模板和不与新版本文件重名的个人文件。Git 工作树请使用版本控制管理，禁止原地替换。
-4. 默认更新源为 `SYSUSKY/bio-scroll`；升级前保留当前版本备份。若网络、认证、GitHub CLI 或 Release 资产不可用，脚本应提示 `Update check could not be completed. Current version: v<本地版本>. A newer version may exist; please check network, authentication, and release assets.`，并以非零状态退出；不要把“无法确认”报告为“已是最新”。
-5. 升级后重新运行配置校验和回归套件；记录当前版本号、远端版本号和备份目录。
+4. 默认更新源为 `SYSUSKY/bio-scroll`；升级前保留当前版本备份。若网络、认证、GitHub CLI 或 Release 资产不可用，脚本应返回非零状态，并提示检查网络、认证、GitHub CLI 与 Release 资产；不要把“无法确认”报告为“已是最新”。
+5. 自动升级不可用时，不要反复重试同一命令；可在浏览器打开公开 Release 下载归档，或通过 Git 管理工作树。手动更新前核对 `VERSION` 与 `docs/CHANGELOG.md`，并先备份本地机构配置、私有模板和个人记录。
+6. 升级后重新运行配置校验和回归套件；记录当前版本号、远端版本号和备份目录。
 
 ## 流程 L：基础理论查询
 
@@ -265,7 +266,7 @@ description: 面向生物学湿实验的实验记录、结果分析、Protocol �
 - `references/institution/`：通用匿名的设备、试剂货号、常用配方和商业试剂盒要点（`lab-inventory.md`）；可选的本地覆盖文件为 `lab-inventory.local.md`，更新时保留且不随发布包分发。
 - `references/examples/`：匿名合规记录、失败记录、教学 SOP 和改前/改后写法对照。
 - `references/knowledge/`：核酸提取与质量评估、电泳与转膜、分子克隆、RNA 干扰、末端保护碱基、PCR 变体与定量、文库构建与筛选、原核表达与纯化、细胞培养、原代细胞、流式、IHC/IF、显微成像、微孔板功能实验和实验室安全。
-- `references/writing/`：写作理论速查（问题与设计、记录规范、段落逻辑）、中文自然化与去 AI 腔（`references/writing/plain-language.md`）、选题与风险判断（`references/writing/experiment-strategy.md`）。
+- `references/writing/`：写作理论速查（问题与设计、记录规范、段落逻辑）、湿实验记录/方案的中文自然化与去 AI 腔（`references/writing/plain-language.md`）、选题与风险判断（`references/writing/experiment-strategy.md`）。
 - `agents/roles/`：可选角色卡（记录撰写、方案设计、统计与图表审阅、写作理论顾问），分别对应流程 A、G、E、J。
 - `assets/reporting-guidelines.json`：实验类型到 MIQE/MIFlowCyt/ARRIVE/REMBI/MDAR 检查项的映射。
 - `assets/design-checklist.json`：实验单元、分组、重复、对照、随机化、盲法、统计和原始数据检查项。

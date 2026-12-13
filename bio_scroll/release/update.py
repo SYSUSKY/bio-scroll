@@ -33,7 +33,8 @@ if hasattr(sys.stdout, "reconfigure"):
 DEFAULT_REPO = "SYSUSKY/bio-scroll"
 UPDATE_CHECK_FAILED = (
     "Update check could not be completed. Current version: v{version}. "
-    "A newer version may exist; please check network, authentication, and release assets."
+    "A newer version may exist; check network, authentication, GitHub CLI, and release assets. "
+    "Use a browser release download or Git checkout if the CLI cannot run."
 )
 INSTALL_EXCLUDES = {
     "README.md",
