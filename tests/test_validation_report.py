@@ -3,13 +3,12 @@ from __future__ import annotations
 
 import io
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
 from unittest import TestCase, mock
 
 from bio_scroll.core.validation import CODE_FIELDS, make_issue
 from bio_scroll.records import validate
-
 
 FIXTURES = Path(__file__).parent / "fixtures" / "records"
 
@@ -25,12 +24,14 @@ class StructuredReportTests(TestCase):
         self.assertTrue(all(issue.code != "RECORD_VALIDATION" for issue in report.error_issues))
 
     def test_json_contract_has_schema_and_summary(self):
-        with mock.patch("sys.stdout", new_callable=io.StringIO) as output:
-            with mock.patch.object(sys, "argv", [
+        with (
+            mock.patch("sys.stdout", new_callable=io.StringIO) as output,
+            mock.patch.object(sys, "argv", [
                 "check_record.py", str(FIXTURES / "missing-resource-wb.md"), "--strict", "--json",
-            ]):
-                with self.assertRaises(SystemExit) as caught:
-                    validate.main()
+            ]),
+            self.assertRaises(SystemExit) as caught,
+        ):
+            validate.main()
         self.assertEqual(caught.exception.code, 1)
         payload = json.loads(output.getvalue())
         self.assertEqual(payload["schema_version"], "1.0")

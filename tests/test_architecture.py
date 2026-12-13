@@ -44,6 +44,7 @@ class Architecture(unittest.TestCase):
             text=True,
             encoding="utf-8",
             capture_output=True,
+            check=False,
         )
         self.assertEqual(result.returncode, 0)
         self.assertIn("validate", result.stdout)
@@ -63,6 +64,8 @@ class Architecture(unittest.TestCase):
         self.assertIn("assets/quickstart/record.md", entries)
         self.assertIn("evals/", entries)
         self.assertIn("scripts/check_evals.py", entries)
+        self.assertIn("scripts/check_json.py", entries)
+        self.assertIn("scripts/check_links.py", entries)
         self.assertIn("tests/test_evals.py", entries)
         self.assertIn("tests/test_project_index.py", entries)
         self.assertIn("tests/test_doctor.py", entries)

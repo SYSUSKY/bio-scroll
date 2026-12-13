@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.5 — 2026-12-13
+
+- Added `scripts/check_links.py` and `scripts/check_json.py` to validate bundled Markdown relative links and JSON parseability before release and in CI.
+- Added evaluation-pack, link, and JSON validation steps to the release builder and GitHub Actions workflow.
+- Replaced the 23-byte ASCII placeholder TIF with a small valid TIF fixture in both quickstart and test data; manifests record the updated size and SHA-256.
+- Applied safe Ruff cleanup, retained a documented lint baseline for intentionally retained exception and compatibility-entry patterns, and added tests for release whitelist leakage, missing whitelist entries, fixture manifest consistency, links, and JSON.
+- No record format, evaluation-pack contract, record workflow, GitHub topic, or repository description changes.
+
 ## 1.4.4 — 2026-12-13
 
 - Documented UTF-8 terminal setup for Windows consoles, including CMD `chcp 65001` and PowerShell console-output encoding guidance.

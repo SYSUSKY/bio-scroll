@@ -17,8 +17,8 @@ def parse_tables(text: str) -> list[tuple[list[str], list[list[str]]]]:
                 continue
             rows = []
             for ln in block:
-                s = ln[1:] if ln.startswith("|") else ln
-                s = s[:-1] if s.endswith("|") else s
+                s = ln.removeprefix("|")
+                s = s.removesuffix("|")
                 rows.append([c.strip() for c in s.split("|")])
             sep = [c.replace(":", "").replace("-", "").strip() for c in rows[1]]
             if any(sep):

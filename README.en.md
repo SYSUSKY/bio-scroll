@@ -6,9 +6,9 @@
 
 [Quick start](#three-minute-quickstart) · [Changelog](docs/CHANGELOG.md)
 
-**1.4.4 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11+.
+**1.4.5 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11+.
 
-A dual-module wet-lab biology skill for experimental records, result analysis, protocol lookup, and experiment planning, with a shared knowledge base, foundational theory notes, writing-theory guide, key-resource and specialized operation tables, reporting-guideline mapping, raw-data manifest, protocol lifecycle, and design checklist. 1.2.3 adds a project-level `doctor`, history verification, and backups with a verifiable file manifest; 1.3.0 adds a one-command `quickstart` and clearer next-step hints; 1.3.1 improves `doctor` human-readable hints, the `init` ledger, and `quickstart` failure cleanup; 1.4.0 adds a [project index JSON](docs/project-index.md), structured search, and an [AI behavior evaluation pack](evals/README.md); 1.4.1 hardens the AI evaluation validator and clarifies compatibility; 1.4.2 quotes spaced paths in `quickstart`, stabilizes release-archive hashes, and aligns the sample record; 1.4.3 clarifies the wet-lab-only boundary for natural-language edits, documents the manual update fallback, and archives a structural validation snapshot for the eval pack; 1.4.4 adds Windows UTF-8 terminal guidance, normalizes release ZIP permissions, and distinguishes official Release checksums from local-build checksums.
+A dual-module wet-lab biology skill for experimental records, result analysis, protocol lookup, and experiment planning, with a shared knowledge base, foundational theory notes, writing-theory guide, key-resource and specialized operation tables, reporting-guideline mapping, raw-data manifest, protocol lifecycle, and design checklist. 1.2.3 adds a project-level `doctor`, history verification, and backups with a verifiable file manifest; 1.3.0 adds a one-command `quickstart` and clearer next-step hints; 1.3.1 improves `doctor` human-readable hints, the `init` ledger, and `quickstart` failure cleanup; 1.4.0 adds a [project index JSON](docs/project-index.md), structured search, and an [AI behavior evaluation pack](evals/README.md); 1.4.1 hardens the AI evaluation validator and clarifies compatibility; 1.4.2 quotes spaced paths in `quickstart`, stabilizes release-archive hashes, and aligns the sample record; 1.4.3 clarifies the wet-lab-only boundary for natural-language edits, documents the manual update fallback, and archives a structural validation snapshot for the eval pack; 1.4.4 adds Windows UTF-8 terminal guidance, normalizes release ZIP permissions, and distinguishes official Release checksums from local-build checksums; 1.4.5 adds evaluation-pack, Markdown link, and JSON validation, replaces the placeholder TIF fixture, and clears safe Ruff findings.
 
 ## Three-minute quickstart
 
@@ -19,7 +19,7 @@ python -m pip install -r requirements.txt
 python -m bio_scroll quickstart ../bioscroll-demo
 ```
 
-`quickstart` copies one anonymous record with its manifest and a 23-byte data file, creates `experiments/`, `plans/`, `data/`, `analysis/`, and a ledger, runs strict validation, exports `example-record.docx`, and finishes with project `doctor --deep`. It refuses an existing target, never uses the network, never reads a local inventory, and never writes into the installation. After `Doctor: passed`, open `../bioscroll-demo/example-record.docx` and run the printed next command.
+`quickstart` copies one anonymous record with its manifest and a small sample TIF image, creates `experiments/`, `plans/`, `data/`, `analysis/`, and a ledger, runs strict validation, exports `example-record.docx`, and finishes with project `doctor --deep`. It refuses an existing target, never uses the network, never reads a local inventory, and never writes into the installation. After `Doctor: passed`, open `../bioscroll-demo/example-record.docx` and run the printed next command.
 
 For an empty project, run `python -m bio_scroll init ../bioscroll-project`; it creates the four directories and an empty ledger, then prints the next command.
 
@@ -88,7 +88,7 @@ You can also start from [docs/PREVIEW.md](docs/PREVIEW.md); keep every record pr
 - `assets/`: experiment-type profiles, anonymized legacy methods, reporting-guideline mapping, metadata schema, protocol catalog, and open materials.
 - `references/`: recording rules, reproducibility checklist, result analysis, protocol planning, key-resource table, data manifest, decision log, project layout, generic anonymized equipment/reagent inventory with an optional local overlay, anonymized examples, knowledge base, foundational theory notes, and writing guidance.
 - `tests/`: regression fixtures and runner; `evals/`: AI behavior cases, rubric, and result template.
-- `.github/workflows/ci.yml`: GitHub Actions workflow that runs configuration validation, compilation, and the regression suite on Python 3.11 and 3.13.
+- `.github/workflows/ci.yml`: GitHub Actions workflow that runs Ruff, configuration/evaluation-pack/link/JSON validation, compilation, unit tests, and the regression suite on Python 3.11 and 3.13.
 - `agents/`: agent metadata configuration and optional role cards under `agents/roles/` (record writing, protocol planning, statistics and figure review, writing-theory advisor).
 
 The repository root keeps only the skill entry point, READMEs, license, version, and dependency file; secondary documents live in `docs/`, and the release manifest lives in `scripts/`.
@@ -112,6 +112,9 @@ Strict record validation and configuration validation:
 ```bash
 python scripts/check_record.py <record.md> --strict
 python scripts/validate_configs.py
+python scripts/check_evals.py
+python scripts/check_links.py
+python scripts/check_json.py
 ```
 
 Record lifecycle and project integrity:

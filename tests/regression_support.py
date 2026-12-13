@@ -13,4 +13,4 @@ PY = sys.executable
 
 def run(args: list[str], cwd: Path = SKILL_DIR) -> subprocess.CompletedProcess[str]:
     """Run a command with UTF-8 capture."""
-    return subprocess.run([PY, *args], cwd=cwd, text=True, encoding="utf-8", capture_output=True)
+    return subprocess.run([PY, *args], cwd=cwd, text=True, encoding="utf-8", capture_output=True, check=False)

@@ -1,8 +1,8 @@
 """Structured validation issues shared by record checks and exporters."""
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
 import re
+from dataclasses import dataclass, replace
 
 DEFAULT_CODE = "RECORD_VALIDATION"
 
@@ -110,7 +110,7 @@ CODE_FIELDS: dict[str, str] = {
     "UNIT_NONSTANDARD": "body.units",
 }
 
-_CODE_RE = re.compile(r"^([A-Z][A-Z0-9_]*):\s*(.*)$", re.S)
+_CODE_RE = re.compile(r"^([A-Z][A-Z0-9_]*):\s*(.*)$", re.DOTALL)
 
 
 @dataclass(frozen=True)

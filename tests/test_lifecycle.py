@@ -1,12 +1,12 @@
 """Regression tests for record finalization and revision history."""
 from __future__ import annotations
 
-from contextlib import redirect_stdout
 import io
 import json
-from pathlib import Path
 import shutil
 import tempfile
+from contextlib import redirect_stdout
+from pathlib import Path
 from unittest import TestCase
 
 from bio_scroll import cli
@@ -14,7 +14,6 @@ from bio_scroll.core.frontmatter import parse_frontmatter
 from bio_scroll.core.lifecycle import final_marker_path, read_final_marker
 from bio_scroll.records import lifecycle
 from bio_scroll.records.validate import check_file, load_profiles
-
 
 FIXTURES = Path(__file__).parent / "fixtures"
 

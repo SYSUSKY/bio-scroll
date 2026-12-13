@@ -15,9 +15,8 @@ import re
 import sys
 from pathlib import Path
 
-from bio_scroll.core.paths import SKILL_DIR
-
 from bio_scroll.core.frontmatter import RECORD_ID
+from bio_scroll.core.paths import SKILL_DIR
 from bio_scroll.core.profiles import resolve_profile
 from bio_scroll.records.discovery import record_files
 
@@ -132,13 +131,9 @@ def section_body(profile_key: str, name: str, prof: dict) -> str:
         lines += ["（1）实验目的：", "", "（2）样品信息与点样排布：" if profile_key == "Western blot" else "（2）样品信息：", ""]
         if profile_key == "Western blot":
             lines += wb_layout_table()
-    elif name == "实验目的":
+    elif name == "实验目的" or name == "实验设计与安排":
         lines += [""]
-    elif name == "实验设计与安排":
-        lines += [""]
-    elif name == "实验材料与仪器":
-        lines += ["（1）试剂：", "", "（2）仪器：", ""]
-    elif name == "实验材料与试剂":
+    elif name == "实验材料与仪器" or name == "实验材料与试剂":
         lines += ["（1）试剂：", "", "（2）仪器：", ""]
     elif name in ("实验所使用的关键材料和仪器",):
         lines += [""]

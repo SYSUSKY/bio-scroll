@@ -14,20 +14,19 @@ import re
 import sys
 from pathlib import Path
 
-from bio_scroll.core.paths import SKILL_DIR
-from bio_scroll.records.manifest import checked_manifest, file_issues
-
 from bio_scroll.core.frontmatter import RECORD_ID, parse_frontmatter, split_sections
 from bio_scroll.core.lifecycle import file_sha256, read_final_marker
-from bio_scroll.core.validation import ValidationIssue, make_issue, promote_warnings
+from bio_scroll.core.paths import SKILL_DIR
 from bio_scroll.core.profiles import resolve_profile
-from bio_scroll.core.tables import parse_tables
 from bio_scroll.core.resources import (
     RESOURCE_COLUMN_ALIASES,
     match_column,
     missing_resource_fields,
     resource_category,
 )
+from bio_scroll.core.tables import parse_tables
+from bio_scroll.core.validation import ValidationIssue, make_issue, promote_warnings
+from bio_scroll.records.manifest import checked_manifest, file_issues
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
@@ -271,7 +270,7 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
         except (OSError, ValueError) as exc:
             (rep.err if status == "定稿" else rep.warn)(str(exc))
 
-    title_match = re.search(r"^#\s+(.+)$", body, flags=re.M)
+    title_match = re.search(r"^#\s+(.+)$", body, flags=re.MULTILINE)
     title = title_match.group(1).strip() if title_match else ""
     if not title:
         rep.err("Missing level-one title", code="TITLE_MISSING")
@@ -284,7 +283,7 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
         if len(name_part) > 40:
             rep.warn(f"Record name exceeds 40 characters ({len(name_part)}); keep it concise", code="TITLE_TOO_LONG")
 
-    info_line = re.search(r"^.*实验人[：:].*$", body, flags=re.M)
+    info_line = re.search(r"^.*实验人[：:].*$", body, flags=re.MULTILINE)
     if info_line is None:
         if status == "定稿":
             rep.err("Final record is missing the info line with recorder, date, and location", code="INFO_LINE_MISSING")
@@ -339,7 +338,7 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
             found[name] = sec
 
     # Multi-day records: ### date headings must be chronological and not earlier than the start date.
-    day_tokens = re.findall(r"^###\s+(\d{4}[-./]\d{1,2}[-./]\d{1,2})", body, flags=re.M)
+    day_tokens = re.findall(r"^###\s+(\d{4}[-./]\d{1,2}[-./]\d{1,2})", body, flags=re.MULTILINE)
     day_dates = []
     for token in day_tokens:
         raw = token.replace("/", "-").replace(".", "-")
@@ -542,7 +541,7 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
                 rep.warn("Discussion is too short; state whether expected, likely causes, protocol differences/missed steps, and next action", code="DISCUSSION_TOO_SHORT")
             if not re.search(r"原因|可能|失败|异常|改进|优化|漏|未|差异|偏离|下一步|不足|问题|排除|支持", content):
                 rep.warn("Discussion lacks analysis; do not write only 'as expected' or 'no anomaly'", code="DISCUSSION_NO_ANALYSIS")
-            if not re.search(r"Protocol|常规|步骤|漏|未做|省略|差异|偏离|按常规", content, re.I):
+            if not re.search(r"Protocol|常规|步骤|漏|未做|省略|差异|偏离|按常规", content, re.IGNORECASE):
                 rep.warn("Discussion does not compare with the protocol; write whether steps were standard, which step differed, and the possible impact", code="DISCUSSION_NO_PROTOCOL")
 
     # Compatibility note for legacy conclusion section.
@@ -552,9 +551,8 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
 
     # Section order: result -> summary -> discussion; discussion remains last.
     headings = [norm_heading(s["heading"]) for s in sections]
-    if "结果小结" in headings and "实验结果" in headings:
-        if headings.index("结果小结") < headings.index("实验结果"):
-            rep.err("Summary must follow the result section", code="SECTION_ORDER")
+    if "结果小结" in headings and "实验结果" in headings and headings.index("结果小结") < headings.index("实验结果"):
+        rep.err("Summary must follow the result section", code="SECTION_ORDER")
     if "讨论思考" in headings:
         if headings[-1] != "讨论思考" and headings[-2:] != ["讨论思考", "修订历史"]:
             rep.warn("Discussion should be the final section", code="SECTION_ORDER")
@@ -582,7 +580,7 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
     if not re.search(
         r"原始(?:文件|数据|图)|数据储存|存储位置|存放于|[A-Za-z]:\\|\.(?:tif|tiff|fcs|xlsx|csv|czi|lsm|jpg|png|nd2|lif|wsp|bmp|gel|scn|raw)",
         text,
-        re.I,
+        re.IGNORECASE,
     ):
         rep.warn("Raw-data file name or storage location is missing; results are not traceable", code="RAW_DATA_MISSING")
 
@@ -597,7 +595,7 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
         if not pattern:
             continue
         try:
-            if not re.search(pattern, text, re.I):
+            if not re.search(pattern, text, re.IGNORECASE):
                 rep.warn(f"Profile-required item missing: {item.get('label', pattern)}", code="PROFILE_ITEM_MISSING")
         except re.error:
             continue
@@ -615,9 +613,8 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
         rep.warn("Mixed temperature symbols (℃ and °C); use one convention", code="TEMPERATURE_SYMBOLS")
 
     # Backfilled record
-    if status == "补记" or "补记" in title:
-        if not re.search(r"补记原因", text):
-            rep.warn("Backfilled record does not state the backfill reason", code="BACKFILL_REASON_MISSING")
+    if (status == "补记" or "补记" in title) and not re.search(r"补记原因", text):
+        rep.warn("Backfilled record does not state the backfill reason", code="BACKFILL_REASON_MISSING")
 
     if strict:
         rep.strict()

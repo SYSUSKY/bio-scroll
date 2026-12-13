@@ -9,9 +9,9 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from bio_scroll.exporters.docx import *  # noqa: F401,F403
+from bio_scroll.exporters.docx import *
+from bio_scroll.exporters.docx import __name__ as _impl_name
 from bio_scroll.exporters.docx import main
-from bio_scroll.exporters.docx import __name__ as _impl_name  # noqa: F401
 
 if __name__ != "__main__":
     sys.modules[__name__] = sys.modules[_impl_name]

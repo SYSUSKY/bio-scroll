@@ -7,8 +7,8 @@
       "role": "raw",
       "file_path": "../data/example-cell-culture.tif",
       "file_type": "tif",
-      "size_bytes": 23,
-      "sha256": "938fee25ad09b04946ce885f77eb5e2fabab47abb301d204627ec229d1aba9b9",
+      "size_bytes": 166,
+      "sha256": "b02ffd57e632affc1f73fb3edd342d6b3a7b24f5a7957a1fbc9d62564e9aabae",
       "processed_from": "",
       "software_version": "",
       "notes": ""

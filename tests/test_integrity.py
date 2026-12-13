@@ -1,13 +1,13 @@
 """Regression tests for portable records. Uses synthetic documents and temporary data."""
-from contextlib import redirect_stdout
 import io
 import json
-from pathlib import Path
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
 import zipfile
+from contextlib import redirect_stdout
+from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -111,9 +111,12 @@ class Integrity(unittest.TestCase):
         src = (FIXTURES / "good-cell-culture.md").read_text(encoding="utf-8")
         self.note.write_text(src.replace("manifest: data-manifest.json", 'manifest: ""'), encoding="utf-8")
         capture = io.StringIO()
-        with patch.object(sys, "argv", ["check", str(self.note), str(self.note), "--strict", "--json"]), redirect_stdout(capture):
-            with self.assertRaises(SystemExit) as caught:
-                check_record.main()
+        with (
+            patch.object(sys, "argv", ["check", str(self.note), str(self.note), "--strict", "--json"]),
+            redirect_stdout(capture),
+            self.assertRaises(SystemExit) as caught,
+        ):
+            check_record.main()
         self.assertEqual(caught.exception.code, 1)
         result = json.loads(capture.getvalue())
         self.assertFalse(result["passed"])

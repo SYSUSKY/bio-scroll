@@ -57,9 +57,8 @@ class QuickstartTests(TestCase):
             quickstart.docx_exporter,
             "build_single",
             side_effect=RuntimeError("python-docx missing"),
-        ):
-            with self.assertRaisesRegex(ValueError, "QUICKSTART_WORD_FAILED"):
-                quickstart.create(target)
+        ), self.assertRaisesRegex(ValueError, "QUICKSTART_WORD_FAILED"):
+            quickstart.create(target)
         self.assertFalse(target.exists())
 
     def test_refuses_existing_target(self):

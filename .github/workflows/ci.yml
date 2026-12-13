@@ -28,8 +28,23 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
+      - name: Install lint tool
+        run: pip install ruff
+
+      - name: Lint
+        run: python -m ruff check .
+
       - name: Validate bundled configuration
         run: python scripts/validate_configs.py
+
+      - name: Validate evaluation pack
+        run: python scripts/check_evals.py
+
+      - name: Validate Markdown relative links
+        run: python scripts/check_links.py
+
+      - name: Validate bundled JSON files
+        run: python scripts/check_json.py
 
       - name: Compile scripts
         run: python -m compileall -q scripts

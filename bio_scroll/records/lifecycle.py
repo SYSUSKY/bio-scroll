@@ -3,10 +3,14 @@ from __future__ import annotations
 
 import datetime as dt
 import json
-from pathlib import Path
 import shutil
+from pathlib import Path
 
-from bio_scroll.core.frontmatter import RECORD_ID, parse_frontmatter, set_frontmatter_values
+from bio_scroll.core.frontmatter import (
+    RECORD_ID,
+    parse_frontmatter,
+    set_frontmatter_values,
+)
 from bio_scroll.core.lifecycle import (
     atomic_write_text,
     file_sha256,
@@ -31,7 +35,7 @@ def _read(path: Path) -> tuple[dict[str, str], str]:
 
 
 def _utc_now() -> str:
-    return dt.datetime.now(dt.timezone.utc).isoformat()
+    return dt.datetime.now(dt.UTC).isoformat()
 
 
 def finalize(path: Path, author: str, reason: str) -> Path:

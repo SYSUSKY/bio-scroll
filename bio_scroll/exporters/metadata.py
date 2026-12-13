@@ -14,13 +14,12 @@ import re
 import sys
 from pathlib import Path
 
-from bio_scroll.core.paths import SKILL_DIR
-from bio_scroll.records.manifest import checked_manifest, file_issues
-
 from bio_scroll.core.frontmatter import parse_frontmatter, split_sections
+from bio_scroll.core.paths import SKILL_DIR
 from bio_scroll.core.profiles import resolve_profile
-from bio_scroll.core.tables import parse_tables
 from bio_scroll.core.resources import RESOURCE_COLUMN_ALIASES, match_column
+from bio_scroll.core.tables import parse_tables
+from bio_scroll.records.manifest import checked_manifest, file_issues
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
@@ -204,7 +203,7 @@ def build_metadata(record: Path, manifest_path: Path | None) -> dict[str, object
     text = record.read_text(encoding="utf-8")
     fm, body = parse_frontmatter(text)
     sections = split_sections(body)
-    title_match = re.search(r"^#\s+(.+)$", body, flags=re.M)
+    title_match = re.search(r"^#\s+(.+)$", body, flags=re.MULTILINE)
     resources = extract_resources(sections)
     _, profile = resolve_profile(load_profiles(), fm.get("experiment_type", "").strip())
     declared = fm.get("manifest") or fm.get("manifest_path")
@@ -239,7 +238,7 @@ def build_metadata(record: Path, manifest_path: Path | None) -> dict[str, object
 
 def write_csv(records: list[dict[str, object]], out: Path) -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
-    fields = sorted({key for row in records for key in row.keys()})
+    fields = sorted({key for row in records for key in row})
     with out.open("w", encoding="utf-8-sig", newline="") as fh:
         writer = csv.DictWriter(fh, fieldnames=fields)
         writer.writeheader()

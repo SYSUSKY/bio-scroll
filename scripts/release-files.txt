@@ -129,6 +129,8 @@ scripts/build_docx.py
 scripts/build_release.py
 scripts/check_record.py
 scripts/check_evals.py
+scripts/check_json.py
+scripts/check_links.py
 scripts/export_metadata.py
 scripts/manifest.py
 scripts/new_plan.py

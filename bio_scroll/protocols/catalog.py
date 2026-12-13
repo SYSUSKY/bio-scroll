@@ -16,7 +16,6 @@ import csv
 import datetime as dt
 import json
 import sys
-from pathlib import Path
 
 from bio_scroll.core.paths import SKILL_DIR
 

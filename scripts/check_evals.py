@@ -32,7 +32,7 @@ def load_cases(path: Path = CASES) -> dict:
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         raise ValueError(f"EVAL_CASES_READ_ERROR: {path}: {exc}") from exc
     if not isinstance(data, dict):
-        raise ValueError("EVAL_CASES_FORMAT: expected a JSON object")  # noqa: TRY004
+        raise ValueError("EVAL_CASES_FORMAT: expected a JSON object")
     return data
 
 

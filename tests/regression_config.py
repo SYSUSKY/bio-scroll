@@ -3,20 +3,13 @@
 from __future__ import annotations
 
 import csv
-import io
-import json
-import re
-import subprocess
 import sys
 import tempfile
-import zipfile
-from contextlib import redirect_stdout
 from pathlib import Path
 
-from regression_support import PY, SKILL_DIR, run
-
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import validate_configs as vc
-import update_skill as updater
+from regression_support import SKILL_DIR, run
 
 
 def check_configuration(failures: list[str]) -> None:

@@ -1,0 +1,8 @@
+# Ruff baseline for BioScroll. New rules should be fixed in code unless they are
+# intentionally retained by the notes below.
+[lint]
+ignore = [
+  "EXE001",  # Shebang wrappers are compatibility entry points; archive modes are normalized separately.
+  "TRY004",  # Domain ValueErrors preserve lifecycle/validation error codes.
+  "BLE001",  # CLI and export fallback paths intentionally catch broad exceptions with a readable message.
+]

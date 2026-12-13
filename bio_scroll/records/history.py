@@ -28,7 +28,7 @@ def snapshot(path: Path, author: str, reason: str) -> Path:
     rid = fm.get("record_id", "")
     if not RECORD_ID.fullmatch(rid):
         raise ValueError("Valid record_id required")
-    now = dt.datetime.now(dt.timezone.utc)
+    now = dt.datetime.now(dt.UTC)
     history_root = path.parent / ".bioscroll" / "history" / rid
     stamp = now.strftime("%Y%m%dT%H%M%S%fZ")
     folder = history_root / stamp

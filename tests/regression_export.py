@@ -3,24 +3,14 @@
 from __future__ import annotations
 
 import csv
-import io
 import json
-import re
-import subprocess
-import sys
 import tempfile
-import zipfile
-from contextlib import redirect_stdout
 from pathlib import Path
 
-from regression_support import PY, SKILL_DIR, run
-
-import validate_configs as vc
-import update_skill as updater
+from regression_support import SKILL_DIR, run
 
 
 def check_exports_and_word(failures: list[str]) -> None:
-    good = "tests/fixtures/records/good-cell-culture.md"
     # 8. Record metadata JSON/CSV export works.
     with tempfile.TemporaryDirectory() as tmp:
         record = SKILL_DIR / "tests/fixtures/records/good-cell-culture.md"

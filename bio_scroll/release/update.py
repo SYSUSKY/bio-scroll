@@ -61,7 +61,7 @@ def version_tuple(version: str) -> tuple[int, ...]:
     if not match:
         return (0,)
     numeric = tuple(int(part) for part in match.group(1).split("."))
-    candidate = re.fullmatch(r"[-.]?rc(\d+)", version[match.end():], re.I)
+    candidate = re.fullmatch(r"[-.]?rc(\d+)", version[match.end():], re.IGNORECASE)
     return numeric + ((0, int(candidate[1])) if candidate else (1, 0))
 
 
@@ -181,11 +181,7 @@ def make_ignore_install(source_root: Path):
         local_inventory = (source_root / LOCAL_INVENTORY).resolve()
         for name in names:
             candidate = (Path(path) / name).resolve()
-            if name == "__pycache__" or name.endswith(".pyc"):
-                ignored.add(name)
-            elif candidate == local_inventory:
-                ignored.add(name)
-            elif at_root and name in INSTALL_EXCLUDES:
+            if name == "__pycache__" or name.endswith(".pyc") or candidate == local_inventory or at_root and name in INSTALL_EXCLUDES:
                 ignored.add(name)
         return ignored
 

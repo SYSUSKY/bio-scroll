@@ -15,17 +15,15 @@ import shutil
 import sys
 from pathlib import Path
 
-from bio_scroll.core.paths import SKILL_DIR
-
 from bio_scroll.core.frontmatter import parse_frontmatter
-from bio_scroll.exporters.docx_style import *  # noqa: F401,F403
+from bio_scroll.core.paths import SKILL_DIR
+from bio_scroll.exporters.docx_style import *
 
 try:
     from docx import Document
     from docx.enum.section import WD_SECTION
-    from docx.enum.style import WD_STYLE_TYPE
     from docx.enum.table import WD_TABLE_ALIGNMENT
-    from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_TAB_ALIGNMENT
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
     from docx.oxml import OxmlElement
     from docx.oxml.ns import qn
     from docx.shared import Cm, Pt, RGBColor
@@ -124,8 +122,8 @@ def split_table_rows(lines: list[str]):
     rows = []
     for ln in lines:
         s = ln.strip()
-        s = s[1:] if s.startswith("|") else s
-        s = s[:-1] if s.endswith("|") else s
+        s = s.removeprefix("|")
+        s = s.removesuffix("|")
         rows.append([c.strip() for c in s.split("|")])
     if len(rows) < 2:
         return None
@@ -199,10 +197,10 @@ def parse_blocks(text: str) -> list[tuple]:
 def parse_record(path: Path) -> dict:
     text = path.read_text(encoding="utf-8")
     fm, body = parse_frontmatter(text)
-    title_match = re.search(r"^#\s+(.+)$", body, flags=re.M)
+    title_match = re.search(r"^#\s+(.+)$", body, flags=re.MULTILINE)
     title = title_match.group(1).strip() if title_match else path.stem
-    parts = re.split(r"^##\s+(.+?)\s*$", body, flags=re.M)
-    preamble = re.sub(r"^#\s+.+$", "", parts[0], count=1, flags=re.M)
+    parts = re.split(r"^##\s+(.+?)\s*$", body, flags=re.MULTILINE)
+    preamble = re.sub(r"^#\s+.+$", "", parts[0], count=1, flags=re.MULTILINE)
     sections = []
     for i in range(1, len(parts), 2):
         sections.append({
@@ -424,9 +422,7 @@ def blocks_to_text(blocks: list[tuple]) -> str:
             lines.extend(f"• {item}" for item in block[1])
         elif kind == "ol":
             lines.extend(block[1])
-        elif kind == "quote":
-            lines.append(block[1])
-        elif kind == "h3":
+        elif kind == "quote" or kind == "h3":
             lines.append(block[1])
         elif kind == "table":
             lines.append(" | ".join(block[1]))

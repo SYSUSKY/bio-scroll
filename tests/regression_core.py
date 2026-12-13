@@ -2,21 +2,11 @@
 """Record and plan regression checks."""
 from __future__ import annotations
 
-import csv
-import io
 import json
-import re
-import subprocess
-import sys
 import tempfile
-import zipfile
-from contextlib import redirect_stdout
 from pathlib import Path
 
-from regression_support import PY, SKILL_DIR, run
-
-import validate_configs as vc
-import update_skill as updater
+from regression_support import SKILL_DIR, run
 
 
 def check_records_and_plans(failures: list[str]) -> None:
@@ -207,7 +197,7 @@ def check_records_and_plans(failures: list[str]) -> None:
     blank_source = (SKILL_DIR / "tests/fixtures/records/good-myeloid.md").read_text(encoding="utf-8")
     blank_lines = []
     for line in blank_source.splitlines():
-        if line.startswith("| 2-DG |") or line.startswith("| 6-AN（DMSO 溶解） |"):
+        if line.startswith(("| 2-DG |", "| 6-AN（DMSO 溶解） |")):
             cells = line.strip("|").split("|")
             blank_lines.append("|" + "|".join(" " for _ in cells) + "|")
         else:

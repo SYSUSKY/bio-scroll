@@ -1,10 +1,11 @@
 """Checks generated Word structure, release boundaries and upgrade behavior."""
+import hashlib
 import json
-import zipfile
-from pathlib import Path
 import sys
 import tempfile
 import unittest
+import zipfile
+from pathlib import Path
 
 from docx import Document
 
@@ -48,6 +49,7 @@ class Delivery(unittest.TestCase):
         (source / "scripts").mkdir()
         (source / "scripts" / "release-files.txt").write_text("VERSION\nassets/institution/config.json\n", encoding="utf-8")
         (source / "VERSION").write_text("1.1.2rc1", encoding="utf-8")
+        (source / "unlisted.txt").write_text("unlisted", encoding="utf-8")
         (source / "lab-ledger.csv").write_text("private")
         local_inventory = source / "references/institution/lab-inventory.local.md"
         local_inventory.parent.mkdir(parents=True)
@@ -60,6 +62,14 @@ class Delivery(unittest.TestCase):
         self.assertEqual(sorted(p.relative_to(stage).as_posix() for p in stage.rglob("*") if p.is_file()),
                          ["VERSION", "assets/institution/config.json"])
         self.assertEqual(json.loads((stage / "assets/institution/config.json").read_text(encoding="utf-8"))["org_line"], "")
+
+    def test_release_rejects_missing_whitelist_entry(self):
+        source = self.root / "src"
+        source.mkdir()
+        (source / "scripts").mkdir()
+        (source / "scripts" / "release-files.txt").write_text("missing.txt\n", encoding="utf-8")
+        with self.assertRaisesRegex(RuntimeError, "Release whitelist entry is missing"):
+            build_release.clean_copy(source, self.root / "stage")
 
     def test_release_archive_is_deterministic(self):
         source = self.root / "src"
@@ -74,6 +84,25 @@ class Delivery(unittest.TestCase):
         with zipfile.ZipFile(first) as archive:
             for info in archive.infolist():
                 self.assertEqual((info.external_attr >> 16) & 0o777, 0o644)
+
+    def test_bundled_links_and_json_parse(self):
+        from bio_scroll.release import json_check, links
+
+        self.assertEqual(links.collect_errors(ROOT), [])
+        self.assertEqual(json_check.collect_errors(ROOT), [])
+
+    def test_tif_fixtures_match_manifests(self):
+        pairs = [
+            (ROOT / "assets/quickstart/data/example-cell-culture.tif", ROOT / "assets/quickstart/data-manifest.json"),
+            (ROOT / "tests/fixtures/data/example-cell-culture.tif", ROOT / "tests/fixtures/records/data-manifest.json"),
+        ]
+        for image, manifest_path in pairs:
+            data = json.loads(manifest_path.read_text(encoding="utf-8"))
+            self.assertTrue(image.read_bytes().startswith((b"II*\x00", b"MM\x00*")))
+            for entry in data["entries"]:
+                if entry["file_path"].endswith(image.name):
+                    self.assertEqual(entry["size_bytes"], image.stat().st_size)
+                    self.assertEqual(entry["sha256"], hashlib.sha256(image.read_bytes()).hexdigest())
 
     def test_installed_files(self):
         self.assertTrue(update_skill.is_newer("v1.1.2", "1.1.2rc1"))

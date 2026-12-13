@@ -9,7 +9,7 @@ RECORD_ID = re.compile(r"LAB-(\d{8})-(\d{2})")
 def parse_frontmatter(text: str) -> tuple[dict[str, str], str]:
     """Parse scalar YAML-like front matter and return the remaining body."""
     text = text.removeprefix("\ufeff")
-    match = re.match(r"^---\r?\n(.*?)\r?\n---(?:\r?\n|$)", text, re.S)
+    match = re.match(r"^---\r?\n(.*?)\r?\n---(?:\r?\n|$)", text, re.DOTALL)
     if not match:
         return {}, text
     data = {}
@@ -32,7 +32,7 @@ def sample_ids(value: str) -> list[str]:
 
 def split_sections(body: str) -> list[dict[str, str]]:
     """Split a Markdown body on level-two headings."""
-    parts = re.split(r"^##\s+(.+?)\s*$", body, flags=re.M)
+    parts = re.split(r"^##\s+(.+?)\s*$", body, flags=re.MULTILINE)
     sections = []
     for i in range(1, len(parts), 2):
         sections.append({
@@ -63,7 +63,7 @@ def set_frontmatter_values(text: str, updates: dict[str, str]) -> str:
     """Update scalar front-matter keys while leaving the body byte-for-byte intact."""
     bom = "\ufeff" if text.startswith("\ufeff") else ""
     source = text[len(bom):]
-    match = re.match(r"^---(\r?\n)(.*?)\r?\n---(?:\r?\n|$)", source, re.S)
+    match = re.match(r"^---(\r?\n)(.*?)\r?\n---(?:\r?\n|$)", source, re.DOTALL)
     if not match:
         raise ValueError("FRONTMATTER_MISSING: cannot update a record without front matter")
     newline = match.group(1)

@@ -2,7 +2,6 @@
 """Word style, page, and field helpers for the BioScroll exporter."""
 from __future__ import annotations
 
-from docx.enum.section import WD_SECTION
 from docx.enum.style import WD_STYLE_TYPE
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_TAB_ALIGNMENT
 from docx.oxml import OxmlElement

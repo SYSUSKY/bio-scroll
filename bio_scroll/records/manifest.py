@@ -17,22 +17,20 @@ import re
 import sys
 from pathlib import Path
 
-from bio_scroll.core.paths import SKILL_DIR
-
 from bio_scroll.core.frontmatter import parse_frontmatter, sample_ids
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
 EXT = r"(?:tiff?|fcs|xlsx?|csv|czi|lsm|nd2|lif|wsp|bmp|gel|scn|raw|ab1|fas(?:ta)?|png|jpe?g|pdf|docx|json|txt|py|r|sh|ipynb)"
-EXT_END = re.compile(r"\." + EXT + r"$", re.I)
+EXT_END = re.compile(r"\." + EXT + r"$", re.IGNORECASE)
 EXTERNAL = ("https://", "http://", "link-only:")
 # Prefer explicit Markdown, quotes and whole-line paths over token guessing.
 PATHS = re.compile(
     r"""(?P<q>[`"'])(?P<quoted>[^`"\n]+?)(?P=q)"""
     r'|\]\((?P<link>[^)\n]+)\)'
     r'|(?P<url>(?:https?://|link-only:)[^\s<>，。；]+)'
-    r'|(?P<plain>(?:[a-z]:)?[\w./\\-]+\.' + EXT + r')(?![\w-]|\.\w)', re.I
+    r'|(?P<plain>(?:[a-z]:)?[\w./\\-]+\.' + EXT + r')(?![\w-]|\.\w)', re.IGNORECASE
 )
 
 
@@ -40,7 +38,7 @@ def files_in_text(body: str) -> list[str]:
     found = {}
     for line in body.splitlines():
         candidate = re.sub(r"^[-*]\s+", "", line.strip())
-        candidate = re.sub(r"^(?:原始文件|原始数据|文件|raw files?|files?)\s*[:：]\s*", "", candidate, flags=re.I)
+        candidate = re.sub(r"^(?:原始文件|原始数据|文件|raw files?|files?)\s*[:：]\s*", "", candidate, flags=re.IGNORECASE)
         if (not re.search(r"^[^/\\]+:\s+", candidate) and EXT_END.search(candidate) and not any(c in candidate for c in ('"', "'", "`", '|', '，', ';', '；', ',','：'))
                 and len(list(PATHS.finditer(candidate))) <= 1 and not candidate.startswith("#")):
             found[candidate] = None

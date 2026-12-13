@@ -2,19 +2,18 @@
 from __future__ import annotations
 
 import csv
-from contextlib import redirect_stdout
 import io
 import json
-from pathlib import Path
 import shutil
 import tempfile
+from contextlib import redirect_stdout
+from pathlib import Path
 from unittest import TestCase
 
 from bio_scroll import cli
 from bio_scroll.records import doctor
 from bio_scroll.records.create import LEDGER_HEADER
 from bio_scroll.records.lifecycle import finalize, history_entries
-
 
 FIXTURES = Path(__file__).parent / "fixtures"
 

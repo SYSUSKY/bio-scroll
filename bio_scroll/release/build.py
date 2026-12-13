@@ -48,6 +48,8 @@ def clean_copy(source: Path, destination: Path) -> None:
         if name.startswith("assets/institution/templates/") and rel.name != ".gitkeep":
             raise RuntimeError("Private templates are never distributed")
         source_path = source / rel
+        if not source_path.exists():
+            raise RuntimeError(f"Release whitelist entry is missing from source: {name}")
         if source_path.is_dir():
             for child in sorted(source_path.rglob("*")):
                 if not child.is_file() or "__pycache__" in child.parts or child.suffix in EXCLUDE_SUFFIXES:
@@ -85,6 +87,9 @@ def sha256_file(path: Path) -> str:
 
 def test_skill(skill_dir: Path) -> None:
     run([sys.executable, "scripts/validate_configs.py"], skill_dir)
+    run([sys.executable, "scripts/check_evals.py"], skill_dir)
+    run([sys.executable, "scripts/check_links.py"], skill_dir)
+    run([sys.executable, "scripts/check_json.py"], skill_dir)
     run([sys.executable, "-m", "compileall", "-q", "scripts", "bio_scroll"], skill_dir)
     run([sys.executable, "-m", "unittest", "discover", "-s", "tests"], skill_dir)
     run([sys.executable, "tests/run_regression.py"], skill_dir)

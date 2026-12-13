@@ -73,7 +73,7 @@ def backup(root: Path, output: Path) -> None:
             )
         manifest = {
             "schema_version": BACKUP_SCHEMA,
-            "created_at": dt.datetime.now(dt.timezone.utc).isoformat(),
+            "created_at": dt.datetime.now(dt.UTC).isoformat(),
             "files": entries,
         }
         archive.writestr(BACKUP_MANIFEST, json.dumps(manifest, ensure_ascii=False, indent=2))
