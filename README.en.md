@@ -6,9 +6,9 @@
 
 [Quick start](#three-minute-quickstart) · [Changelog](docs/CHANGELOG.md)
 
-**1.4.7 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11+.
+**1.4.8 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11+.
 
-See the [changelog](docs/CHANGELOG.md) for version history. The last three releases: 1.4.5 added evaluation-pack, Markdown link, and JSON validation; 1.4.6 fixed an auto-update defect that deleted the README and turned JSON output into contract tests; 1.4.7 closes whitelist bypasses through directory recursion and symlinks and makes the quick-start notes version-neutral.
+See the [changelog](docs/CHANGELOG.md) for version history. The last three releases: 1.4.6 fixed an auto-update defect that deleted the README and turned JSON output into contract tests; 1.4.7 closed whitelist bypasses through directory recursion and symlinks; 1.4.8 refuses installs whose staged release lacks `SKILL.md` and adds Python 3.12 to CI.
 
 Layout notes live in [docs/refactor-1.1.3.md](docs/refactor-1.1.3.md); record lifecycle and validation reports are in [docs/record-lifecycle.md](docs/record-lifecycle.md) and [docs/validation-report.md](docs/validation-report.md); project-level checks and indexing are in [docs/project-doctor.md](docs/project-doctor.md) and [docs/project-index.md](docs/project-index.md).
 
@@ -92,7 +92,7 @@ You can also start from [docs/PREVIEW.md](docs/PREVIEW.md); keep every record pr
 - `assets/`: experiment-type profiles, anonymized legacy methods, reporting-guideline mapping, metadata schema, protocol catalog, and open materials.
 - `references/`: recording rules, reproducibility checklist, result analysis, protocol planning, key-resource table, data manifest, decision log, project layout, generic anonymized equipment/reagent inventory with an optional local overlay, anonymized examples, knowledge base, foundational theory notes, and writing guidance.
 - `tests/`: regression fixtures and runner; `evals/`: AI behavior cases, rubric, and result template.
-- `.github/workflows/ci.yml`: GitHub Actions workflow that runs Ruff, configuration/evaluation-pack/link/JSON validation, compilation, unit tests, and the regression suite on Python 3.11 and 3.13.
+- `.github/workflows/ci.yml`: GitHub Actions workflow that runs Ruff, configuration/evaluation-pack/link/JSON validation, compilation, unit tests, and the regression suite on Python 3.11, 3.12, and 3.13.
 - `agents/`: agent metadata configuration and optional role cards under `agents/roles/` (record writing, protocol planning, statistics and figure review, writing-theory advisor).
 
 The repository root keeps only the skill entry point, READMEs, license, version, and dependency file; secondary documents live in `docs/`, and the release manifest lives in `scripts/`.

@@ -152,6 +152,8 @@ class Delivery(unittest.TestCase):
             (path / "references/institution").mkdir(parents=True)
             (path / "assets/institution/config.json").write_text(path.name)
         (source / "VERSION").write_text("1.1.2rc1")
+        for name in ("SKILL.md", "README.md", "README.en.md", "requirements.txt"):
+            (source / name).write_text("doc", encoding="utf-8")
         (live / "assets/institution/templates/local.docx").write_bytes(b"abc")
         (live / "references/institution/lab-inventory.local.md").write_text("local-only")
         (live / "record.md").write_text("note")
@@ -211,6 +213,22 @@ class Delivery(unittest.TestCase):
             update_skill.install_skill(source, live)
         self.assertEqual((live / "VERSION").read_text(encoding="utf-8"), "1.4.5")
         self.assertEqual((live / "README.md").read_text(encoding="utf-8"), "old")
+        self.assertFalse(list(self.root.glob("live.backup-*")))
+
+    def test_update_refuses_stage_without_skill_md(self):
+        """A stage missing SKILL.md is unusable and must not be swapped in."""
+        source, live = self.root / "src", self.root / "live"
+        source.mkdir()
+        live.mkdir()
+        (source / "VERSION").write_text("1.4.8", encoding="utf-8")
+        for name in ("README.md", "README.en.md", "requirements.txt"):
+            (source / name).write_text("new", encoding="utf-8")
+        (live / "VERSION").write_text("1.4.7", encoding="utf-8")
+        (live / "SKILL.md").write_text("old", encoding="utf-8")
+        with self.assertRaisesRegex(RuntimeError, "missing required files.*SKILL.md"):
+            update_skill.install_skill(source, live)
+        self.assertEqual((live / "VERSION").read_text(encoding="utf-8"), "1.4.7")
+        self.assertEqual((live / "SKILL.md").read_text(encoding="utf-8"), "old")
         self.assertFalse(list(self.root.glob("live.backup-*")))
 
 

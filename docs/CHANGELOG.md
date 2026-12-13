@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.8 — 2026-12-13
+
+- Fixed `verify_stage` returning early when a staged release lacked `SKILL.md`, which let an install without the skill entry point proceed and report success. The check now rejects any missing required file and leaves the existing installation untouched; a regression test covers the case.
+- `.DS_Store` is excluded by file name rather than by suffix, because `Path('.DS_Store').suffix` is empty and the previous rule never matched on its own.
+- CI adds Python 3.12 to the Ubuntu/Windows matrix and moves to `actions/checkout@v7` and `actions/setup-python@v7`, which run on Node.js 24 and clear the deprecation warning.
+
 ## 1.4.7 — 2026-12-13
 
 - Closed two release-boundary bypasses in `build.py`: files nested under a whitelisted directory now go through the same private-data veto as the directory entry, and symlinks at any depth are rejected instead of being followed. A local inventory copied to another path is treated as private by filename.

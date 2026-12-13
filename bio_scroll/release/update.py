@@ -258,8 +258,6 @@ def verify_stage(stage: Path) -> None:
     """Refuse to swap in a stage that is missing files every install needs."""
     if not (stage / "VERSION").exists():
         raise RuntimeError("Staged update is missing VERSION")
-    if not (stage / "SKILL.md").exists():
-        return
     missing = [name for name in REQUIRED_FILES if not (stage / name).exists()]
     if missing:
         raise RuntimeError("Staged update is missing required files: " + ", ".join(missing))

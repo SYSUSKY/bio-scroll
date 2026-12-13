@@ -23,7 +23,10 @@ if hasattr(sys.stdout, "reconfigure"):
 
 DEFAULT_OUTPUT = SOURCE_ROOT / "release-dist"
 PUBLIC_FILES = "scripts/release-files.txt"
-EXCLUDE_SUFFIXES = {".pyc", ".pyo", ".DS_Store"}
+EXCLUDE_SUFFIXES = {".pyc", ".pyo"}
+# Finder metadata has no suffix (``Path('.DS_Store').suffix`` is empty), so it
+# is matched by name instead of being listed in EXCLUDE_SUFFIXES.
+EXCLUDE_NAMES = {".DS_Store"}
 # Paths that must never be distributed, even if someone adds them to the
 # whitelist by mistake. The whitelist decides what ships; this list vetoes.
 PRIVATE_DIRS = (
@@ -106,7 +109,7 @@ def clean_copy(source: Path, destination: Path) -> None:
                     continue
                 if child.is_symlink():
                     raise RuntimeError(f"Release input contains a symlink: {child_posix}")
-                if "__pycache__" in child.parts or child.suffix in EXCLUDE_SUFFIXES:
+                if "__pycache__" in child.parts or child.name in EXCLUDE_NAMES or child.suffix in EXCLUDE_SUFFIXES:
                     continue
                 # Directory entries in the whitelist must not smuggle private
                 # files: apply the same veto to every child path.
@@ -132,6 +135,9 @@ def clean_caches(root: Path) -> None:
         shutil.rmtree(path, ignore_errors=True)
     for suffix in EXCLUDE_SUFFIXES:
         for path in root.rglob(f"*{suffix}"):
+            path.unlink(missing_ok=True)
+    for name in EXCLUDE_NAMES:
+        for path in root.rglob(name):
             path.unlink(missing_ok=True)
 
 

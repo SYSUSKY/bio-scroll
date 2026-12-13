@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "record_type": "pack_validation",
-  "skill_version": "1.4.7",
+  "skill_version": "1.4.8",
   "date": "2026-12-13",
   "validator": "scripts/check_evals.py --json",
   "evaluated_model": null,
