@@ -1,6 +1,7 @@
 """Read-only project handoff report for local CLI use."""
 from __future__ import annotations
 
+import datetime as dt
 from pathlib import Path
 
 from bio_scroll.records import doctor
@@ -8,10 +9,97 @@ from bio_scroll.records.association import scan_manifests
 from bio_scroll.records.discovery import discover_records
 from bio_scroll.records.history_chain import project_chain
 from bio_scroll.records.ledger_reconcile import plan_reconcile
+from bio_scroll.records.manifest import EXTERNAL, load_manifest
 from bio_scroll.records.transactions import list_transactions
 
 ATTACHMENT_CODES = {"FILE_MISSING", "PATH_MISSING", "HASH_MISMATCH", "SIZE_MISMATCH", "FILE_UNREADABLE", "MANIFEST_MISSING"}
 PENDING_STATES = {"pending", "recovery_required", "unknown"}
+BACKUP_DIR = Path(".bioscroll") / "backups"
+
+
+def _dedupe(issues: list[dict[str, object]]) -> list[dict[str, object]]:
+    seen: set[tuple[str, str, str]] = set()
+    result: list[dict[str, object]] = []
+    for issue in issues:
+        key = (
+            str(issue.get("code", "")),
+            str(issue.get("location", "")),
+            str(issue.get("message", "")),
+        )
+        if key in seen:
+            continue
+        seen.add(key)
+        result.append(issue)
+    return result
+
+
+def _ledger_issue(conflict: dict[str, object]) -> dict[str, object]:
+    return {
+        "code": str(conflict.get("code", "LEDGER_CONFLICT")),
+        "severity": "error",
+        "field": str(conflict.get("field", "ledger")),
+        "message": str(conflict.get("message", "Ledger conflict")),
+        "location": str(conflict.get("location", "")),
+        "hint": "Resolve this row-level conflict before applying `ledger reconcile`.",
+    }
+
+
+def _manifest_details(root: Path, manifests: dict[str, list[dict[str, object]]]) -> tuple[list[dict[str, object]], list[dict[str, object]], list[dict[str, object]]]:
+    unresolved: list[dict[str, object]] = []
+    external: list[dict[str, object]] = []
+    issues: list[dict[str, object]] = []
+    paths = {
+        str(item["path"]): item
+        for group in ("associated", "loose")
+        for item in manifests.get(group, [])
+    }
+    for relative, item in sorted(paths.items()):
+        try:
+            data = load_manifest(root / relative)
+        except (OSError, ValueError):
+            continue
+        for entry in data.get("entries", []):
+            if not isinstance(entry, dict):
+                continue
+            name = str(entry.get("file_path", ""))
+            if name.lower().startswith(EXTERNAL):
+                external.append({"manifest": relative, "file_path": name})
+                continue
+            if not str(entry.get("sample_id", "")).strip():
+                unresolved.append({"manifest": relative, "file_path": name, "record_id": str(data.get("record_id", ""))})
+    for item in unresolved:
+        issues.append({
+            "code": "MANIFEST_SAMPLE_UNRESOLVED",
+            "severity": "warning",
+            "field": "sample_id",
+            "message": f"Manifest entry has no sample_id: {item['file_path']}",
+            "location": str(item["manifest"]),
+            "hint": "Assign an explicit sample_id before treating the manifest as verified.",
+        })
+    return unresolved, external, issues
+
+
+def _backup_status(root: Path) -> dict[str, object]:
+    directory = root / BACKUP_DIR
+    state: dict[str, object] = {
+        "configured": directory.is_dir(),
+        "directory": BACKUP_DIR.as_posix(),
+        "archives": 0,
+        "sidecars": 0,
+        "latest": "",
+        "latest_at": "",
+    }
+    if not directory.is_dir():
+        return state
+    archives = sorted(directory.glob("*.zip"))
+    sidecars = list(directory.glob("*.sha256"))
+    state["archives"] = len(archives)
+    state["sidecars"] = len(sidecars)
+    if archives:
+        latest = max(archives, key=lambda path: path.stat().st_mtime)
+        state["latest"] = latest.name
+        state["latest_at"] = dt.datetime.fromtimestamp(latest.stat().st_mtime, dt.UTC).isoformat()
+    return state
 
 
 def build_report(directory: Path, *, strict: bool = False) -> dict[str, object]:
@@ -19,21 +107,30 @@ def build_report(directory: Path, *, strict: bool = False) -> dict[str, object]:
     if not root.is_dir():
         raise ValueError(f"PROJECT_NOT_FOUND: {root}")
 
-    doctor_report = doctor.scan(root, strict=strict)
+    doctor_report = doctor.scan(root, deep=True, strict=strict)
     chain = project_chain(root)
     ledger_plan = plan_reconcile(root)
     manifests = scan_manifests(root)
     transactions = list_transactions(root)
+    backup = _backup_status(root)
+    unresolved_samples, external_links, manifest_issues = _manifest_details(root, manifests)
 
     discovery = discover_records(root)
     records = discovery["records"]
     finalized = sum((fm.get("status") or "").strip() == "定稿" for _, fm in records)
     drafts = sum((fm.get("status") or "").strip() == "草稿" for _, fm in records)
-    other = len(records) - finalized - drafts
+    review_required = sum((fm.get("status") or "").strip() == "待复核" for _, fm in records)
+    review_records = [
+        {"record_id": (fm.get("record_id") or "").strip(), "path": str(path.relative_to(root).as_posix())}
+        for path, fm in records
+        if (fm.get("status") or "").strip() == "待复核"
+    ]
+    other = len(records) - finalized - drafts - review_required
 
     issues: list[dict[str, object]] = list(doctor_report["issues"])
     issues.extend(chain["issues"])
-    issues.extend(ledger_plan["conflicts"])
+    issues.extend(_ledger_issue(item) for item in ledger_plan["conflicts"])
+    issues.extend(manifest_issues)
 
     pending_transactions = [
         item for item in transactions["transactions"] if item.get("state") in PENDING_STATES
@@ -47,6 +144,7 @@ def build_report(directory: Path, *, strict: bool = False) -> dict[str, object]:
             "location": item.get("record_path", ""),
         })
 
+    issues = _dedupe(issues)
     attachment_issues = [issue for issue in issues if issue.get("code") in ATTACHMENT_CODES]
     orphan_issues = [issue for issue in issues if issue.get("code") in {"FINAL_MARKER_ORPHAN", "HISTORY_ORPHAN"}]
     errors = sum(issue.get("severity") == "error" for issue in issues)
@@ -60,6 +158,12 @@ def build_report(directory: Path, *, strict: bool = False) -> dict[str, object]:
         actions.append("Inspect unfinished transactions with `transaction inspect`.")
     if attachment_issues:
         actions.append("Review missing or tampered attachments before handoff.")
+    if review_required:
+        actions.append(f"Finish review for {review_required} record(s) marked 待复核.")
+    if unresolved_samples:
+        actions.append("Assign sample_id values to manifest entries before treating them as verified.")
+    if not backup["archives"]:
+        actions.append("Create a verified project backup before handoff.")
     if not actions:
         actions.append("No blocking handoff issue was reported by the read-only checks.")
 
@@ -74,13 +178,23 @@ def build_report(directory: Path, *, strict: bool = False) -> dict[str, object]:
             "records": len(records),
             "finalized": finalized,
             "drafts": drafts,
+            "review_required": review_required,
             "other": other,
             "manifests": len(manifests["associated"]) + len(manifests["loose"]),
+            "unlinked_manifests": len(manifests["loose"]),
+            "invalid_manifests": len(manifests["invalid"]),
             "snapshots": chain["summary"]["snapshots"],
+            "transactions": len(transactions["transactions"]),
             "pending_transactions": len(pending_transactions),
             "ledger_conflicts": len(ledger_plan["conflicts"]),
             "attachment_issues": len(attachment_issues),
+            "unresolved_sample_ids": len(unresolved_samples),
+            "external_links": len(external_links),
             "orphan_sidecars": len(orphan_issues),
+            "backups": backup["archives"],
+            "files_scanned": doctor_report["summary"].get("files_scanned", 0),
+            "files_failed": doctor_report["summary"].get("files_failed", 0),
+            "scan_complete": doctor_report["summary"].get("scan_complete", True),
             "errors": errors,
             "warnings": warnings,
             "infos": infos,
@@ -90,7 +204,11 @@ def build_report(directory: Path, *, strict: bool = False) -> dict[str, object]:
             "history_chain": chain,
             "ledger": ledger_plan,
             "manifests": manifests,
+            "unresolved_sample_ids": unresolved_samples,
+            "external_links": external_links,
             "transactions": transactions,
+            "backup": backup,
+            "review_required": review_records,
         },
         "issues": issues,
         "actions": actions,

@@ -98,12 +98,14 @@ Structural checks (always on):
 - Orphaned final markers under `.bioscroll/final/` and orphaned history
   directories under `.bioscroll/history/`.
 
-`--deep` adds manifest file checks:
+`--deep` adds manifest file checks and revision-chain checks:
 
 - A missing local file (`PATH_MISSING`).
 - A size mismatch (`SIZE_MISMATCH`).
 - A SHA-256 mismatch (`HASH_MISMATCH`).
 - An unreadable file (`FILE_UNREADABLE`).
+- A final marker that does not point at a committed snapshot (`HISTORY_MARKER_UNLINKED`).
+- A finalize or committed transaction whose pre/post snapshot is missing (`HISTORY_MISSING_INTERMEDIATE`). Equivalent issues already reported by the regular history scan are not counted twice.
 
 Remote URLs are references only. BioScroll does not fetch or hash remote
 content.
@@ -169,8 +171,10 @@ meaning.
 | `FINAL_HASH_MISMATCH` | The live file changed after finalization. |
 | `FINAL_STATUS_MISMATCH` | `status` and the marker disagree. |
 | `FINAL_MARKER_ORPHAN` | A marker has no matching record. |
-| `HISTORY_*` | A snapshot is missing, malformed, mismatched, or orphaned. |
-| `MANIFEST_*` | The manifest is missing, unreadable, not associated with the record, or not linked from any record. |
+| `HISTORY_*` | A snapshot is missing, malformed, mismatched, orphaned, or not linked to its marker. |
+| `HISTORY_MISSING_INTERMEDIATE` | A finalize transaction or committed transaction manifest references a snapshot that is absent. |
+| `MANIFEST_*` | The manifest is missing, unreadable, not associated with the record, not linked from any record, or has an unresolved sample ID. |
+| `LEDGER_ROW_INVALID` / `LEDGER_HEADER_DUPLICATE` / `LEDGER_PATH_CONFLICT` | A ledger row has the wrong width, the header repeats a column, or a path resolves to another existing record. |
 | `PATH_MISSING` / `SIZE_MISMATCH` / `HASH_MISMATCH` | A manifest file is absent or changed. |
 | `LEDGER_*` | The ledger is missing, malformed, unreadable, duplicated, or inconsistent. |
 

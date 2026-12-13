@@ -123,15 +123,17 @@ def run(argv: list[str]) -> int:
     p.add_argument("target", type=Path)
     p.add_argument("--transaction-id", default="")
     p.add_argument("--json", action="store_true")
-    p.add_argument("--dry-run", action="store_true")
-    p.add_argument("--apply", action="store_true")
+    transaction_mode = p.add_mutually_exclusive_group()
+    transaction_mode.add_argument("--dry-run", action="store_true")
+    transaction_mode.add_argument("--apply", action="store_true")
     p = sub.add_parser("ledger")
     p.add_argument("action", choices=["check", "reconcile"])
     p.add_argument("directory", type=Path)
     p.add_argument("--json", action="store_true")
-    p.add_argument("--strict", action="store_true")
-    p.add_argument("--dry-run", action="store_true")
-    p.add_argument("--apply", action="store_true")
+    p.add_argument("--strict", action="store_true", help="Treat unknown ledger rows as failures")
+    ledger_mode = p.add_mutually_exclusive_group()
+    ledger_mode.add_argument("--dry-run", action="store_true")
+    ledger_mode.add_argument("--apply", action="store_true")
     p.add_argument("--sync-record-fields", action="store_true")
     p = sub.add_parser("handoff")
     p.add_argument("directory", type=Path)
@@ -168,6 +170,8 @@ def run(argv: list[str]) -> int:
         print(f"  python -m bio_scroll validate {quote_path(str(experiments))} --json")
     elif args.cmd == "transaction":
         if args.action == "status":
+            if not args.target.is_dir():
+                raise ValueError("PROJECT_NOT_FOUND: transaction status needs an existing project directory")
             report = transactions.list_transactions(args.target)
             if args.json:
                 print(json.dumps(report, ensure_ascii=False, indent=2))
@@ -175,7 +179,14 @@ def run(argv: list[str]) -> int:
                 print(f"Transactions: {len(report['transactions'])}")
                 for item in report["transactions"]:
                     print(f"  {item['transaction_id']} [{item['state']}] {item.get('operation', '')}")
+            return 1 if any(
+                issue.get("severity") == "error"
+                for item in report["transactions"]
+                for issue in item.get("issues", [])
+            ) else 0
         else:
+            if not args.target.is_file():
+                raise ValueError("PROJECT_NOT_FOUND: transaction actions need an existing record file")
             if not args.transaction_id:
                 raise ValueError("TRANSACTION_NOT_FOUND: provide --transaction-id")
             if args.action == "inspect":
@@ -192,8 +203,10 @@ def run(argv: list[str]) -> int:
                     print(f"  [{issue['severity'].capitalize()}] {issue['code']}: {issue['message']}")
                 if not args.apply:
                     print("Dry run: no files were written")
-        return 0
+            return 1 if any(item.get("severity") == "error" for item in report["issues"]) else 0
     elif args.cmd == "ledger":
+        if not args.directory.is_dir():
+            raise ValueError("PROJECT_NOT_FOUND: ledger target must be an existing project directory")
         plan = ledger_reconcile.plan_reconcile(args.directory, sync_record_fields=args.sync_record_fields)
         if args.action == "reconcile" and args.apply:
             backup_path = ledger_reconcile.apply_reconcile(args.directory, plan)
@@ -207,7 +220,7 @@ def run(argv: list[str]) -> int:
                 print(f"  [Error] {conflict['code']}: {conflict['message']}")
             if args.action == "reconcile" and not args.apply:
                 print("Dry run: no ledger changes were written")
-        return 1 if plan["conflicts"] else 0
+        return 1 if plan["conflicts"] or (args.strict and (plan["unknown_rows"] or plan["changes"])) else 0
     elif args.cmd == "handoff":
         report = handoff_report.build_report(args.directory, strict=args.strict)
         if args.json:
@@ -218,7 +231,8 @@ def run(argv: list[str]) -> int:
             print(f"Records: {summary['records']}; finalized: {summary['finalized']}; drafts: {summary['drafts']}")
             print(f"Issues: {summary['errors']} errors, {summary['warnings']} warnings, {summary['infos']} info")
             for issue in report["issues"]:
-                print(f"  [{issue['severity'].capitalize()}] {issue['code']}: {issue['message']}")
+                severity = str(issue.get("severity", "warning")).capitalize()
+                print(f"  [{severity}] {issue.get('code', 'ISSUE')}: {issue.get('message', '')}")
             for action in report["actions"]:
                 print(f"next: {action}")
         return 0 if report["passed"] else 1

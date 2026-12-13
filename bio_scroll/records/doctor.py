@@ -18,6 +18,7 @@ from bio_scroll.core.validation import ValidationIssue, make_issue
 from bio_scroll.records.association import scan_manifests
 from bio_scroll.records.discovery import discover_records
 from bio_scroll.records.history import verify_history
+from bio_scroll.records.history_chain import record_chain
 from bio_scroll.records.lifecycle import history_entries
 from bio_scroll.records.manifest import checked_manifest, file_issues
 
@@ -480,6 +481,26 @@ def scan(directory: Path, deep: bool = False, strict: bool = False) -> dict:
             )
 
         issues.extend(verify_history(path, base=root))
+        if deep:
+            chain = record_chain(path, root)
+            known = {(item.code, item.location, item.message) for item in issues}
+            for item in chain["issues"]:
+                if item.get("code") not in {"HISTORY_MARKER_UNLINKED", "HISTORY_MISSING_INTERMEDIATE"}:
+                    continue
+                key = (str(item.get("code", "")), str(item.get("location", "")), str(item.get("message", "")))
+                if key in known:
+                    continue
+                known.add(key)
+                issues.append(
+                    ValidationIssue(
+                        code=str(item.get("code", "")),
+                        message=str(item.get("message", "")),
+                        severity=str(item.get("severity", "warning")),
+                        field=str(item.get("field", "")),
+                        location=str(item.get("location", "")),
+                        hint=str(item.get("hint", "")),
+                    )
+                )
         history_root = path.parent / ".bioscroll" / "history" / rid
         if status == "定稿" and not history_root.is_dir():
             issues.append(

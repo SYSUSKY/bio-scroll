@@ -4,13 +4,107 @@
   "title": "BioScroll history chain report",
   "description": "Record-level and project-level revision chain analysis.",
   "type": "object",
-  "required": ["records", "issues"],
+  "required": [
+    "schema_version"
+  ],
+  "oneOf": [
+    {
+      "required": [
+        "schema_version",
+        "summary",
+        "records",
+        "issues"
+      ],
+      "properties": {
+        "records": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      }
+    },
+    {
+      "required": [
+        "schema_version",
+        "record_id",
+        "snapshots",
+        "issues"
+      ],
+      "properties": {
+        "snapshots": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      }
+    }
+  ],
   "properties": {
-    "root": {"type": "string"},
-    "summary": {"type": "object", "additionalProperties": true},
-    "records": {"type": "array", "items": {"type": "object", "additionalProperties": true}},
-    "orphan_history_dirs": {"type": "array", "items": {"type": "string"}},
-    "issues": {"type": "array", "items": {"type": "object", "additionalProperties": true}}
+    "schema_version": {
+      "const": "1.0"
+    },
+    "root": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      }
+    },
+    "orphan_history_dirs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "record_id": {
+      "type": "string"
+    },
+    "path": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "live_sha256": {
+      "type": "string"
+    },
+    "marker_sha256": {
+      "type": "string"
+    },
+    "manifest_sha256": {
+      "type": "string"
+    },
+    "marker_linked_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "snapshots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      }
+    },
+    "issues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      }
+    }
   },
   "additionalProperties": true
 }
