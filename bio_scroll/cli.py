@@ -9,15 +9,14 @@ from pathlib import Path
 import sys
 import zipfile
 
-from bio_scroll.core.frontmatter import RECORD_ID, parse_frontmatter
 from bio_scroll.exporters import docx as docx_exporter
 from bio_scroll.exporters import metadata as metadata_exporter
 from bio_scroll.records import create as create_record
+from bio_scroll.records import doctor as project_doctor
 from bio_scroll.records import manifest as manifest_tool
 from bio_scroll.records import validate as validate_record
 from bio_scroll.records.discovery import record_files
-from bio_scroll.records.create import LEDGER_HEADER
-from bio_scroll.records.history import snapshot
+from bio_scroll.records.history import snapshot, verify_history
 from bio_scroll.records.lifecycle import amend, finalize, history_entries, restore_record
 from bio_scroll.records.project import backup, rebuild, restore
 
@@ -52,6 +51,11 @@ def run(argv: list[str]) -> int:
             p.add_argument("--json", action="store_true")
         if cmd in ("backup", "rebuild"):
             p.add_argument("--out", type=Path, required=True)
+    p = sub.add_parser("doctor")
+    p.add_argument("directory", type=Path)
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--deep", action="store_true", help="Verify every manifest file hash")
+    p.add_argument("--strict", action="store_true", help="Treat warnings as failures")
     p = sub.add_parser("snapshot")
     p.add_argument("record", type=Path)
     p.add_argument("--author", required=True)
@@ -67,10 +71,12 @@ def run(argv: list[str]) -> int:
     p = sub.add_parser("history")
     p.add_argument("record", type=Path)
     p.add_argument("--json", action="store_true")
+    p.add_argument("--verify", action="store_true", help="Verify snapshot hashes")
     p = sub.add_parser("restore-record")
     p.add_argument("record", type=Path)
     p.add_argument("--version", required=True)
     p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--verify", action="store_true", help="Verify snapshot hashes before restoring")
     p = sub.add_parser("diff")
     p.add_argument("before", type=Path)
     p.add_argument("after", type=Path)
@@ -91,15 +97,48 @@ def run(argv: list[str]) -> int:
         print(f"Opened for amendment: {amend(args.record, args.author, args.reason, args.accept_drift)}")
     elif args.cmd == "history":
         entries = history_entries(args.record)
+        issues = verify_history(args.record) if args.verify else []
         if args.json:
-            print(json.dumps(entries, ensure_ascii=False, indent=2))
+            if args.verify:
+                payload = {
+                    "schema_version": "1.0",
+                    "passed": not issues,
+                    "revisions": entries,
+                    "issues": [issue.to_dict() for issue in issues],
+                }
+                print(json.dumps(payload, ensure_ascii=False, indent=2))
+            else:
+                print(json.dumps(entries, ensure_ascii=False, indent=2))
         elif not entries:
             print("No revisions")
         else:
             for entry in entries:
                 print(f"{entry['version']}\t{entry['status']}\t{entry['author']}\t{entry['reason']}")
+        if args.verify:
+            if not args.json:
+                for issue in issues:
+                    location = f" ({issue.location})" if issue.location else ""
+                    print(f"  [Error] {issue.code}: {issue.message}{location}")
+                print(f"History verification: {'passed' if not issues else 'failed'}")
+            return 1 if issues else 0
     elif args.cmd == "restore-record":
-        print(f"Restored: {restore_record(args.record, args.version, args.out)}")
+        print(f"Restored: {restore_record(args.record, args.version, args.out, verify=args.verify)}")
+    elif args.cmd == "doctor":
+        report = project_doctor.scan(args.directory, deep=args.deep, strict=args.strict)
+        if args.json:
+            print(json.dumps(report, ensure_ascii=False, indent=2))
+        else:
+            print(f"Doctor: {report['root']}")
+            for issue in report["issues"]:
+                location = f" ({issue['location']})" if issue.get("location") else ""
+                print(f"  [{issue['severity'].title()}] {issue['code']}: {issue['message']}{location}")
+            summary = report["summary"]
+            print(
+                f"Summary: {summary['records']} records, "
+                f"{summary['errors']} errors, {summary['warnings']} warnings, "
+                f"{summary['infos']} info"
+            )
+        return 0 if report["passed"] else 1
     elif args.cmd == "diff":
         a, b = args.before, args.after
         print("\n".join(difflib.unified_diff(a.read_text(encoding="utf-8").splitlines(),

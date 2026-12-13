@@ -1,8 +1,9 @@
 # Record lifecycle
 
-BioScroll 1.2.0 adds lifecycle commands for the moment a record moves from a
-draft to a reviewed, immutable state. Markdown remains the source of truth;
-Word is still an output format.
+BioScroll 1.2.0 added lifecycle commands for the moment a record moves from a
+draft to a reviewed, immutable state. 1.2.3 adds snapshot verification and
+`doctor` integration. Markdown remains the source of truth; Word is still an
+output format.
 
 ## State model
 
@@ -43,11 +44,30 @@ python -m bio_scroll amend records/experiment.md \
 python -m bio_scroll history records/experiment.md
 python -m bio_scroll history records/experiment.md --json
 
+# Verify every snapshot before restoring
+python -m bio_scroll history records/experiment.md --verify
+python -m bio_scroll history records/experiment.md --verify --json
+
 # Restore a snapshot beside the live record, without overwriting it
 python -m bio_scroll restore-record records/experiment.md \
   --version 20261213T090000000000Z \
   --out records/experiment.restored.md
+
+# Refuse to restore if any snapshot fails verification
+python -m bio_scroll restore-record records/experiment.md \
+  --version 20261213T090000000000Z \
+  --out records/experiment.restored.md --verify
 ```
+
+`history --verify` checks that every snapshot directory contains readable
+`revision.json` and `record.md`, that the metadata ID matches the live record,
+and that the recorded SHA-256 matches the snapshot bytes. It returns 1 on any
+error. `restore-record --verify` runs the same checks before copying a snapshot
+and raises `HISTORY_VERIFICATION_FAILED` instead of restoring unverified data.
+
+`history --json` without `--verify` keeps the original array shape. Adding
+`--verify` returns an object with `schema_version`, `passed`, `revisions`, and
+`issues` so automation can separate the listing from the verdict.
 
 The compatibility wrapper `python scripts/bioscroll.py ...` exposes the same
 commands as `python -m bio_scroll ...`.
@@ -90,6 +110,9 @@ records/
 `revision.json` records the author, reason, UTC time, record ID, status, source
 file name, and SHA-256. The `.bioscroll` directory is excluded from record scans,
 release packaging, and Word assembly.
+
+Run [project doctor](project-doctor.md) when checking a whole project: it
+verifies markers, snapshots, duplicate IDs, manifests, and the ledger together.
 
 ## Scope
 

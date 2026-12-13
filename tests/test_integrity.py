@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -207,10 +208,38 @@ class Integrity(unittest.TestCase):
         archive = self.root / "backup.zip"
         dest = self.root / "restored"
         bioscroll.backup(self.note.parent, archive)
+        with zipfile.ZipFile(archive) as source:
+            self.assertIn("backup-manifest.json", source.namelist())
+            manifest = json.loads(source.read("backup-manifest.json"))
+            self.assertEqual(manifest["files"][0]["path"], "a.md")
+            self.assertEqual(len(manifest["files"][0]["sha256"]), 64)
         bioscroll.restore(archive, dest)
         self.assertEqual((dest / self.note.name).read_bytes(), self.note.read_bytes())
+        self.assertFalse((dest / "backup-manifest.json").exists())
         with self.assertRaises(FileExistsError):
             bioscroll.restore(archive, dest)
+
+    def test_project_archive_rejects_tampered_member(self):
+        self.draft("a.csv")
+        archive = self.root / "backup.zip"
+        tampered = self.root / "tampered.zip"
+        bioscroll.backup(self.note.parent, archive)
+        with zipfile.ZipFile(archive) as source, zipfile.ZipFile(tampered, "w") as target:
+            for info in source.infolist():
+                data = source.read(info.filename)
+                if info.filename == "a.md":
+                    data = data[:-1] + bytes([data[-1] ^ 0x01])
+                target.writestr(info, data)
+        with self.assertRaisesRegex(ValueError, "BACKUP_HASH_MISMATCH"):
+            bioscroll.restore(tampered, self.root / "tampered-restored")
+
+    def test_legacy_backup_without_manifest_restores(self):
+        archive = self.root / "legacy.zip"
+        with zipfile.ZipFile(archive, "w") as target:
+            target.writestr("old.txt", "old")
+        dest = self.root / "legacy-restored"
+        bioscroll.restore(archive, dest)
+        self.assertEqual((dest / "old.txt").read_text(), "old")
 
 
 if __name__ == "__main__":

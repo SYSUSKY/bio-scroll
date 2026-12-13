@@ -1,0 +1,129 @@
+# Project doctor
+
+BioScroll 1.2.3 adds `doctor`, a project-level integrity check for a directory of
+records. It complements strict record validation: `validate` checks the content
+of each record, while `doctor` checks the relationships between records,
+manifests, lifecycle markers, history snapshots, and the ledger.
+
+## Usage
+
+```bash
+# Structural checks only
+python -m bio_scroll doctor records/
+
+# Also verify every local manifest file's size and SHA-256
+python -m bio_scroll doctor records/ --deep
+
+# Treat warnings as errors, useful before handoff or release
+python -m bio_scroll doctor records/ --strict
+
+# Machine-readable report
+python -m bio_scroll doctor records/ --json
+```
+
+The compatibility entry point is identical:
+
+```bash
+python scripts/bioscroll.py doctor records/ --deep --strict --json
+```
+
+`doctor` is read-only. It does not rewrite records, manifests, markers, or the
+ledger, and it does not run a network request.
+
+## Checks
+
+Structural checks (always on):
+
+- Record identity: missing ID, malformed ID, and a date inside the ID that
+  disagrees with `date`.
+- Duplicate `record_id` values inside the same project.
+- Finalized records without a marker, markers that cannot be read, a marker
+  whose hash does not match the live record, and a status that disagrees with
+  the marker.
+- History snapshots with missing metadata, invalid metadata, an ID mismatch, a
+  missing digest, or a digest that no longer matches `record.md`.
+- Manifest presence, readability, record-ID association, and sample
+  association.
+- `lab-ledger.csv` presence, header shape, read errors, record IDs that are not
+  present in the project, and multiple ledger files.
+- Orphaned final markers under `.bioscroll/final/` and orphaned history
+  directories under `.bioscroll/history/`.
+
+`--deep` adds manifest file checks:
+
+- A missing local file (`PATH_MISSING`).
+- A size mismatch (`SIZE_MISMATCH`).
+- A SHA-256 mismatch (`HASH_MISMATCH`).
+- An unreadable file (`FILE_UNREADABLE`).
+
+Remote URLs are references only. BioScroll does not fetch or hash remote
+content.
+
+## Severity and exit codes
+
+- `error`: a broken association or an integrity failure. The process exits 1.
+- `warning`: a missing optional ledger or an orphaned artifact. The process
+  exits 0 unless `--strict` is used.
+- `info`: a neutral observation. It does not change the exit code.
+
+`--strict` promotes warnings to errors before serialization and sets their
+`severity` to `error`, matching `validate --strict`.
+
+## JSON contract
+
+```json
+{
+  "schema_version": "1.0",
+  "root": "/absolute/path/to/records",
+  "passed": false,
+  "summary": {
+    "records": 12,
+    "history_snapshots": 18,
+    "errors": 1,
+    "warnings": 2,
+    "infos": 0
+  },
+  "issues": [
+    {
+      "code": "HISTORY_HASH_MISMATCH",
+      "severity": "error",
+      "field": "history.sha256",
+      "message": "Snapshot digest does not match record.md",
+      "location": "LAB-20261212-01/20261213T090000000000Z",
+      "hint": "Restore from a verified snapshot or document the change."
+    }
+  ]
+}
+```
+
+`issues` uses the same serialized shape as the validation report. `location` is
+relative to the scanned root. The schema is intentionally the same 1.0
+envelope; `doctor` adds domain-specific codes but does not change existing
+fields.
+
+## Common codes
+
+| Code | Meaning |
+|---|---|
+| `RECORD_SCAN_ERROR` | A record could not be parsed. |
+| `RECORD_ID_MISSING` / `RECORD_ID_FORMAT` | The record has no ID or a malformed ID. |
+| `RECORD_DATE_MISMATCH` | The date in the ID differs from `date`. |
+| `DUPLICATE_ID` | Two records share one ID. |
+| `FINAL_MARKER_MISSING` | A finalized record has no marker. |
+| `FINAL_MARKER_INVALID` | The marker JSON or its fields are invalid. |
+| `FINAL_HASH_MISMATCH` | The live file changed after finalization. |
+| `FINAL_STATUS_MISMATCH` | `status` and the marker disagree. |
+| `FINAL_MARKER_ORPHAN` | A marker has no matching record. |
+| `HISTORY_*` | A snapshot is missing, malformed, mismatched, or orphaned. |
+| `MANIFEST_*` | The manifest is missing, unreadable, or not associated with the record. |
+| `PATH_MISSING` / `SIZE_MISMATCH` / `HASH_MISMATCH` | A manifest file is absent or changed. |
+| `LEDGER_*` | The ledger is missing, malformed, unreadable, duplicated, or inconsistent. |
+
+## Recommended workflow
+
+1. Run `doctor` after moving a project, before a handoff, and before a backup.
+2. Run `doctor --deep` before archiving or publishing a dataset.
+3. Run `doctor --strict` in a release or handoff gate when warnings should
+   block acceptance.
+4. If `doctor` reports a content problem rather than an association problem,
+   run `validate <record> --strict` for field-level details.

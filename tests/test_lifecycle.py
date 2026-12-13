@@ -1,11 +1,15 @@
 """Regression tests for record finalization and revision history."""
 from __future__ import annotations
 
+from contextlib import redirect_stdout
+import io
+import json
 from pathlib import Path
 import shutil
 import tempfile
 from unittest import TestCase
 
+from bio_scroll import cli
 from bio_scroll.core.frontmatter import parse_frontmatter
 from bio_scroll.core.lifecycle import final_marker_path, read_final_marker
 from bio_scroll.records import lifecycle
@@ -82,3 +86,29 @@ class LifecycleTests(TestCase):
         lifecycle.restore_record(self.record, entries[0]["version"], restored)
         self.assertEqual(restored.read_bytes(), original)
         self.assertEqual(check_file(restored, load_profiles(), True).error_issues, [])
+
+    def test_history_verification_detects_tamper(self):
+        lifecycle.finalize(self.record, "Tester", "Complete review")
+        self.assertEqual(lifecycle.verify_history(self.record), [])
+        entries = lifecycle.history_entries(self.record)
+        Path(entries[0]["path"]).write_bytes(b"tampered")
+        issues = lifecycle.verify_history(self.record)
+        self.assertIn("HISTORY_HASH_MISMATCH", {issue.code for issue in issues})
+        with self.assertRaisesRegex(ValueError, "HISTORY_VERIFICATION_FAILED"):
+            lifecycle.restore_record(
+                self.record,
+                entries[1]["version"],
+                self.root / "restored.md",
+                verify=True,
+            )
+
+    def test_history_cli_verify_json(self):
+        lifecycle.finalize(self.record, "Tester", "Complete review")
+        output = io.StringIO()
+        with redirect_stdout(output):
+            status = cli.run(["history", str(self.record), "--verify", "--json"])
+        self.assertEqual(status, 0)
+        payload = json.loads(output.getvalue())
+        self.assertTrue(payload["passed"])
+        self.assertEqual(len(payload["revisions"]), 2)
+        self.assertEqual(payload["issues"], [])

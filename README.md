@@ -6,9 +6,9 @@
 
 [中文快速体验与升级说明](docs/PREVIEW.md) · [变更记录](docs/CHANGELOG.md)
 
-**1.2.2 · 稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11+。
+**1.2.3 · 稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11+。
 
-内部结构见 [docs/refactor-1.1.3.md](docs/refactor-1.1.3.md)。1.2.0 新增 [结构化校验报告](docs/validation-report.md) 与 [记录生命周期](docs/record-lifecycle.md)；原有命令、人类可读输出和退出码保持兼容，JSON 只新增字段并稳定错误码。
+内部结构见 [docs/refactor-1.1.3.md](docs/refactor-1.1.3.md)。1.2.0 新增 [结构化校验报告](docs/validation-report.md) 与 [记录生命周期](docs/record-lifecycle.md)；1.2.3 新增 [项目级 doctor](docs/project-doctor.md)、历史快照校验和[带清单的备份恢复](docs/backup-verification.md)。原有命令、人类可读输出和退出码保持兼容，JSON 只新增字段并稳定错误码。
 
 ```sh
 python -m pip install -r requirements.txt
@@ -23,10 +23,11 @@ python scripts/bioscroll.py word references/examples/compliant-record.md -o ../d
 ```sh
 python -m bio_scroll finalize <记录.md> --author <定稿人> --reason <原因>
 python -m bio_scroll amend <记录.md> --author <修订人> --reason <原因>
-python -m bio_scroll history <记录.md>
+python -m bio_scroll history <记录.md> --verify
+python -m bio_scroll doctor <记录目录> --deep
 ```
 
-`finalize` 会再次严格校验、保存不可覆盖快照并写入 SHA-256 标记；`amend` 保留定稿版本后把记录解锁为待复核。详见 [docs/record-lifecycle.md](docs/record-lifecycle.md)。
+`finalize` 会再次严格校验、保存不可覆盖快照并写入 SHA-256 标记；`amend` 保留定稿版本后把记录解锁为待复核。`history --verify` 校验全部快照，`doctor` 检查项目级编号、定稿标记、快照、清单和台账。详见 [docs/record-lifecycle.md](docs/record-lifecycle.md) 与 [docs/project-doctor.md](docs/project-doctor.md)。
 
 双模块生物学湿实验技能：实验记录与结果分析、Protocol 查询与实验计划，并附通用湿实验知识库、基础理论笔记、写作理论速查、关键资源表、专用操作表、领域报告指南、原始数据清单、Protocol 生命周期和实验设计清单。
 
@@ -65,6 +66,8 @@ python -m bio_scroll history <记录.md>
 - 专用操作表保留样本/Donor 回收、分组矩阵、试剂配方、抗体/流式 Panel、板位、组织提取、染色轮次、纵向观察、电镜铜网和克隆/包装配方。
 - 按实验类型映射 MIQE、MIFlowCyt、ARRIVE 2.0、REMBI 和 MDAR 基础检查项。
 - 生成并校验原始数据 manifest，记录文件角色、路径、类型、大小、SHA-256 和处理副本来源。
+- 用 `doctor` 检查项目级编号、日期、重复编号、定稿标记、历史快照、清单归属、台账和孤立文件；`--deep` 校验原始文件大小与 SHA-256，`--strict` 将警告升级为阻断项。
+- 备份包内写入 `backup-manifest.json`，恢复时逐文件校验大小与 SHA-256；没有清单的旧备份仍按兼容路径恢复。
 - 导出记录、资源、专用表、设计项和清单条目的 JSON 或 CSV 元数据，供台账或后续分析使用。
 - 用轻量项目目录和编号规则保持记录、分析、原始数据、Protocol 和材料可追溯。
 - 用可选轻量决策日志记录方法替换、对照失败后的取舍、样本/异常值排除、阈值和分析范围；常规操作选择写在讨论思考，不单独建日志。
@@ -75,12 +78,12 @@ python -m bio_scroll history <记录.md>
 ## 目录概览
 
 - `SKILL.md`：技能主流程与触发规则。
-- `docs/`：快速体验、变更记录、NOTICE、结构化校验与记录生命周期说明、重构说明。
+- `docs/`：快速体验、变更记录、NOTICE、结构化校验、记录生命周期、项目医生、备份校验与重构说明。
 - `scripts/`：记录生成、严格校验、Word 汇编、Protocol 检索、知识库检索、计划生成、数据清单生成/校验、元数据导出、配置校验、版本检查升级和 Release 打包脚本。
 - `assets/`：实验类型配置、历史方法文本、报告指南映射、元数据 Schema、Protocol 目录与开放材料。
 - `references/`：记录规则、复现性清单、结果分析、Protocol 计划说明、关键资源表、数据清单、决策日志、项目目录规则、通用匿名设备/试剂清单（可加本地覆盖文件）、匿名示例、`references/knowledge/` 知识库、`references/foundations/` 基础理论笔记和 `references/writing/` 写作辅助。
 - `tests/`：回归夹具和运行脚本。
-- `.github/workflows/ci.yml`：GitHub Actions 工作流，在 Ubuntu 与 Windows 的 Python 3.11 和 3.13 上运行配置校验、编译和回归测试。
+- `.github/workflows/ci.yml`：GitHub Actions 工作流，在 Ubuntu 与 Windows 的 Python 3.11、3.12 和 3.13 上运行配置校验、Ruff 检查、编译和回归测试。
 - `agents/`：Agent 元数据配置，以及 `agents/roles/` 下的可选角色卡（记录撰写、方案设计、统计与图表审阅、写作理论顾问）。
 
 根目录只保留技能入口、README、许可证、版本号和依赖文件；次级文档收在 `docs/`，发布清单收在 `scripts/`。

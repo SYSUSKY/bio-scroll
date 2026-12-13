@@ -1,6 +1,6 @@
-# BioScroll 1.2.2 使用说明
+# BioScroll 1.2.3 使用说明
 
-从 v1.1.1 升级时请先复制项目。所有命令在技能根目录运行。程序不会主动执行网络更新。
+从 1.2.x 升级时请先复制项目。所有命令在技能根目录运行。程序不会主动执行网络更新。
 
 ## 第一次使用
 
@@ -35,20 +35,27 @@ python scripts/bioscroll.py list ../demo/experiments
 python scripts/bioscroll.py search ../demo/experiments LAB-
 python scripts/bioscroll.py validate ../demo/experiments --json
 python scripts/bioscroll.py rebuild ../demo/experiments --out ../demo/experiments/rebuilt.csv
+python scripts/bioscroll.py doctor ../demo/experiments --deep
 python scripts/bioscroll.py backup ../demo --out ../demo-backup.zip
 python scripts/bioscroll.py restore ../demo-backup.zip ../demo-restored
 ```
 
-备份包含指定目录内文件与历史快照，不含目录外的数据。备份文件不加密，按原数据权限保管。恢复只允许新建目录，源项目不被替换。当前版本不自动跟踪编辑。修订前运行下列命令，使用输出路径与现稿比较。快照存放在记录旁的 .bioscroll/history 中，附有作者、理由、时间和摘要。
+`doctor` 检查编号、日期、重复编号、定稿标记、历史快照、清单归属和台账；`--deep` 额外校验原始文件大小与 SHA-256，`--strict` 把警告也作为失败。`validate` 仍负责正文内容校验，两者互补。
+
+新备份包含 `backup-manifest.json`。恢复到新目录前逐文件核对大小与 SHA-256；成员缺失、被篡改或路径越界会拒绝恢复。没有清单的旧备份仍按兼容路径恢复。备份文件不加密，按原数据权限保管。
+
+修订前运行下列命令，使用输出路径与现稿比较。快照存放在记录旁的 `.bioscroll/history` 中，附有作者、理由、时间和摘要。`history --verify` 校验全部快照；`restore-record --verify` 在复制前拒绝未通过校验的快照。
 
 ```sh
 python scripts/bioscroll.py snapshot record.md --author "Editor" --reason "更正笔误"
 python scripts/bioscroll.py diff old.md record.md
+python scripts/bioscroll.py history record.md --verify
+python scripts/bioscroll.py restore-record record.md --version <版本> --out record.restored.md --verify
 ```
 
-## Quick start
+## 快速体验
 
-Use Python 3.11+ and install requirements.txt. Run the first example above to validate the anonymized records and create a Word document. Keep projects outside the program directory. Review sample IDs and paths before exporting. Only local files are hash-checked. The optional updater requires the GitHub CLI. Removing the skill only requires removing the independent program copy after safeguarding any local edits.
+使用 Python 3.11 或更高版本并安装 `requirements.txt`。运行上面的第一个示例，校验匿名记录并生成 Word。项目放在程序目录外。导出前核对样本编号和路径。只有本地文件参与哈希校验。可选更新器需要 GitHub CLI。卸载时只需在保管好本地修改后删除独立的程序副本。
 
 ## 复验
 

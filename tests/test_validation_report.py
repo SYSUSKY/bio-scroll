@@ -7,6 +7,7 @@ from pathlib import Path
 import sys
 from unittest import TestCase, mock
 
+from bio_scroll.core.validation import CODE_FIELDS, make_issue
 from bio_scroll.records import validate
 
 
@@ -42,3 +43,21 @@ class StructuredReportTests(TestCase):
         issue = first["errors"][0]
         self.assertEqual(set(issue), {"code", "severity", "field", "message"})
         self.assertEqual(issue["severity"], "error")
+
+    def test_manifest_and_lifecycle_codes_have_fields(self):
+        expected = {
+            "HASH_MISSING": "manifest.entries.sha256",
+            "FILE_UNREADABLE": "manifest.entries.file_path",
+            "MANIFEST_EMPTY": "manifest.entries",
+            "MANIFEST_FORMAT": "manifest",
+            "HISTORY_HASH_MISMATCH": "history.sha256",
+            "HISTORY_ORPHAN": "history.record_id",
+            "FINAL_MARKER_MISSING": "status",
+            "LEDGER_ID_MISSING": "ledger.record_id",
+        }
+        for code, field in expected.items():
+            self.assertEqual(CODE_FIELDS.get(code), field)
+            self.assertEqual(
+                make_issue("test", code=code).field,
+                field,
+            )

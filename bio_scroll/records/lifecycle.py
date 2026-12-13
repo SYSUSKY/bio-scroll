@@ -15,7 +15,7 @@ from bio_scroll.core.lifecycle import (
     remove_final_marker,
     write_final_marker,
 )
-from bio_scroll.records.history import snapshot
+from bio_scroll.records.history import snapshot, verify_history
 from bio_scroll.records.validate import check_file, load_profiles
 
 
@@ -145,8 +145,13 @@ def history_entries(path: Path) -> list[dict[str, str]]:
     return sorted(entries, key=lambda item: item["version"])
 
 
-def restore_record(path: Path, version: str, output: Path) -> Path:
+def restore_record(path: Path, version: str, output: Path, verify: bool = False) -> Path:
     """Copy a historical snapshot to a new path without overwriting anything."""
+    if verify:
+        issues = verify_history(Path(path))
+        if issues:
+            details = "; ".join(f"[{issue.code}] {issue.message}" for issue in issues)
+            raise ValueError(f"HISTORY_VERIFICATION_FAILED: {details}")
     entries = history_entries(path)
     matches = [item for item in entries if item["version"] == version]
     if not matches:

@@ -7,6 +7,16 @@ import json
 from pathlib import Path
 
 from bio_scroll.core.frontmatter import RECORD_ID, parse_frontmatter
+from bio_scroll.core.validation import ValidationIssue, make_issue
+
+
+def _location(path: Path, base: Path | None) -> str:
+    if base is None:
+        return str(path)
+    try:
+        return path.relative_to(base).as_posix()
+    except ValueError:
+        return str(path)
 
 
 def snapshot(path: Path, author: str, reason: str) -> Path:
@@ -41,3 +51,115 @@ def snapshot(path: Path, author: str, reason: str) -> Path:
         json.dumps(info, ensure_ascii=False, indent=2), encoding="utf-8"
     )
     return folder / "record.md"
+
+
+def verify_history(path: Path, base: Path | None = None) -> list[ValidationIssue]:
+    """Check every snapshot's bytes against the hash recorded in revision.json."""
+    path = Path(path).expanduser()
+    issues: list[ValidationIssue] = []
+    if not path.is_file():
+        return [
+            make_issue(
+                f"Record not found: {path}",
+                code="FILE_NOT_FOUND",
+                location=_location(path, base),
+            )
+        ]
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        return [
+            make_issue(
+                f"Cannot read record: {exc}",
+                code="RECORD_READ_ERROR",
+                location=_location(path, base),
+            )
+        ]
+    fm, _ = parse_frontmatter(text)
+    rid = fm.get("record_id", "").strip()
+    if not RECORD_ID.fullmatch(rid):
+        return [
+            make_issue(
+                "A valid record_id is required to verify history",
+                code="HISTORY_VERIFICATION_FAILED",
+                location=_location(path, base),
+            )
+        ]
+    root = path.parent / ".bioscroll" / "history" / rid
+    if not root.is_dir():
+        return []
+
+    for folder in sorted(root.iterdir()):
+        if not folder.is_dir():
+            continue
+        location = _location(folder, base)
+        info_path = folder / "revision.json"
+        record_path = folder / "record.md"
+        if not info_path.is_file() or not record_path.is_file():
+            issues.append(
+                make_issue(
+                    "History snapshot is missing revision.json or record.md",
+                    code="HISTORY_METADATA_MISSING",
+                    location=location,
+                )
+            )
+            continue
+        try:
+            info = json.loads(info_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            issues.append(
+                make_issue(
+                    f"History metadata cannot be read: {exc}",
+                    code="HISTORY_METADATA_INVALID",
+                    location=location,
+                )
+            )
+            continue
+        if not isinstance(info, dict):
+            issues.append(
+                make_issue(
+                    "History metadata must be a JSON object",
+                    code="HISTORY_METADATA_INVALID",
+                    location=location,
+                )
+            )
+            continue
+        if str(info.get("record_id", "")).strip() != rid:
+            issues.append(
+                make_issue(
+                    f"History metadata belongs to {info.get('record_id', '-')}, not {rid}",
+                    code="HISTORY_ID_MISMATCH",
+                    location=location,
+                )
+            )
+        expected = str(info.get("sha256", "")).strip().lower()
+        if not expected:
+            issues.append(
+                make_issue(
+                    "History metadata has no sha256",
+                    code="HISTORY_HASH_MISSING",
+                    location=location,
+                )
+            )
+            continue
+        try:
+            actual = hashlib.sha256(record_path.read_bytes()).hexdigest()
+        except OSError as exc:
+            issues.append(
+                make_issue(
+                    f"History snapshot cannot be read: {exc}",
+                    code="RECORD_READ_ERROR",
+                    location=location,
+                )
+            )
+            continue
+        if actual != expected:
+            issues.append(
+                make_issue(
+                    "History snapshot bytes do not match revision.json",
+                    code="HISTORY_HASH_MISMATCH",
+                    location=location,
+                    hint="Do not edit files under .bioscroll/history; restore a new copy instead.",
+                )
+            )
+    return issues

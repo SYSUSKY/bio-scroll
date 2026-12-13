@@ -6,9 +6,9 @@
 
 [Quick start](#requirements-and-examples) · [Changelog](docs/CHANGELOG.md)
 
-**1.2.2 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11+.
+**1.2.3 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11+.
 
-A dual-module wet-lab biology skill for experimental records, result analysis, protocol lookup, and experiment planning, with a shared knowledge base, foundational theory notes, writing-theory guide, key-resource and specialized operation tables, reporting-guideline mapping, raw-data manifest, protocol lifecycle, and design checklist.
+A dual-module wet-lab biology skill for experimental records, result analysis, protocol lookup, and experiment planning, with a shared knowledge base, foundational theory notes, writing-theory guide, key-resource and specialized operation tables, reporting-guideline mapping, raw-data manifest, protocol lifecycle, and design checklist. 1.2.3 adds a project-level `doctor`, history verification, and backups with a verifiable file manifest.
 
 ## Features
 
@@ -45,6 +45,8 @@ A dual-module wet-lab biology skill for experimental records, result analysis, p
 - Specialized operation tables preserve donor/sample recovery, treatment matrices, reagent recipes, antibody/flow panels, plate maps, tissue extraction records, staining rounds, longitudinal observations, EM grids, and cloning/packaging recipes.
 - Map experiment types to relevant reporting checklists: MIQE, MIFlowCyt, ARRIVE 2.0, REMBI, and basic MDAR items.
 - Generate and verify a raw-data manifest with file role, path, type, size, SHA-256, and processed-file provenance.
+- Run project-level `doctor` to check record IDs and dates, duplicate IDs, final markers, history snapshots, manifest association, the ledger, and orphaned artifacts. `--deep` verifies manifest file size and SHA-256; `--strict` promotes warnings to errors.
+- Write `backup-manifest.json` into new backups and verify every file's size and SHA-256 on restore; backups without a manifest still restore through the compatibility path.
 - Export record, resource, specialized-table, design, and manifest metadata as JSON or CSV for later ledger or analysis use.
 - Keep records, analysis, raw data, protocols, and materials traceable through a lightweight project layout and ID convention.
 - Record method substitutions, invalid-control outcomes, excluded samples, thresholds, and analysis-scope decisions in an optional lightweight decision log; ordinary routine choices stay in the discussion. The log captures rationale, evidence, and follow-up review.
@@ -55,12 +57,12 @@ A dual-module wet-lab biology skill for experimental records, result analysis, p
 ## Repository layout
 
 - `SKILL.md`: main workflow and trigger rules for the skill.
-- `docs/`: quick start, changelog, notice, validation and lifecycle contracts, and refactor notes.
+- `docs/`: quick start, changelog, notice, validation, lifecycle, project doctor, backup verification, and refactor notes.
 - `scripts/`: record generation, strict validation, Word compilation, protocol lookup, knowledge search, planning, manifest generation/verification, metadata export, configuration validation, update check, and release packaging.
 - `assets/`: experiment-type profiles, anonymized legacy methods, reporting-guideline mapping, metadata schema, protocol catalog, and open materials.
 - `references/`: recording rules, reproducibility checklist, result analysis, protocol planning, key-resource table, data manifest, decision log, project layout, generic anonymized equipment/reagent inventory with an optional local overlay, anonymized examples, knowledge base, foundational theory notes, and writing guidance.
 - `tests/`: regression fixtures and runner.
-- `.github/workflows/ci.yml`: GitHub Actions workflow that runs configuration validation, compilation, and the regression suite on Python 3.11 and 3.13.
+- `.github/workflows/ci.yml`: GitHub Actions workflow that runs configuration validation, a Ruff gate, compilation, and the regression suite on Python 3.11, 3.12, and 3.13.
 - `agents/`: agent metadata configuration and optional role cards under `agents/roles/` (record writing, protocol planning, statistics and figure review, writing-theory advisor).
 
 The repository root keeps only the skill entry point, READMEs, license, version, and dependency file; secondary documents live in `docs/`, and the release manifest lives in `scripts/`.
@@ -85,6 +87,19 @@ Strict record validation and configuration validation:
 python scripts/check_record.py <record.md> --strict
 python scripts/validate_configs.py
 ```
+
+Record lifecycle and project integrity:
+
+```bash
+python -m bio_scroll finalize <record.md> --author <reviewer> --reason <reason>
+python -m bio_scroll amend <record.md> --author <editor> --reason <reason>
+python -m bio_scroll history <record.md> --verify
+python -m bio_scroll doctor <record-directory> --deep
+```
+
+`history --verify` checks every snapshot's metadata and SHA-256; `doctor` checks
+project-level IDs, final markers, snapshots, manifests, and the ledger. See
+[record lifecycle](docs/record-lifecycle.md) and [project doctor](docs/project-doctor.md).
 
 Regression tests:
 

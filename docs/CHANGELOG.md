@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.3 — 2026-12-13
+
+- Added history verification: `history <record> --verify` checks every snapshot's metadata, record ID, and SHA-256; `restore-record --verify` refuses to copy an unverified snapshot. Failures report `HISTORY_*` codes, and `HISTORY_VERIFICATION_FAILED` blocks the restore.
+- Added project-level `bioscroll doctor`. It scans record IDs and dates, duplicates, final markers, history snapshots, manifest associations, the ledger, and orphaned lifecycle artifacts. `--deep` verifies manifest file size and SHA-256; `--strict` promotes warnings to errors; `--json` returns a stable 1.0 envelope.
+- Added `backup-manifest.json` to new project backups. `restore` now checks the archive member list, size, and SHA-256 for every file, rejects tampered archives, and keeps compatibility with legacy backups that have no manifest. The manifest is not copied into the restored project.
+- Completed the validation code registry for manifest, history, final-marker, and ledger checks. Added doctor, history verification, backup tamper, legacy backup, CLI JSON, and registry regression tests.
+- Updated CI to `actions/checkout@v7`, `actions/setup-python@v7`, Python 3.11/3.12/3.13, a minimal Ruff gate, and compilation of both `scripts` and `bio_scroll`.
+- Added `docs/project-doctor.md` and `docs/backup-verification.md`; updated lifecycle and README documentation.
+- Bumped `VERSION`, `SKILL.md`, READMEs, and PREVIEW to 1.2.3.
+
 ## 1.2.2 — 2026-12-13
 
 - Tidied the repository root: moved `CHANGELOG.md`, `PREVIEW.md`, and `NOTICE.md` into `docs/`, and moved the release manifest to `scripts/release-files.txt`.

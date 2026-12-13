@@ -2,38 +2,132 @@
 from __future__ import annotations
 
 import csv
-import zipfile
+import datetime as dt
+import hashlib
+import json
 from pathlib import Path
+import zipfile
 
 from bio_scroll.core.frontmatter import RECORD_ID
 from bio_scroll.records.create import LEDGER_HEADER
 
+BACKUP_MANIFEST = "backup-manifest.json"
+BACKUP_SCHEMA = "1.0"
+
+
+def _sha256_stream(handle) -> str:
+    digest = hashlib.sha256()
+    for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+        digest.update(chunk)
+    return digest.hexdigest()
+
 
 def backup(root: Path, output: Path) -> None:
-    """Create a ZIP backup outside the project root."""
+    """Create a ZIP backup outside the project root with a per-file manifest."""
     root, output = root.resolve(), output.resolve()
     if not root.is_dir() or output.is_relative_to(root):
         raise ValueError("Use a project directory and a new archive outside it")
-    files = sorted(root.rglob("*"))
+    if (root / BACKUP_MANIFEST).exists():
+        raise ValueError(f"Project already contains reserved file: {BACKUP_MANIFEST}")
+    files = sorted(path for path in root.rglob("*") if path.is_file())
     if any(path.is_symlink() for path in files):
         raise ValueError("Review symbolic links before creating a project backup")
+    entries = []
     with zipfile.ZipFile(output, "x", zipfile.ZIP_DEFLATED) as archive:
         for path in files:
-            if path.is_file():
-                archive.write(path, path.relative_to(root).as_posix())
+            relative = path.relative_to(root).as_posix()
+            info = zipfile.ZipInfo(relative)
+            info.compress_type = zipfile.ZIP_DEFLATED
+            digest = hashlib.sha256()
+            size = 0
+            with path.open("rb") as source, archive.open(info, "w", force_zip64=True) as target:
+                for chunk in iter(lambda: source.read(1024 * 1024), b""):
+                    digest.update(chunk)
+                    target.write(chunk)
+                    size += len(chunk)
+            entries.append(
+                {
+                    "path": relative,
+                    "size_bytes": size,
+                    "sha256": digest.hexdigest(),
+                }
+            )
+        manifest = {
+            "schema_version": BACKUP_SCHEMA,
+            "created_at": dt.datetime.now(dt.timezone.utc).isoformat(),
+            "files": entries,
+        }
+        archive.writestr(BACKUP_MANIFEST, json.dumps(manifest, ensure_ascii=False, indent=2))
+
+
+def _verify_backup_manifest(source: zipfile.ZipFile, names: set[str]) -> str | None:
+    """Verify an embedded manifest, returning its archive name when present."""
+    if BACKUP_MANIFEST not in names:
+        return None
+    try:
+        data = json.loads(source.read(BACKUP_MANIFEST).decode("utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise ValueError(f"BACKUP_MANIFEST_INVALID: {exc}") from exc
+    if not isinstance(data, dict) or data.get("schema_version") != BACKUP_SCHEMA:
+        raise ValueError("BACKUP_MANIFEST_INVALID: unsupported schema")
+    files = data.get("files")
+    if not isinstance(files, list):
+        raise ValueError("BACKUP_MANIFEST_INVALID: files must be a list")
+    expected: dict[str, dict] = {}
+    for row in files:
+        if not isinstance(row, dict):
+            raise ValueError("BACKUP_MANIFEST_INVALID: file entry must be an object")
+        path = row.get("path")
+        size = row.get("size_bytes")
+        digest = row.get("sha256")
+        if not isinstance(path, str) or not path:
+            raise ValueError("BACKUP_MANIFEST_INVALID: file path is missing")
+        relative = Path(path)
+        if relative.is_absolute() or ".." in relative.parts:
+            raise ValueError("BACKUP_MANIFEST_INVALID: unsafe file path")
+        if not isinstance(size, int) or size < 0 or not isinstance(digest, str) or len(digest) != 64:
+            raise ValueError("BACKUP_MANIFEST_INVALID: size or sha256 is malformed")
+        expected[relative.as_posix()] = row
+    actual = names - {BACKUP_MANIFEST}
+    if set(expected) != actual:
+        missing = sorted(set(expected) - actual)
+        extra = sorted(actual - set(expected))
+        raise ValueError(
+            "BACKUP_MANIFEST_MISMATCH: "
+            f"missing={missing[:3]} extra={extra[:3]}"
+        )
+    for name, row in expected.items():
+        info = source.getinfo(name)
+        if row["size_bytes"] != info.file_size:
+            raise ValueError(f"BACKUP_SIZE_MISMATCH: {name}")
+        with source.open(name) as handle:
+            actual_hash = _sha256_stream(handle)
+        if actual_hash != row["sha256"].lower():
+            raise ValueError(f"BACKUP_HASH_MISMATCH: {name}")
+    return BACKUP_MANIFEST
 
 
 def restore(archive: Path, dest: Path) -> None:
     """Extract a verified backup into a new directory."""
-    dest = dest.resolve()
+    dest = Path(dest).expanduser().resolve()
     with zipfile.ZipFile(archive) as source:
         if source.testzip() is not None:
             raise ValueError("Backup failed CRC verification")
-        for name in source.namelist():
-            if not (dest / name).resolve().is_relative_to(dest):
+        infos = [info for info in source.infolist() if not info.is_dir()]
+        names = {info.filename for info in infos}
+        if len(infos) != len(names):
+            raise ValueError("Backup contains duplicate members")
+        for name in names:
+            member = Path(name)
+            if member.is_absolute() or not (dest / name).resolve().is_relative_to(dest):
                 raise ValueError("Invalid backup member")
+        manifest_name = _verify_backup_manifest(source, names)
         dest.mkdir(parents=True, exist_ok=False)
-        source.extractall(dest)
+        for info in infos:
+            if info.filename == manifest_name:
+                continue
+            source.extract(info, dest)
+
 
 
 def rebuild(directory: Path, records: list, output: Path) -> None:

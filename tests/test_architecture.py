@@ -14,11 +14,13 @@ class Architecture(unittest.TestCase):
         import bio_scroll.cli
         import bio_scroll.core.frontmatter
         import bio_scroll.exporters.docx
+        import bio_scroll.records.doctor
         import bio_scroll.records.lifecycle
         import bio_scroll.records.validate
 
         self.assertEqual(bio_scroll.cli.__name__, "bio_scroll.cli")
         self.assertTrue(callable(bio_scroll.core.frontmatter.parse_frontmatter))
+        self.assertTrue(callable(bio_scroll.records.doctor.scan))
         self.assertTrue(callable(bio_scroll.records.validate.check_file))
         self.assertTrue(callable(bio_scroll.records.lifecycle.finalize))
         self.assertTrue(callable(bio_scroll.exporters.docx.build_single))
@@ -45,7 +47,10 @@ class Architecture(unittest.TestCase):
         self.assertIn("docs/refactor-1.1.3.md", entries)
         self.assertIn("docs/record-lifecycle.md", entries)
         self.assertIn("docs/validation-report.md", entries)
+        self.assertIn("docs/project-doctor.md", entries)
+        self.assertIn("docs/backup-verification.md", entries)
         self.assertIn("assets/validation-report.schema.json", entries)
+        self.assertIn("tests/test_doctor.py", entries)
         self.assertIn("tests/regression_core.py", entries)
 
     def test_shared_parsers_have_one_definition(self):
