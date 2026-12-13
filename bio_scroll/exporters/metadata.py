@@ -15,11 +15,12 @@ import sys
 from pathlib import Path
 
 from bio_scroll.core.frontmatter import parse_frontmatter, split_sections
+from bio_scroll.core.outputs import check_outputs, new_output
 from bio_scroll.core.paths import SKILL_DIR
 from bio_scroll.core.profiles import resolve_profile
 from bio_scroll.core.resources import RESOURCE_COLUMN_ALIASES, match_column
 from bio_scroll.core.tables import parse_tables
-from bio_scroll.records.manifest import checked_manifest, file_issues
+from bio_scroll.records.manifest import checked_manifest, file_issues, manifest_inputs
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
@@ -237,9 +238,8 @@ def build_metadata(record: Path, manifest_path: Path | None) -> dict[str, object
 
 
 def write_csv(records: list[dict[str, object]], out: Path) -> None:
-    out.parent.mkdir(parents=True, exist_ok=True)
     fields = sorted({key for row in records for key in row})
-    with out.open("w", encoding="utf-8-sig", newline="") as fh:
+    with new_output(out) as fh:
         writer = csv.DictWriter(fh, fieldnames=fields)
         writer.writeheader()
         for row in records:
@@ -259,18 +259,20 @@ def main(argv: list[str] | None = None) -> None:
     manifest_path = Path(args.manifest).expanduser().resolve() if args.manifest else None
     metadata = build_metadata(record, manifest_path)
 
+    protected = {record}
+    linked = metadata["record"].get("manifest_path")
+    if linked and metadata["manifest"]:
+        protected.update(manifest_inputs((record.parent / linked).resolve(), metadata["manifest"]))
+
     if args.format == "json":
-        out = Path(args.out).expanduser().resolve() if args.out else record.with_suffix(".metadata.json")
-        if out == record or out == manifest_path or (metadata["record"].get("manifest_path") and
-                out == (record.parent / metadata["record"]["manifest_path"]).resolve()):
-            raise SystemExit("Use an output path different from the record and manifest")
-        out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
+        out = Path(args.out).expanduser() if args.out else record.with_suffix(".metadata.json")
+        check_outputs([out], protected)
+        with new_output(out, encoding="utf-8") as handle:
+            json.dump(metadata, handle, ensure_ascii=False, indent=2)
         print(f"Exported JSON: {out}")
         return
 
-    base = Path(args.out).expanduser().resolve() if args.out else record.with_suffix(".metadata")
-    base.parent.mkdir(parents=True, exist_ok=True)
+    base = Path(args.out).expanduser() if args.out else record.with_suffix(".metadata")
     record_row = {**metadata["record"], **metadata["design"]}
     tables = metadata.get("specialized_tables") or []
     sections = {
@@ -280,10 +282,17 @@ def main(argv: list[str] | None = None) -> None:
         "manifest": (metadata["manifest"] or {}).get("entries", []) if isinstance(metadata["manifest"], dict) else [],
     }
     selected = [args.section] if args.section != "all" else list(sections)
+    targets = {}
     for section in selected:
-        suffix = f".{section}.csv" if args.section == "all" else ".csv"
-        write_csv(sections[section], base.with_suffix(suffix))
-        print(f"Exported {section} CSV: {base.with_suffix(suffix)}")
+        if args.out and args.section != "all":
+            target = base if base.suffix.lower() == ".csv" else Path(f"{base}.csv")
+        else:
+            target = Path(f"{base}.{section}.csv")
+        targets[section] = target
+    check_outputs(list(targets.values()), protected)
+    for section, target in targets.items():
+        write_csv(sections[section], target)
+        print(f"Exported {section} CSV: {target}")
 
 
 if __name__ == "__main__":

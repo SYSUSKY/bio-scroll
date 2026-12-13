@@ -31,18 +31,14 @@ def _next_command(code: str, root: str, location: str) -> str:
     quoted = quote_path(path)
     if location.endswith(".md"):
         if code in {"RECORD_ID_MISSING", "RECORD_ID_FORMAT", "RECORD_DATE_MISMATCH", "DUPLICATE_ID"}:
-            return f"python -m bio_scroll validate {quoted} --strict"
-        if code == "FINAL_HASH_MISMATCH":
-            return (
-                f"python -m bio_scroll amend {quoted} --author <name> "
-                "--reason <reason> --accept-drift"
-            )
-        if code == "FINAL_MARKER_MISSING":
-            return f"python -m bio_scroll finalize {quoted} --author <name> --reason <reason>"
-        if code.startswith("HISTORY_"):
+            target = quote_path(root) if code == "DUPLICATE_ID" else quoted
+            return f"python -m bio_scroll validate {target} --strict"
+        if code in {"FINAL_HASH_MISMATCH", "FINAL_MANIFEST_MISMATCH", "FINAL_MARKER_MISSING"} or code.startswith("HISTORY_"):
             return f"python -m bio_scroll history {quoted} --verify"
     if code == "LEDGER_MISSING":
         experiments = Path(root) / "experiments"
+        if not experiments.is_dir():
+            experiments = Path(root)
         ledger = Path(root) / "lab-ledger.csv"
         return (
             f"python -m bio_scroll rebuild {quote_path(str(experiments))} "

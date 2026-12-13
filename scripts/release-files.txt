@@ -157,6 +157,7 @@ tests/fixtures/records/missing-resource-wb.md
 tests/run_regression.py
 tests/test_architecture.py
 tests/test_delivery.py
+tests/test_maintenance.py
 tests/test_doctor.py
 tests/test_evals.py
 tests/test_project_index.py

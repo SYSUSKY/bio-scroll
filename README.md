@@ -6,9 +6,11 @@
 
 [快速体验与升级说明](docs/PREVIEW.md) · [变更记录](docs/CHANGELOG.md)
 
-**1.5.1 · 稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11–3.15。
+**1.5.2 · 稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11–3.15。
 
-版本变化见[变更记录](docs/CHANGELOG.md)。最近三版：1.4.9 把 CI 扩到 Python 3.14 和 3.15；1.5.0 增加升级预演与备份剪枝、`doctor --json` 契约、行为评测归档校验和公开维护文件；1.5.1 修复旧版升级留下的评测快照导致自检失败，并加固评测记录校验。
+1.5.2 修复导出覆盖、带 BOM 的记录定稿失败和同一项目出现多份台账的问题。定稿会保存清单副本和哈希，恢复历史记录时默认将对照副本放在项目扫描范围之外。详见[变更记录](docs/CHANGELOG.md)。
+
+单项 CSV 默认导出到 `<记录名>.metadata.<栏目>.csv`。导出前会检查目标文件，遇到同名文件请换用新路径。旧项目若已有多份台账，请先备份，核对备注和取消编号后再合并。升级不会自动合并旧台账。
 
 内部结构见 [docs/refactor-1.1.3.md](docs/refactor-1.1.3.md)；记录生命周期与校验报告见 [docs/record-lifecycle.md](docs/record-lifecycle.md)、[docs/validation-report.md](docs/validation-report.md)；项目级检查与索引见 [docs/project-doctor.md](docs/project-doctor.md)、[docs/project-index.md](docs/project-index.md)。
 

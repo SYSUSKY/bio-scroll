@@ -4,6 +4,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import shutil
+from contextlib import contextmanager
 from pathlib import Path
 
 from bio_scroll.core.frontmatter import (
@@ -12,21 +13,26 @@ from bio_scroll.core.frontmatter import (
     set_frontmatter_values,
 )
 from bio_scroll.core.lifecycle import (
+    atomic_write_bytes,
     atomic_write_text,
     file_sha256,
     final_marker_path,
+    manifest_drift,
+    manifest_path,
     read_final_marker,
     remove_final_marker,
+    sha256_bytes,
     write_final_marker,
 )
 from bio_scroll.records.history import snapshot, verify_history
 from bio_scroll.records.validate import check_file, load_profiles
+from bio_scroll.records.workspace import project_lock, project_root, sync_status
 
 
 def _read(path: Path) -> tuple[dict[str, str], str]:
     if not path.is_file():
         raise ValueError(f"FILE_NOT_FOUND: {path}")
-    text = path.read_text(encoding="utf-8")
+    text = path.read_bytes().decode("utf-8")
     fm, _ = parse_frontmatter(text)
     rid = fm.get("record_id", "").strip()
     if not RECORD_ID.fullmatch(rid):
@@ -38,7 +44,34 @@ def _utc_now() -> str:
     return dt.datetime.now(dt.UTC).isoformat()
 
 
+@contextmanager
+def _transition(path: Path, rid: str, original: str, updated: str, status: str):
+    """Roll back live files if a snapshot, marker or ledger operation fails."""
+    marker = final_marker_path(path, rid)
+    previous = marker.read_bytes() if marker.exists() else None
+    before = original.encode("utf-8")
+    if path.read_bytes() != before:
+        raise ValueError("RECORD_CHANGED: retry after reviewing the current file")
+    atomic_write_text(path, updated)
+    try:
+        yield
+        sync_status(project_root(path.parent), rid, status)
+    except BaseException:
+        atomic_write_bytes(path, before)
+        if previous is None:
+            marker.unlink(missing_ok=True)
+        elif not marker.exists() or marker.read_bytes() != previous:
+            atomic_write_bytes(marker, previous)
+        raise
+
+
 def finalize(path: Path, author: str, reason: str) -> Path:
+    path = Path(path).expanduser()
+    with project_lock(project_root(path.parent)):
+        return _finalize(path, author, reason)
+
+
+def _finalize(path: Path, author: str, reason: str) -> Path:
     """Freeze a record after strict validation and write an edit-detection marker."""
     if not author.strip() or not reason.strip():
         raise ValueError("Specify author and reason")
@@ -50,11 +83,15 @@ def finalize(path: Path, author: str, reason: str) -> Path:
     if status == "定稿" and marker_exists:
         raise ValueError("ALREADY_FINALIZED: use 'bioscroll amend' before changing this record")
 
+    linked = manifest_path(path, fm)
+    manifest = linked.read_bytes() if linked and linked.is_file() else None
     report = check_file(path, load_profiles(), True)
     if report.errors:
         details = "\n".join(f"- [{issue.code}] {issue.message}" for issue in report.error_issues)
         raise ValueError(f"FINALIZATION_BLOCKED: strict validation failed\n{details}")
 
+    if linked and (manifest is None or linked.read_bytes() != manifest):
+        raise ValueError("MANIFEST_CHANGED: retry after reviewing the manifest")
     snapshot(path, author, reason)
     finalized_at = _utc_now()
     updated = set_frontmatter_values(
@@ -66,13 +103,8 @@ def finalize(path: Path, author: str, reason: str) -> Path:
             "finalized_reason": reason,
         },
     )
-    atomic_write_text(path, updated)
-    # Keep the finalized bytes in history as well as the pre-final draft.
-    snapshot(path, author, f"Finalized: {reason}")
-    marker = write_final_marker(
-        path,
-        rid,
-        {
+    with _transition(path, rid, text, updated, "定稿"):
+        payload = {
             "schema_version": "1.0",
             "record_id": rid,
             "sha256": file_sha256(path),
@@ -80,12 +112,23 @@ def finalize(path: Path, author: str, reason: str) -> Path:
             "finalized_by": author,
             "finalized_reason": reason,
             "source": path.name,
-        },
-    )
+        }
+        if manifest is not None:
+            payload["manifest_sha256"] = sha256_bytes(manifest)
+        if manifest_drift(path, fm, payload):
+            raise ValueError("MANIFEST_CHANGED: retry after reviewing the manifest")
+        marker = write_final_marker(path, rid, payload)
+        snapshot(path, author, f"Finalized: {reason}", manifest=manifest)
     return marker
 
 
 def amend(path: Path, author: str, reason: str, allow_drift: bool = False) -> Path:
+    path = Path(path).expanduser()
+    with project_lock(project_root(path.parent)):
+        return _amend(path, author, reason, allow_drift)
+
+
+def _amend(path: Path, author: str, reason: str, allow_drift: bool) -> Path:
     """Snapshot a finalized record, unlock it, and mark it for review."""
     if not author.strip() or not reason.strip():
         raise ValueError("Specify author and reason")
@@ -102,7 +145,11 @@ def amend(path: Path, author: str, reason: str, allow_drift: bool = False) -> Pa
             "FINAL_HASH_MISMATCH: the record changed outside the lifecycle; "
             "review the diff, then rerun amend with --accept-drift"
         )
-    snapshot(path, author, reason)
+    if manifest_drift(path, fm, marker) and not allow_drift:
+        raise ValueError("FINAL_MANIFEST_MISMATCH: review the manifest before amend --accept-drift")
+    linked = manifest_path(path, fm)
+    manifest = linked.read_bytes() if linked and linked.is_file() else None
+    snapshot(path, author, reason, manifest=manifest)
     updated = set_frontmatter_values(
         text,
         {
@@ -112,8 +159,8 @@ def amend(path: Path, author: str, reason: str, allow_drift: bool = False) -> Pa
             "amend_reason": reason,
         },
     )
-    atomic_write_text(path, updated)
-    remove_final_marker(path, rid)
+    with _transition(path, rid, text, updated, "待复核"):
+        remove_final_marker(path, rid)
     return path
 
 
@@ -133,7 +180,9 @@ def history_entries(path: Path) -> list[dict[str, str]]:
             continue
         try:
             info = json.loads(info_path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
+        except (OSError, UnicodeError, json.JSONDecodeError):
+            continue
+        if not isinstance(info, dict):
             continue
         entries.append(
             {
@@ -149,7 +198,7 @@ def history_entries(path: Path) -> list[dict[str, str]]:
     return sorted(entries, key=lambda item: item["version"])
 
 
-def restore_record(path: Path, version: str, output: Path, verify: bool = False) -> Path:
+def restore_record(path: Path, version: str, output: Path | None = None, verify: bool = False) -> Path:
     """Copy a historical snapshot to a new path without overwriting anything."""
     if verify:
         issues = verify_history(Path(path))
@@ -164,9 +213,14 @@ def restore_record(path: Path, version: str, output: Path, verify: bool = False)
         raise ValueError(f"HISTORY_VERSION_NOT_FOUND: {version}")
     if len(matches) > 1:
         raise ValueError(f"HISTORY_VERSION_AMBIGUOUS: {version}")
+    source = Path(matches[0]["path"])
+    if output is None:
+        # Keep comparison copies outside project discovery, with no live marker.
+        output = source.parents[3] / "restored" / source.parent.parent.name / source.parent.name / path.name
     output = Path(output).expanduser()
     if output.exists():
         raise ValueError(f"OUTPUT_EXISTS: {output}")
     output.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(matches[0]["path"], output)
+    with source.open("rb") as handle, output.open("xb") as dest:
+        shutil.copyfileobj(handle, dest)
     return output

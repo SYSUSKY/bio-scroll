@@ -10,6 +10,7 @@ member named `backup-manifest.json`.
 {
   "schema_version": "1.0",
   "created_at": "2026-12-13T08:00:00Z",
+  "directories": ["experiments", "plans", "data", "analysis"],
   "files": [
     {
       "path": "experiments/LAB-20261212-01.md",
@@ -20,9 +21,10 @@ member named `backup-manifest.json`.
 }
 ```
 
-Paths are relative to the backed-up project root and use forward slashes. Files
-are written in sorted order so the archive is reproducible when the content is
-unchanged.
+Paths are relative to the backed-up project root and use forward slashes. Since 1.5.2
+the optional `directories` list preserves the project layout, including empty
+folders. Older backups without this list still restore all file contents.
+Files are sorted. Each project backup records its own creation time.
 
 ## Restore behavior
 

@@ -83,8 +83,11 @@ Before revising a record, create a snapshot and compare the restored copy with t
 python -m bio_scroll snapshot record.md --author "Editor" --reason "Fix typo"
 python -m bio_scroll diff old.md record.md
 python -m bio_scroll history record.md --verify
-python -m bio_scroll restore-record record.md --version <version> --out record.restored.md --verify
+python -m bio_scroll restore-record record.md --version <version> --verify
 ```
+
+The default restored copy is under `.bioscroll/restored/`. Use the printed path
+for comparison. An explicit `--out` inside the visible project may introduce a duplicate ID.
 
 ## First-use checklist
 

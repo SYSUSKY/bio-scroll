@@ -48,15 +48,14 @@ python -m bio_scroll history records/experiment.md --json
 python -m bio_scroll history records/experiment.md --verify
 python -m bio_scroll history records/experiment.md --verify --json
 
-# Restore a snapshot beside the live record, without overwriting it
+# Restore a comparison copy outside discovery
 python -m bio_scroll restore-record records/experiment.md \
-  --version 20261213T090000000000Z \
-  --out records/experiment.restored.md
+  --version 20261213T090000000000Z
 
 # Refuse to restore if any snapshot fails verification
 python -m bio_scroll restore-record records/experiment.md \
   --version 20261213T090000000000Z \
-  --out records/experiment.restored.md --verify
+  --out ../comparison/experiment.restored.md --verify
 ```
 
 `history --verify` checks that every snapshot directory contains readable
@@ -72,7 +71,29 @@ and raises `HISTORY_VERIFICATION_FAILED` instead of restoring unverified data.
 The compatibility wrapper `python scripts/bioscroll.py ...` exposes the same
 commands as `python -m bio_scroll ...`.
 
+### Comparing and verifying a restored copy
+
+Omitting `--out` writes a byte-for-byte copy to
+`.bioscroll/restored/<record_id>/<version>/<original-name>`. The command
+prints its path. Use an explicit output outside the live project for a
+standalone copy. A visible Markdown copy inside the project still carries
+the original ID and will be detected as a duplicate. Relative links in a
+comparison copy retain their original spelling.
+
 ## What is protected
+
+Since 1.5.2, new markers include `manifest_sha256` for a declared manifest.
+The finalized revision stores the exact bytes in `manifest.json`.
+`doctor` and record validation flag a changed live manifest with
+`FINAL_MANIFEST_MISMATCH`, even after data hashes have been recomputed.
+Use `doctor --deep` to check the referenced files. `history --verify`
+also verifies archived manifest bytes. Older markers certify the record only.
+Review changes before using `amend --accept-drift`.
+
+The commands preserve the original UTF-8 BOM and line endings. A failed
+marker, snapshot or ledger write restores the live record and marker.
+Completed snapshots remain available for review. Back up the project
+before moving it or modifying files with other software.
 
 The marker detects edits made outside the lifecycle:
 

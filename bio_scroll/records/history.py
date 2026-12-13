@@ -4,6 +4,7 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import json
+import tempfile
 from pathlib import Path
 
 from bio_scroll.core.frontmatter import RECORD_ID, parse_frontmatter
@@ -19,7 +20,7 @@ def _location(path: Path, base: Path | None) -> str:
         return str(path)
 
 
-def snapshot(path: Path, author: str, reason: str) -> Path:
+def snapshot(path: Path, author: str, reason: str, *, manifest: bytes | None = None) -> Path:
     """Write an immutable copy of a record and its revision metadata."""
     if not author.strip() or not reason.strip():
         raise ValueError("Specify author and reason")
@@ -36,8 +37,7 @@ def snapshot(path: Path, author: str, reason: str) -> Path:
     while folder.exists():
         collision += 1
         folder = history_root / f"{stamp}-{collision}"
-    folder.mkdir(parents=True, exist_ok=False)
-    (folder / "record.md").write_bytes(data)
+    history_root.mkdir(parents=True, exist_ok=True)
     info = {
         "author": author,
         "reason": reason,
@@ -47,9 +47,17 @@ def snapshot(path: Path, author: str, reason: str) -> Path:
         "source": path.name,
         "sha256": hashlib.sha256(data).hexdigest(),
     }
-    (folder / "revision.json").write_text(
-        json.dumps(info, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
+    # Publish the revision only when its files are complete.
+    with tempfile.TemporaryDirectory(dir=history_root.parent, prefix=".revision-") as temp:
+        stage = Path(temp)
+        (stage / "record.md").write_bytes(data)
+        if manifest is not None:
+            (stage / "manifest.json").write_bytes(manifest)
+            info["manifest_sha256"] = hashlib.sha256(manifest).hexdigest()
+        (stage / "revision.json").write_text(
+            json.dumps(info, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        stage.rename(folder)
     return folder / "record.md"
 
 
@@ -106,7 +114,7 @@ def verify_history(path: Path, base: Path | None = None) -> list[ValidationIssue
             continue
         try:
             info = json.loads(info_path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
+        except (OSError, UnicodeError, json.JSONDecodeError) as exc:
             issues.append(
                 make_issue(
                     f"History metadata cannot be read: {exc}",
@@ -162,4 +170,14 @@ def verify_history(path: Path, base: Path | None = None) -> list[ValidationIssue
                     hint="Do not edit files under .bioscroll/history; restore a new copy instead.",
                 )
             )
+        if "manifest_sha256" in info:
+            try:
+                digest = hashlib.sha256((folder / "manifest.json").read_bytes()).hexdigest()
+            except OSError:
+                digest = None
+            if not digest or digest != info["manifest_sha256"]:
+                issues.append(make_issue(
+                    "Archived manifest is missing or differs from revision.json",
+                    code="HISTORY_MANIFEST_MISMATCH", location=location,
+                ))
     return issues

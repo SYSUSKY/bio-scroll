@@ -37,6 +37,8 @@
           "must_not_evidence": {"type": "string"},
           "notes": {"type": "string"}
         },
+        "if": {"properties": {"result": {"const": "fail"}}},
+        "then": {"required": ["notes"], "properties": {"notes": {"type": "string", "pattern": "\\S"}}},
         "additionalProperties": true
       }
     },

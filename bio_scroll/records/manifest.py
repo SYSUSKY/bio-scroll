@@ -18,6 +18,7 @@ import sys
 from pathlib import Path
 
 from bio_scroll.core.frontmatter import parse_frontmatter, sample_ids
+from bio_scroll.core.outputs import check_outputs, new_output
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
@@ -190,11 +191,19 @@ def verify_manifest(manifest: Path, fm=None) -> tuple[int, int, int]:
     return errors, 0, infos
 
 
+def manifest_inputs(manifest: Path, data: dict) -> set[Path]:
+    """Include local paths even if the referenced file is currently missing."""
+    return {manifest} | {
+        manifest.parent / row["file_path"] for row in data["entries"]
+        if not row["file_path"].lower().startswith(EXTERNAL)
+    }
+
+
 def export_csv(manifest: Path, out: Path) -> None:
     data = checked_manifest(manifest)
     fields = ["record_id", "sample_id", "role", "file_path", "file_type", "size_bytes", "sha256", "processed_from", "software_version", "notes"]
-    out.parent.mkdir(parents=True, exist_ok=True)
-    with out.open("w", encoding="utf-8-sig", newline="") as fh:
+    check_outputs([out], manifest_inputs(manifest, data))
+    with new_output(out) as fh:
         writer = csv.DictWriter(fh, fieldnames=fields)
         writer.writeheader()
         for entry in data.get("entries", []):

@@ -6,9 +6,11 @@
 
 [Quick start](#three-minute-quickstart) · [Changelog](docs/CHANGELOG.md)
 
-**1.5.1 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11–3.15.
+**1.5.2 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11–3.15.
 
-See the [changelog](docs/CHANGELOG.md) for version history. The last three releases: 1.4.9 extends CI to Python 3.14 and 3.15; 1.5.0 adds update dry-run and backup pruning, a `doctor --json` contract, behavior-run archiving checks, and public maintenance files; 1.5.1 fixes a stale evaluation snapshot left by older updaters and hardens behavior-run validation.
+Version 1.5.2 protects existing export files, preserves UTF-8 BOM and line endings, shares record IDs across project subdirectories and archives the manifest at finalization. See the [changelog](docs/CHANGELOG.md).
+
+Single-section CSV exports default to `<record>.metadata.<section>.csv`. Pick a new output path for repeat exports. For projects with multiple old ledgers, back up the project and reconcile notes and cancelled IDs before consolidating the ledgers.
 
 Layout notes live in [docs/refactor-1.1.3.md](docs/refactor-1.1.3.md); record lifecycle and validation reports are in [docs/record-lifecycle.md](docs/record-lifecycle.md) and [docs/validation-report.md](docs/validation-report.md); project-level checks and indexing are in [docs/project-doctor.md](docs/project-doctor.md) and [docs/project-index.md](docs/project-index.md).
 

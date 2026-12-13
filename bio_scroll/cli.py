@@ -36,7 +36,10 @@ def _call(entry, argv: list[str]) -> int:
         return 0 if result is None else int(result)
     except SystemExit as exc:
         code = exc.code
-        return 0 if code is None else code if isinstance(code, int) else 1
+        if code is not None and not isinstance(code, int):
+            print(code, file=sys.stderr)
+            return 1
+        return 0 if code is None else code
 
 
 def run(argv: list[str]) -> int:
@@ -57,6 +60,8 @@ def run(argv: list[str]) -> int:
             p.add_argument("query")
         if cmd in ("list", "search", "validate"):
             p.add_argument("--json", action="store_true")
+        if cmd == "validate":
+            p.add_argument("--strict", action="store_true", help="Explicitly request the default strict checks")
         if cmd in ("backup", "rebuild"):
             p.add_argument("--out", type=Path, required=True)
     p = sub.add_parser("doctor")
@@ -91,7 +96,7 @@ def run(argv: list[str]) -> int:
     p = sub.add_parser("restore-record")
     p.add_argument("record", type=Path)
     p.add_argument("--version", required=True)
-    p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--out", type=Path, help="New copy path (default: .bioscroll/restored/)")
     p.add_argument("--verify", action="store_true", help="Verify snapshot hashes before restoring")
     p = sub.add_parser("diff")
     p.add_argument("before", type=Path)
@@ -196,6 +201,9 @@ def run(argv: list[str]) -> int:
                 display = Path(args.directory) / match["path"]
                 print(f"{match['record_id'] or '-'}\t{match['status'] or '-'}\t{display}")
     else:
+        if args.cmd == "validate" and args.directory.is_file():
+            flags = ["--strict"] + (["--json"] if args.json else [])
+            return _call(validate_record.main, [*flags, str(args.directory)])
         if not args.directory.is_dir():
             raise ValueError("Missing record directory")
         records = list(record_files(args.directory))
