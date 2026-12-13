@@ -9,7 +9,7 @@ from pathlib import Path
 
 from bio_scroll.core.frontmatter import RECORD_ID, parse_frontmatter
 from bio_scroll.core.lifecycle import atomic_write_bytes
-from bio_scroll.records.discovery import discover_records
+from bio_scroll.records.project_snapshot import ProjectSnapshot, load_snapshot
 from bio_scroll.records.workspace import LEDGER_HEADER, LEDGER_NAME
 
 PROTECTED_FIELDS = {"备注"}
@@ -65,16 +65,22 @@ def _row_dict(header: list[str], row: list[str]) -> dict[str, str]:
     return {name: (row[index].strip() if index < len(row) else "") for index, name in enumerate(header)}
 
 
-def plan_reconcile(root: Path, *, sync_record_fields: bool = False) -> dict[str, object]:
+def plan_reconcile(
+    root: Path,
+    *,
+    snapshot: ProjectSnapshot | None = None,
+    sync_record_fields: bool = False,
+) -> dict[str, object]:
     """Build a reconciliation plan without writing the ledger."""
     root = root.expanduser().resolve()
     ledger = root / LEDGER_NAME
-    discovery = discover_records(root)
+    if snapshot is None:
+        snapshot = load_snapshot(root)
     records: dict[str, tuple[Path, dict[str, str]]] = {}
-    for path, fm in discovery["records"]:
-        rid = (fm.get("record_id") or "").strip()
+    for cached in snapshot.records:
+        rid = (cached.fm.get("record_id") or "").strip()
         if RECORD_ID.fullmatch(rid):
-            records[rid] = (path, fm)
+            records[rid] = (cached.path, cached.fm)
 
     header, rows, has_bom, newline = _read_ledger(ledger)
     ledger_bytes = ledger.read_bytes() if ledger.is_file() else b""

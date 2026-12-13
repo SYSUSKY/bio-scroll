@@ -18,6 +18,7 @@ class Architecture(unittest.TestCase):
         import bio_scroll.records.doctor_output
         import bio_scroll.records.lifecycle
         import bio_scroll.records.project_index
+        import bio_scroll.records.project_snapshot
         import bio_scroll.records.quickstart
         import bio_scroll.records.validate
 
@@ -66,6 +67,7 @@ class Architecture(unittest.TestCase):
         self.assertIn("assets/validation-report.schema.json", entries)
         self.assertIn("assets/project-index.schema.json", entries)
         self.assertIn("assets/project-search.schema.json", entries)
+        self.assertIn("assets/performance-benchmark.schema.json", entries)
         self.assertIn("assets/doctor-report.schema.json", entries)
         self.assertIn("assets/eval-run.schema.json", entries)
         self.assertIn("SECURITY.md", entries)
@@ -73,14 +75,18 @@ class Architecture(unittest.TestCase):
         self.assertNotIn("CONTRIBUTING.md", entries)
         self.assertIn("docs/project-index.md", entries)
         self.assertIn("assets/quickstart/record.md", entries)
-        self.assertIn("evals/results/pack-validation-1.6.1.json", entries)
-        self.assertNotIn("evals/results/pack-validation-1.6.0.json", entries)
+        self.assertIn("evals/results/pack-validation-1.7.0.json", entries)
+        self.assertNotIn("evals/results/pack-validation-1.6.1.json", entries)
         self.assertIn("scripts/check_evals.py", entries)
+        self.assertIn("scripts/benchmark_project.py", entries)
         self.assertIn("scripts/check_json.py", entries)
         self.assertIn("scripts/check_links.py", entries)
         self.assertIn("tests/test_evals.py", entries)
         self.assertIn("tests/test_json_contracts.py", entries)
         self.assertIn("tests/test_reliability_161.py", entries)
+        self.assertIn("tests/test_project_snapshot_170.py", entries)
+        self.assertIn("tests/test_project_index_170.py", entries)
+        self.assertIn("tests/test_reliability_170.py", entries)
         self.assertIn("tests/test_project_index.py", entries)
         self.assertIn("tests/test_doctor.py", entries)
         self.assertIn("tests/test_quickstart.py", entries)

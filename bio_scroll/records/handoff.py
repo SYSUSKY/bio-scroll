@@ -6,10 +6,10 @@ from pathlib import Path
 
 from bio_scroll.records import doctor
 from bio_scroll.records.association import scan_manifests
-from bio_scroll.records.discovery import discover_records
 from bio_scroll.records.history_chain import project_chain
 from bio_scroll.records.ledger_reconcile import plan_reconcile
 from bio_scroll.records.manifest import EXTERNAL, load_manifest
+from bio_scroll.records.project_snapshot import load_snapshot
 from bio_scroll.records.transactions import list_transactions
 
 ATTACHMENT_CODES = {"FILE_MISSING", "PATH_MISSING", "HASH_MISMATCH", "SIZE_MISMATCH", "FILE_UNREADABLE", "MANIFEST_MISSING"}
@@ -102,28 +102,34 @@ def _backup_status(root: Path) -> dict[str, object]:
     return state
 
 
-def build_report(directory: Path, *, strict: bool = False) -> dict[str, object]:
+def build_report(
+    directory: Path,
+    *,
+    strict: bool = False,
+    snapshot=None,
+) -> dict[str, object]:
     root = directory.expanduser().resolve()
     if not root.is_dir():
         raise ValueError(f"PROJECT_NOT_FOUND: {root}")
 
-    doctor_report = doctor.scan(root, deep=True, strict=strict)
-    chain = project_chain(root)
-    ledger_plan = plan_reconcile(root)
-    manifests = scan_manifests(root)
+    if snapshot is None:
+        snapshot = load_snapshot(root, body_policy="text")
+    doctor_report = doctor.scan(root, deep=True, strict=strict, snapshot=snapshot)
+    chain = project_chain(root, snapshot=snapshot)
+    ledger_plan = plan_reconcile(root, snapshot=snapshot)
+    manifests = scan_manifests(root, snapshot=snapshot)
     transactions = list_transactions(root)
     backup = _backup_status(root)
     unresolved_samples, external_links, manifest_issues = _manifest_details(root, manifests)
 
-    discovery = discover_records(root)
-    records = discovery["records"]
-    finalized = sum((fm.get("status") or "").strip() == "定稿" for _, fm in records)
-    drafts = sum((fm.get("status") or "").strip() == "草稿" for _, fm in records)
-    review_required = sum((fm.get("status") or "").strip() == "待复核" for _, fm in records)
+    records = snapshot.records
+    finalized = sum(record.fm.get("status", "").strip() == "定稿" for record in records)
+    drafts = sum(record.fm.get("status", "").strip() == "草稿" for record in records)
+    review_required = sum(record.fm.get("status", "").strip() == "待复核" for record in records)
     review_records = [
-        {"record_id": (fm.get("record_id") or "").strip(), "path": str(path.relative_to(root).as_posix())}
-        for path, fm in records
-        if (fm.get("status") or "").strip() == "待复核"
+        {"record_id": record.fm.get("record_id", "").strip(), "path": record.relative_path}
+        for record in records
+        if record.fm.get("status", "").strip() == "待复核"
     ]
     other = len(records) - finalized - drafts - review_required
 

@@ -83,7 +83,8 @@ stable in the 1.x line.
 
 ## Search contract
 
-One match is returned per record. The first matching line is reported.
+One match is returned per record. The first matching line, match offsets,
+matched text, and one-line context on each side are reported.
 
 ```json
 {
@@ -100,7 +101,13 @@ One match is returned per record. The first matching line is reported.
       "path": "experiments/example.md",
       "title": "Example record",
       "line": 42,
-      "excerpt": "WB 曝光 30 s，目的条带可见。"
+      "excerpt": "WB 曝光 30 s，目的条带可见。",
+      "match_count": 2,
+      "matched_text": "WB",
+      "match_start": 0,
+      "match_end": 2,
+      "context_before": "一抗孵育过夜。",
+      "context_after": "二抗室温 1 h。"
     }
   ]
 }
@@ -108,13 +115,36 @@ One match is returned per record. The first matching line is reported.
 
 Search is a case-insensitive substring match over the full Markdown file,
 including front matter. It is intended for local discovery, not full-text
-ranking. The excerpt is whitespace-normalized and limited to 240 characters.
-Search reads file content only: a string that appears only in a file path does
-not match. A blank or whitespace-only query returns `SEARCH_QUERY_EMPTY` with
-exit code 1.
+ranking. The excerpt is whitespace-normalized; long lines are summarized around
+the match instead of being truncated to a fixed prefix. Search reads file
+content only: a string that appears only in a file path does not match. A blank
+or whitespace-only query returns `SEARCH_QUERY_EMPTY` with exit code 1.
+
+CLI options:
+
+- `--context N`: matching-line context on each side; default `1`.
+- `--limit N`: maximum matching records; default `20`.
+- `--case-sensitive`: match case literally instead of folding case.
 
 The JSON Schema is
 [assets/project-search.schema.json](../assets/project-search.schema.json).
+
+## Local performance benchmark
+
+`scripts/benchmark_project.py` generates anonymous synthetic records and measures
+the read-only list, search, doctor, history chain, and handoff scans. It records
+median elapsed time, Python allocation peak, RSS when available, text/byte
+reads, and cache hits.
+
+```bash
+python scripts/benchmark_project.py --records 100,1000,10000 --runs 3 --out evals/results/performance-1.7.0.json
+```
+
+The benchmark runs entirely on local files and does not call the network. The
+report schema is
+[assets/performance-benchmark.schema.json](../assets/performance-benchmark.schema.json).
+10,000-record runs are a local release check; the default CI matrix keeps small
+record counts to avoid platform noise.
 
 ## Errors
 

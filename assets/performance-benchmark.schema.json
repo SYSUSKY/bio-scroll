@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/SYSUSKY/bio-scroll/assets/performance-benchmark.schema.json",
+  "title": "BioScroll local performance benchmark",
+  "description": "Local read-only benchmark report for list, search, doctor, history, and handoff commands.",
+  "type": "object",
+  "required": ["schema_version", "skill_version", "generated_at", "environment", "scales"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "skill_version": {"type": "string"},
+    "generated_at": {"type": "string"},
+    "environment": {
+      "type": "object",
+      "required": ["python", "platform"],
+      "properties": {
+        "python": {"type": "string"},
+        "platform": {"type": "string"}
+      },
+      "additionalProperties": true
+    },
+    "root": {"type": "string"},
+    "scales": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/scale"}
+    }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "scale": {
+      "type": "object",
+      "required": ["records", "runs", "commands"],
+      "properties": {
+        "records": {"type": "integer", "minimum": 0},
+        "runs": {"type": "integer", "minimum": 1},
+        "commands": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/command"}
+        }
+      },
+      "additionalProperties": true
+    },
+    "command": {
+      "type": "object",
+      "required": ["command", "success", "elapsed_seconds_median", "tracemalloc_peak_kb", "text_reads", "bytes_reads", "cache_hits"],
+      "properties": {
+        "command": {"type": "string"},
+        "success": {"type": "boolean"},
+        "error": {"type": "string"},
+        "elapsed_seconds_median": {"type": "number", "minimum": 0},
+        "tracemalloc_peak_kb": {"type": "number", "minimum": 0},
+        "rss_kb": {"type": ["integer", "null"], "minimum": 0},
+        "text_reads": {"type": "integer", "minimum": 0},
+        "bytes_reads": {"type": "integer", "minimum": 0},
+        "cache_hits": {"type": "integer", "minimum": 0}
+      },
+      "additionalProperties": true
+    }
+  }
+}

@@ -6,9 +6,9 @@
 
 [快速体验与升级说明](docs/PREVIEW.md) · [变更记录](docs/CHANGELOG.md)
 
-**1.6.1 · 稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11–3.15。
+**1.7.0 · 稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11–3.15。
 
-1.6.1 是本地追溯链的安全补丁：回滚前会比对活动记录、定稿标记和清单，外部改动不再被静默覆盖；事务与历史链统一按原始字节计算 SHA-256，CRLF 记录可正常检查、完成和回滚；台账保留原行尾与行序，行宽异常、路径冲突和陈旧计划会阻断写入；`handoff` 统一冲突严重级别并补齐备份、未解析样本和扫描范围。详见[变更记录](docs/CHANGELOG.md)。
+1.7.0 是本地扫描与搜索性能版本：一次命令内共享只读项目快照，消除 `list`、`search`、`doctor`、历史链、台账、清单和交接报告的重复发现与重复读取；搜索返回匹配位置、匹配词和上下文窗口，并提供本地 100 / 1,000 / 10,000 条记录基准。版本仍保持纯 CLI、轻量依赖，不引入数据库、服务端、账号系统或图形界面。详见[变更记录](docs/CHANGELOG.md)。
 
 单项 CSV 默认导出到 `<记录名>.metadata.<栏目>.csv`。导出前会检查目标文件，遇到同名文件请换用新路径。旧项目若已有多份台账，请先备份，核对备注和取消编号后再合并。升级不会自动合并旧台账。
 
@@ -27,7 +27,7 @@ python -m bio_scroll quickstart ../bioscroll-demo
 
 只想要一个空项目时可以运行 `python -m bio_scroll init ../bioscroll-project`；它会创建四个目录和空台账，并打印下一条命令。
 
-需要给脚本或 AI 读取项目清单时，用 `python -m bio_scroll list ../bioscroll-demo --json`；`search ../bioscroll-demo <关键词> --json` 返回匹配记录和第一处匹配行。
+需要给脚本或 AI 读取项目清单时，用 `python -m bio_scroll list ../bioscroll-demo --json`；`search ../bioscroll-demo <关键词> --json` 返回匹配记录、匹配位置和上下文行。
 
 ## 追溯与交接 CLI
 

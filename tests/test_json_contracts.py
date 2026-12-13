@@ -20,6 +20,7 @@ SCHEMAS = {
     "history-chain": ROOT / "assets/history-chain.schema.json",
     "ledger-reconcile": ROOT / "assets/ledger-reconcile.schema.json",
     "handoff-report": ROOT / "assets/handoff-report.schema.json",
+    "performance-benchmark": ROOT / "assets/performance-benchmark.schema.json",
 }
 
 
@@ -161,7 +162,7 @@ class JsonContracts(unittest.TestCase):
         self.assertGreaterEqual(len(payload["matches"]), 1)
         for match in payload["matches"]:
             self.assertGreaterEqual(match["line"], 1)
-            self.assertLessEqual(len(match["excerpt"]), 240)
+            self.assertLessEqual(len(match["excerpt"]), 320)
 
     def test_search_without_match_still_satisfies_schema(self):
         payload = run_json("search", str(self.project()), "没有这个关键词", "--json")
@@ -296,6 +297,31 @@ class JsonContracts(unittest.TestCase):
         self.assertEqual(text.returncode, 1)
         self.assertNotIn("Traceback", text.stderr)
         self.assertIn("LEDGER_FIELD_CONFLICT", text.stdout)
+
+
+    def test_benchmark_report_matches_schema(self):
+        out = self.root / "benchmark.json"
+        completed = subprocess.run(
+            [
+                sys.executable,
+                str(ROOT / "scripts" / "benchmark_project.py"),
+                "--records",
+                "3",
+                "--runs",
+                "1",
+                "--out",
+                str(out),
+            ],
+            cwd=ROOT,
+            text=True,
+            encoding="utf-8",
+            capture_output=True,
+            check=False,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr or completed.stdout)
+        payload = json.loads(out.read_text(encoding="utf-8"))
+        schema = self.load("performance-benchmark")
+        self.assertEqual(check(payload, schema, schema), [])
 
 
 if __name__ == "__main__":

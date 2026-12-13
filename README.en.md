@@ -6,9 +6,9 @@
 
 [Quick start](#three-minute-quickstart) · [Changelog](docs/CHANGELOG.md)
 
-**1.6.1 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11–3.15.
+**1.7.0 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11–3.15.
 
-Version 1.6.1 is a safety patch for the local traceability chain: rollback now compares the live record, final marker, and manifest, so external edits are never silently overwritten; transactions and history use raw-byte SHA-256 so CRLF records inspect, complete, and roll back correctly; ledger reconcile preserves line endings and row order and blocks bad row widths, path conflicts, and stale plans; `handoff` normalizes conflict severity and reports backup, unresolved-sample, and scan-scope details. See the [changelog](docs/CHANGELOG.md).
+Version 1.7.0 improves local scan and search performance: one read-only project snapshot is shared by list, search, doctor, history chain, ledger, manifest association, and handoff, removing repeated discovery and rereading. Search reports match positions, matched text, and context lines, and a local benchmark covers 100 / 1,000 / 10,000-record projects. The release stays pure CLI with lightweight dependencies; no database, server, account system, or GUI is introduced. See the [changelog](docs/CHANGELOG.md).
 
 Single-section CSV exports default to `<record>.metadata.<section>.csv`. Pick a new output path for repeat exports. For projects with multiple old ledgers, back up the project and reconcile notes and cancelled IDs before consolidating the ledgers.
 
@@ -29,7 +29,7 @@ python -m bio_scroll quickstart ../bioscroll-demo
 
 For an empty project, run `python -m bio_scroll init ../bioscroll-project`; it creates the four directories and an empty ledger, then prints the next command.
 
-For scripts or an agent that need a project inventory, run `python -m bio_scroll list ../bioscroll-demo --json`; `search ../bioscroll-demo <query> --json` returns matching records and the first matching line.
+For scripts or an agent that need a project inventory, run `python -m bio_scroll list ../bioscroll-demo --json`; `search ../bioscroll-demo <query> --json` returns matching records, match positions, and context lines.
 
 Read-only examples (no project is created):
 

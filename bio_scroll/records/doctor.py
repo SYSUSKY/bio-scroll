@@ -16,11 +16,10 @@ from bio_scroll.core.lifecycle import (
 )
 from bio_scroll.core.validation import ValidationIssue, make_issue
 from bio_scroll.records.association import scan_manifests
-from bio_scroll.records.discovery import discover_records
 from bio_scroll.records.history import verify_history
 from bio_scroll.records.history_chain import record_chain
-from bio_scroll.records.lifecycle import history_entries
 from bio_scroll.records.manifest import checked_manifest, file_issues
+from bio_scroll.records.project_snapshot import ProjectSnapshot, load_snapshot
 
 _CODE = re.compile(r"^([A-Z][A-Z0-9_]*):\s*(.*)$", re.DOTALL)
 
@@ -346,7 +345,13 @@ def _scan_ledger(
     return ledger_ids
 
 
-def scan(directory: Path, deep: bool = False, strict: bool = False) -> dict:
+def scan(
+    directory: Path,
+    deep: bool = False,
+    strict: bool = False,
+    *,
+    snapshot: ProjectSnapshot | None = None,
+) -> dict:
     """Inspect a project without changing any file.
 
     The default scan is structural: it checks IDs, final markers, history
@@ -358,8 +363,10 @@ def scan(directory: Path, deep: bool = False, strict: bool = False) -> dict:
         raise ValueError(f"PROJECT_NOT_FOUND: {root}")
 
     issues: list[ValidationIssue] = []
-    discovery = discover_records(root)
-    records = discovery["records"]
+    if snapshot is None:
+        snapshot = load_snapshot(root, body_policy="text")
+    discovery = snapshot.discovery_dict()
+    records = snapshot.records
     for error in discovery["errors"]:
         issues.append(
             _issue(
@@ -372,12 +379,11 @@ def scan(directory: Path, deep: bool = False, strict: bool = False) -> dict:
 
     ids: dict[str, list[Path]] = {}
     record_info: dict[str, tuple[Path, dict]] = {}
-    for path, fm in records:
+    for record in records:
+        path = record.path
+        fm = record.fm
         rid = (fm.get("record_id") or "").strip()
-        try:
-            record_text = path.read_text(encoding="utf-8")
-        except (OSError, UnicodeError):
-            record_text = ""
+        record_text = record.text()
         for key in duplicate_frontmatter_keys(record_text):
             issues.append(
                 _issue(
@@ -421,7 +427,9 @@ def scan(directory: Path, deep: bool = False, strict: bool = False) -> dict:
                 )
             )
 
-    for path, fm in records:
+    for record in records:
+        path = record.path
+        fm = record.fm
         rid = (fm.get("record_id") or "").strip()
         if not RECORD_ID.fullmatch(rid):
             continue
@@ -482,7 +490,7 @@ def scan(directory: Path, deep: bool = False, strict: bool = False) -> dict:
 
         issues.extend(verify_history(path, base=root))
         if deep:
-            chain = record_chain(path, root)
+            chain = record_chain(path, root, snapshot=snapshot)
             known = {(item.code, item.location, item.message) for item in issues}
             for item in chain["issues"]:
                 if item.get("code") not in {"HISTORY_MARKER_UNLINKED", "HISTORY_MISSING_INTERMEDIATE"}:
@@ -550,7 +558,7 @@ def scan(directory: Path, deep: bool = False, strict: bool = False) -> dict:
 
     _scan_ledger(root, issues, set(ids), record_info)
 
-    manifests = scan_manifests(root)
+    manifests = scan_manifests(root, snapshot=snapshot)
     for loose in manifests["loose"]:
         candidate = f" (candidate record: {loose['record_path']})" if loose["record_path"] else ""
         issues.append(
@@ -611,14 +619,8 @@ def scan(directory: Path, deep: bool = False, strict: bool = False) -> dict:
     warnings = sum(issue.severity == "warning" for issue in issues)
     infos = sum(issue.severity == "info" for issue in issues)
     snapshots = 0
-    for path, _ in records:
-        try:
-            snapshots += sum(
-                1 for entry in history_entries(path)
-                if entry.get("state", "committed") == "committed"
-            )
-        except (OSError, ValueError):
-            pass
+    for record in records:
+        snapshots += record.history_count()
     return {
         "schema_version": "1.0",
         "root": str(root),

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/SYSUSKY/bio-scroll/assets/project-search.schema.json",
   "title": "BioScroll project search result",
-  "description": "Machine-readable output of `bioscroll search --json`. One match is returned per record, with the first matching line.",
+  "description": "Machine-readable output of `bioscroll search --json`. One match is returned per record, with the first matching line and context window.",
   "type": "object",
   "required": ["schema_version", "root", "query", "summary", "matches"],
   "properties": {
@@ -45,7 +45,13 @@
         "path": {"type": "string"},
         "title": {"type": "string"},
         "line": {"type": "integer", "minimum": 1, "description": "First line containing the query."},
-        "excerpt": {"type": "string", "description": "Trimmed first matching line, limited to 240 characters."}
+        "excerpt": {"type": "string", "description": "Trimmed match-centered excerpt for the first matching line."},
+        "match_count": {"type": "integer", "minimum": 0, "description": "Number of matching lines in the record."},
+        "matched_text": {"type": "string", "description": "Query substring matched at match_start/match_end."},
+        "match_start": {"type": "integer", "minimum": 0, "description": "Start offset of the match in the matching line."},
+        "match_end": {"type": "integer", "minimum": 0, "description": "End offset of the match in the matching line."},
+        "context_before": {"type": "string", "description": "Trimmed line immediately before the match."},
+        "context_after": {"type": "string", "description": "Trimmed line immediately after the match."}
       },
       "additionalProperties": true
     }

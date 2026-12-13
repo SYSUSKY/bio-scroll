@@ -7,8 +7,8 @@ from pathlib import Path
 from bio_scroll.core.frontmatter import RECORD_ID, parse_frontmatter
 from bio_scroll.core.lifecycle import final_marker_path, read_final_marker
 from bio_scroll.core.validation import ValidationIssue, make_issue
-from bio_scroll.records.discovery import discover_records
 from bio_scroll.records.history import verify_history
+from bio_scroll.records.project_snapshot import ProjectSnapshot, load_snapshot
 from bio_scroll.records.workspace import project_root
 
 
@@ -19,23 +19,33 @@ def _relative(root: Path, path: Path) -> str:
         return path.as_posix()
 
 
-def record_chain(record: Path, root: Path | None = None) -> dict[str, object]:
+def record_chain(
+    record: Path,
+    root: Path | None = None,
+    *,
+    snapshot: ProjectSnapshot | None = None,
+) -> dict[str, object]:
     """Build a read-only revision chain for one live record."""
     record = record.expanduser().resolve()
     root = root or record.parent
     root = root.expanduser().resolve()
     issues: list[ValidationIssue] = []
+    cached = snapshot.record_by_path(record) if snapshot is not None else None
 
-    try:
-        text = record.read_text(encoding="utf-8")
-        fm, _ = parse_frontmatter(text)
-    except (OSError, UnicodeError) as exc:
-        return {
-            "schema_version": "1.0",
-            "path": _relative(root, record),
-            "issues": [make_issue(str(exc), code="RECORD_READ_ERROR", location=_relative(root, record)).to_dict()],
-            "snapshots": [],
-        }
+    if cached is not None:
+        text = cached.text()
+        fm = dict(cached.fm)
+    else:
+        try:
+            text = record.read_text(encoding="utf-8")
+            fm, _ = parse_frontmatter(text)
+        except (OSError, UnicodeError) as exc:
+            return {
+                "schema_version": "1.0",
+                "path": _relative(root, record),
+                "issues": [make_issue(str(exc), code="RECORD_READ_ERROR", location=_relative(root, record)).to_dict()],
+                "snapshots": [],
+            }
 
     rid = (fm.get("record_id") or "").strip()
     if not RECORD_ID.fullmatch(rid):
@@ -48,7 +58,7 @@ def record_chain(record: Path, root: Path | None = None) -> dict[str, object]:
     manifest = (record.parent / declared).resolve() if declared else None
     manifest_sha = hashlib.sha256(manifest.read_bytes()).hexdigest() if manifest and manifest.is_file() else ""
 
-    entries: list[dict] = list(history_entries(record))
+    entries: list[dict] = cached.history_entries() if cached is not None else list(history_entries(record))
     entries.sort(key=lambda entry: str(entry.get("version", "")))
     for index, entry in enumerate(entries):
         entry["previous_version"] = entries[index - 1]["version"] if index else ""
@@ -116,7 +126,9 @@ def record_chain(record: Path, root: Path | None = None) -> dict[str, object]:
         "record_id": rid,
         "path": _relative(root, record),
         "status": str(fm.get("status", "")),
-        "live_sha256": hashlib.sha256(record.read_bytes()).hexdigest(),
+        "live_sha256": hashlib.sha256(
+            cached.raw_bytes() if cached is not None else record.read_bytes()
+        ).hexdigest(),
         "marker_sha256": marker_sha,
         "manifest_sha256": manifest_sha,
         "marker_linked_version": linked_version,
@@ -170,18 +182,23 @@ def history_entries(record: Path) -> list[dict[str, object]]:
     return entries(record)
 
 
-def project_chain(directory: Path) -> dict[str, object]:
+def project_chain(
+    directory: Path,
+    *,
+    snapshot: ProjectSnapshot | None = None,
+) -> dict[str, object]:
     """Analyze all live records and orphan history directories in a project."""
     root = directory.expanduser().resolve()
-    discovery = discover_records(root)
+    if snapshot is None:
+        snapshot = load_snapshot(root)
     records: list[dict[str, object]] = []
     record_ids: set[str] = set()
     issues: list[dict[str, object]] = []
 
-    for path, fm in discovery["records"]:
-        rid = (fm.get("record_id") or "").strip()
+    for cached in snapshot.records:
+        rid = (cached.fm.get("record_id") or "").strip()
         record_ids.add(rid)
-        chain = record_chain(path, root)
+        chain = record_chain(cached.path, root, snapshot=snapshot)
         records.append(chain)
         issues.extend(chain.get("issues", []))
 
