@@ -5,14 +5,19 @@ import csv
 import datetime as dt
 import hashlib
 import json
+import os
+import shutil
+import tempfile
 import zipfile
 from pathlib import Path
 
 from bio_scroll.core.frontmatter import RECORD_ID
-from bio_scroll.records.workspace import LEDGER_HEADER, PROJECT_DIRS
+from bio_scroll.records.workspace import LEDGER_HEADER, PROJECT_DIRS, project_lock
 
 BACKUP_MANIFEST = "backup-manifest.json"
-BACKUP_SCHEMA = "1.0"
+BACKUP_SCHEMA = "1.1"
+LEGACY_BACKUP_SCHEMAS = {"1.0"}
+RUNTIME_LOCK = ".bioscroll-record.lock"
 
 
 def init_project(directory: Path) -> dict:
@@ -40,56 +45,113 @@ def _sha256_stream(handle) -> str:
     return digest.hexdigest()
 
 
+def _is_runtime_name(name: str) -> bool:
+    """Return True for a write lock or an in-progress transaction directory."""
+    parts = Path(name).parts
+    return any(
+        part == RUNTIME_LOCK or part.startswith((".bioscroll-txn-", ".revision-"))
+        for part in parts
+    )
+
+
 def backup(root: Path, output: Path) -> None:
-    """Create a ZIP backup outside the project root with a per-file manifest."""
+    """Create a complete ZIP backup, then atomically publish it."""
     root, output = root.resolve(), output.resolve()
     if not root.is_dir() or output.is_relative_to(root):
         raise ValueError("Use a project directory and a new archive outside it")
     if (root / BACKUP_MANIFEST).exists():
         raise ValueError(f"Project already contains reserved file: {BACKUP_MANIFEST}")
-    members = sorted(root.rglob("*"))
-    files = [path for path in members if path.is_file()]
-    if any(path.is_symlink() for path in members):
-        raise ValueError("Review symbolic links before creating a project backup")
-    entries = []
-    with zipfile.ZipFile(output, "x", zipfile.ZIP_DEFLATED) as archive:
-        for path in files:
-            relative = path.relative_to(root).as_posix()
-            info = zipfile.ZipInfo(relative)
-            info.compress_type = zipfile.ZIP_DEFLATED
-            digest = hashlib.sha256()
-            size = 0
-            with path.open("rb") as source, archive.open(info, "w", force_zip64=True) as target:
-                for chunk in iter(lambda: source.read(1024 * 1024), b""):
-                    digest.update(chunk)
-                    target.write(chunk)
-                    size += len(chunk)
-            entries.append(
-                {
-                    "path": relative,
-                    "size_bytes": size,
-                    "sha256": digest.hexdigest(),
+    if output.exists():
+        raise FileExistsError(f"Backup already exists: {output}")
+
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with project_lock(root):
+        members = sorted(
+            path for path in root.rglob("*")
+            if not _is_runtime_name(path.relative_to(root).as_posix())
+        )
+        files = [path for path in members if path.is_file()]
+        if any(path.is_symlink() for path in members):
+            raise ValueError("Review symbolic links before creating a project backup")
+
+        fd, temp_name = tempfile.mkstemp(
+            prefix=f".{output.name}.", suffix=".partial", dir=output.parent
+        )
+        os.close(fd)
+        temp = Path(temp_name)
+        try:
+            entries = []
+            with zipfile.ZipFile(temp, "w", zipfile.ZIP_DEFLATED) as archive:
+                for path in files:
+                    relative = path.relative_to(root).as_posix()
+                    info = zipfile.ZipInfo(relative)
+                    info.compress_type = zipfile.ZIP_DEFLATED
+                    digest = hashlib.sha256()
+                    size = 0
+                    with path.open("rb") as source, archive.open(info, "w", force_zip64=True) as target:
+                        for chunk in iter(lambda: source.read(1024 * 1024), b""):
+                            digest.update(chunk)
+                            target.write(chunk)
+                            size += len(chunk)
+                    entries.append(
+                        {
+                            "path": relative,
+                            "size_bytes": size,
+                            "sha256": digest.hexdigest(),
+                        }
+                    )
+                manifest = {
+                    "schema_version": BACKUP_SCHEMA,
+                    "format": "bioscroll-backup",
+                    "complete": True,
+                    "created_at": dt.datetime.now(dt.UTC).isoformat(),
+                    "files": entries,
+                    "directories": [
+                        path.relative_to(root).as_posix()
+                        for path in members
+                        if path.is_dir()
+                    ],
                 }
-            )
-        manifest = {
-            "schema_version": BACKUP_SCHEMA,
-            "created_at": dt.datetime.now(dt.UTC).isoformat(),
-            "files": entries,
-            "directories": [path.relative_to(root).as_posix() for path in members if path.is_dir()],
-        }
-        archive.writestr(BACKUP_MANIFEST, json.dumps(manifest, ensure_ascii=False, indent=2))
+                archive.writestr(
+                    BACKUP_MANIFEST,
+                    json.dumps(manifest, ensure_ascii=False, indent=2),
+                )
+
+            with zipfile.ZipFile(temp) as archive:
+                if archive.testzip() is not None:
+                    raise ValueError("Backup failed CRC verification")
+                names = {info.filename for info in archive.infolist() if not info.is_dir()}
+                _verify_backup_manifest(archive, names)
+
+            if output.exists():
+                raise FileExistsError(f"Backup already exists: {output}")
+            os.replace(temp, output)
+        except BaseException:
+            temp.unlink(missing_ok=True)
+            raise
 
 
-def _verify_backup_manifest(source: zipfile.ZipFile, names: set[str]) -> list[Path]:
+def _verify_backup_manifest(
+    source: zipfile.ZipFile,
+    names: set[str],
+    ignored: frozenset[str] = frozenset(),
+) -> list[Path]:
     """Verify an embedded manifest and return the optional directory list."""
     if BACKUP_MANIFEST not in names:
-        return []
+        raise ValueError(
+            "BACKUP_MANIFEST_MISSING: this archive has no manifest. "
+            "Use an explicit legacy restore only after reviewing the file list."
+        )
     try:
         data = json.loads(source.read(BACKUP_MANIFEST).decode("utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         raise ValueError(f"BACKUP_MANIFEST_INVALID: {exc}") from exc
-    if not isinstance(data, dict) or data.get("schema_version") != BACKUP_SCHEMA:
+    if not isinstance(data, dict) or data.get("schema_version") not in (
+        {BACKUP_SCHEMA} | LEGACY_BACKUP_SCHEMAS
+    ):
         raise ValueError("BACKUP_MANIFEST_INVALID: unsupported schema")
+    if data.get("schema_version") == BACKUP_SCHEMA and data.get("complete") is not True:
+        raise ValueError("BACKUP_MANIFEST_INVALID: backup is not marked complete")
     files = data.get("files")
     if not isinstance(files, list):
         raise ValueError("BACKUP_MANIFEST_INVALID: files must be a list")
@@ -105,10 +167,12 @@ def _verify_backup_manifest(source: zipfile.ZipFile, names: set[str]) -> list[Pa
         relative = Path(path)
         if relative.is_absolute() or ".." in relative.parts:
             raise ValueError("BACKUP_MANIFEST_INVALID: unsafe file path")
+        if path in ignored or _is_runtime_name(path):
+            continue
         if not isinstance(size, int) or size < 0 or not isinstance(digest, str) or len(digest) != 64:
             raise ValueError("BACKUP_MANIFEST_INVALID: size or sha256 is malformed")
         expected[relative.as_posix()] = row
-    actual = names - {BACKUP_MANIFEST}
+    actual = names - {BACKUP_MANIFEST} - set(ignored)
     if set(expected) != actual:
         missing = sorted(set(expected) - actual)
         extra = sorted(actual - set(expected))
@@ -132,6 +196,8 @@ def _verify_backup_manifest(source: zipfile.ZipFile, names: set[str]) -> list[Pa
     for entry in directories:
         if not isinstance(entry, str) or not entry:
             raise ValueError("BACKUP_MANIFEST_INVALID: invalid directory")
+        if _is_runtime_name(entry):
+            continue
         relative = Path(entry)
         if (relative.anchor or not relative.parts or ".." in relative.parts
                 or any(p in file_paths for p in (relative, *relative.parents))):
@@ -140,31 +206,64 @@ def _verify_backup_manifest(source: zipfile.ZipFile, names: set[str]) -> list[Pa
     return result
 
 
-def restore(archive: Path, dest: Path) -> None:
-    """Extract a verified backup into a new directory."""
-    dest = Path(dest).expanduser().resolve()
-    with zipfile.ZipFile(archive) as source:
-        if source.testzip() is not None:
-            raise ValueError("Backup failed CRC verification")
-        infos = [info for info in source.infolist() if not info.is_dir()]
-        names = {info.filename for info in infos}
-        if len(infos) != len(names):
-            raise ValueError("Backup contains duplicate members")
-        for name in names:
-            member = Path(name)
-            if member.is_absolute() or not (dest / name).resolve().is_relative_to(dest):
-                raise ValueError("Invalid backup member")
-        directories = _verify_backup_manifest(source, names)
-        for relative in directories:
-            if not (dest / relative).resolve().is_relative_to(dest):
-                raise ValueError("Invalid backup directory")
-        dest.mkdir(parents=True, exist_ok=False)
-        for relative in directories:
-            (dest / relative).mkdir(parents=True, exist_ok=True)
-        for info in infos:
-            if info.filename == BACKUP_MANIFEST:
-                continue
-            source.extract(info, dest)
+def restore(archive: Path, dest: Path, allow_legacy: bool = False) -> None:
+    """Extract a verified backup into a new directory.
+
+    A manifest is mandatory for archives created by current BioScroll versions.
+    Legacy archives without a manifest require ``allow_legacy=True`` because
+    there is no way to verify their file list or hashes.
+    """
+    archive, dest = Path(archive).expanduser().resolve(), Path(dest).expanduser().resolve()
+    if not archive.is_file():
+        raise ValueError(f"BACKUP_NOT_FOUND: {archive}")
+    if dest.exists():
+        raise FileExistsError(f"Restore destination already exists: {dest}")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    temp = Path(tempfile.mkdtemp(prefix=f".{dest.name}.restore-", dir=dest.parent))
+    try:
+        with zipfile.ZipFile(archive) as source:
+            if source.testzip() is not None:
+                raise ValueError("Backup failed CRC verification")
+            infos = [info for info in source.infolist() if not info.is_dir()]
+            names = {info.filename for info in infos}
+            if len(infos) != len(names):
+                raise ValueError("Backup contains duplicate members")
+            for name in names:
+                member = Path(name)
+                if member.is_absolute() or not (temp / name).resolve().is_relative_to(temp):
+                    raise ValueError("Invalid backup member")
+            runtime = frozenset(name for name in names if _is_runtime_name(name))
+            if runtime:
+                print(
+                    "[Warning] Skipped runtime entries: "
+                    + ", ".join(sorted(runtime))
+                )
+            if BACKUP_MANIFEST not in names:
+                if not allow_legacy:
+                    raise ValueError(
+                        "BACKUP_MANIFEST_MISSING: this is an unverified legacy archive. "
+                        "Review its contents, then rerun restore with --allow-legacy."
+                    )
+                directories = []
+            else:
+                directories = _verify_backup_manifest(
+                    source, names, ignored=runtime
+                )
+            for relative in directories:
+                if not (temp / relative).resolve().is_relative_to(temp):
+                    raise ValueError("Invalid backup directory")
+            for relative in directories:
+                (temp / relative).mkdir(parents=True, exist_ok=True)
+            for info in infos:
+                if info.filename == BACKUP_MANIFEST or info.filename in runtime:
+                    continue
+                source.extract(info, temp)
+        if dest.exists():
+            raise FileExistsError(f"Restore destination already exists: {dest}")
+        os.replace(temp, dest)
+    except BaseException:
+        shutil.rmtree(temp, ignore_errors=True)
+        raise
 
 
 

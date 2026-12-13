@@ -18,7 +18,7 @@ from bio_scroll.records import quickstart as quickstart_project
 from bio_scroll.records import validate as validate_record
 from bio_scroll.records.discovery import record_files
 from bio_scroll.records.doctor_output import format_report, quote_path
-from bio_scroll.records.history import snapshot, verify_history
+from bio_scroll.records.history import snapshot, verification_failures, verify_history
 from bio_scroll.records.lifecycle import (
     amend,
     finalize,
@@ -104,6 +104,11 @@ def run(argv: list[str]) -> int:
     p = sub.add_parser("restore")
     p.add_argument("archive", type=Path)
     p.add_argument("destination", type=Path)
+    p.add_argument(
+        "--allow-legacy",
+        action="store_true",
+        help="Accept an older archive without backup-manifest.json after reviewing its contents",
+    )
     args = parser.parse_args(argv)
     if args.cmd == "init":
         project = init_project(args.directory)
@@ -144,11 +149,12 @@ def run(argv: list[str]) -> int:
     elif args.cmd == "history":
         entries = history_entries(args.record)
         issues = verify_history(args.record) if args.verify else []
+        failures = verification_failures(issues) if args.verify else []
         if args.json:
             if args.verify:
                 payload = {
                     "schema_version": "1.0",
-                    "passed": not issues,
+                    "passed": not failures,
                     "revisions": entries,
                     "issues": [issue.to_dict() for issue in issues],
                 }
@@ -164,9 +170,9 @@ def run(argv: list[str]) -> int:
             if not args.json:
                 for issue in issues:
                     location = f" ({issue.location})" if issue.location else ""
-                    print(f"  [Error] {issue.code}: {issue.message}{location}")
-                print(f"History verification: {'passed' if not issues else 'failed'}")
-            return 1 if issues else 0
+                    print(f"  [{issue.severity.capitalize()}] {issue.code}: {issue.message}{location}")
+                print(f"History verification: {'passed' if not failures else 'failed'}")
+            return 1 if failures else 0
     elif args.cmd == "restore-record":
         print(f"Restored: {restore_record(args.record, args.version, args.out, verify=args.verify)}")
     elif args.cmd == "doctor":
@@ -183,7 +189,7 @@ def run(argv: list[str]) -> int:
     elif args.cmd == "backup":
         backup(args.directory, args.out)
     elif args.cmd == "restore":
-        restore(args.archive, args.destination)
+        restore(args.archive, args.destination, allow_legacy=args.allow_legacy)
     elif args.cmd == "list":
         index = build_index(args.directory)
         if args.json:

@@ -25,6 +25,24 @@ def parse_frontmatter(text: str) -> tuple[dict[str, str], str]:
     return data, text[match.end():]
 
 
+def duplicate_frontmatter_keys(text: str) -> list[str]:
+    """Return duplicate scalar keys inside the opening front-matter block."""
+    source = text.removeprefix("\ufeff")
+    match = re.match(r"^---\r?\n(.*?)\r?\n---(?:\r?\n|$)", source, re.DOTALL)
+    if not match:
+        return []
+    seen: set[str] = set()
+    duplicated: list[str] = []
+    for line in match[1].splitlines():
+        if not line or line[0].isspace() or line.startswith("#") or ":" not in line:
+            continue
+        key = line.split(":", 1)[0].strip()
+        if key in seen and key not in duplicated:
+            duplicated.append(key)
+        seen.add(key)
+    return duplicated
+
+
 def sample_ids(value: str) -> list[str]:
     """Return unique sample identifiers from a comma-separated value."""
     return list(dict.fromkeys(x.strip() for x in re.split("[,;，；]", value) if x.strip()))
@@ -66,6 +84,12 @@ def set_frontmatter_values(text: str, updates: dict[str, str]) -> str:
     match = re.match(r"^---(\r?\n)(.*?)\r?\n---(?:\r?\n|$)", source, re.DOTALL)
     if not match:
         raise ValueError("FRONTMATTER_MISSING: cannot update a record without front matter")
+    duplicates = duplicate_frontmatter_keys(text)
+    if duplicates:
+        raise ValueError(
+            "FRONTMATTER_DUPLICATE_KEY: refusing to update duplicate keys: "
+            + ", ".join(duplicates)
+        )
     newline = match.group(1)
     lines = match.group(2).splitlines()
     for key, value in updates.items():

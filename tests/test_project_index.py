@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import bioscroll
 
+from bio_scroll.records.history import snapshot
 from bio_scroll.records.project_index import build_index, search_project
 
 RECORD_A = """---
@@ -85,6 +86,13 @@ class ProjectIndex(unittest.TestCase):
         self.assertTrue(second["finalized"])
         self.assertEqual(second["history_count"], 1)
         self.assertEqual(second["status"], "定稿")
+
+    def test_aborted_snapshot_is_not_counted_as_history(self):
+        snapshot(self.record_b, "Reviewer", "Failed run", state="aborted")
+        index = build_index(self.root)
+        second = index["records"][1]
+        self.assertEqual(second["history_count"], 1)
+        self.assertEqual(index["summary"]["history_snapshots"], 1)
 
     def test_list_json_cli(self):
         output = io.StringIO()

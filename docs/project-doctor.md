@@ -77,11 +77,17 @@ Structural checks (always on):
   whose hash does not match the live record, and a status that disagrees with
   the marker.
 - History snapshots with missing metadata, invalid metadata, an ID mismatch, a
-  missing digest, or a digest that no longer matches `record.md`.
+  missing digest, a digest that no longer matches `record.md`, or an unfinished
+  transaction state (`pending` / `recovery_required`). Finalized records with
+  no history directory are reported.
 - Manifest presence, readability, record-ID association, and sample
   association.
-- `lab-ledger.csv` presence, header shape, read errors, record IDs that are not
-  present in the project, and multiple ledger files.
+- `lab-ledger.csv` presence, required header columns, row width, duplicate
+  IDs, read errors, path existence and ownership, status/date/recorder
+  disagreements, absolute paths, record IDs that are not present in the
+  project, and multiple ledger files.
+- Duplicate front-matter keys are reported by record validation and also block
+  finalization. `doctor` reports the same records through its record scan.
 - Orphaned final markers under `.bioscroll/final/` and orphaned history
   directories under `.bioscroll/history/`.
 

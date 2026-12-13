@@ -10,12 +10,14 @@ from __future__ import annotations
 import argparse
 import csv
 import datetime as dt
+import io
 import json
 import re
 import sys
 from pathlib import Path
 
 from bio_scroll.core.frontmatter import RECORD_ID
+from bio_scroll.core.lifecycle import atomic_write_bytes
 from bio_scroll.core.paths import SKILL_DIR
 from bio_scroll.core.profiles import resolve_profile
 from bio_scroll.records.discovery import record_files
@@ -222,14 +224,44 @@ def build_markdown(profile_key: str, prof: dict, values: dict, title: str) -> st
     return "\n".join(parts).rstrip() + "\n"
 
 
+def read_ledger(ledger: Path) -> tuple[list[str], list[list[str]]]:
+    """Read a ledger without changing it and verify its required columns."""
+    if not ledger.is_file():
+        return list(LEDGER_HEADER), []
+    raw = ledger.read_bytes()
+    rows = list(csv.reader(io.StringIO(raw.decode("utf-8-sig"), newline="")))
+    if not rows or not rows[0]:
+        raise ValueError("LEDGER_INVALID: ledger is empty or has no header")
+    header = [value.strip() for value in rows[0]]
+    missing = [name for name in ("记录编号", "状态", "文件路径") if name not in header]
+    if missing:
+        raise ValueError("LEDGER_INVALID: missing columns: " + ", ".join(missing))
+    for index, row in enumerate(rows[1:], 2):
+        if len(row) > len(header) and any(value.strip() for value in row[len(header):]):
+            raise ValueError(f"LEDGER_ROW_INVALID: row {index} has more values than the header")
+    return header, rows[1:]
+
+
+def validate_ledger(ledger: Path) -> None:
+    """Fail before creating a record when an existing ledger cannot be appended."""
+    read_ledger(ledger)
+
+
 def append_ledger(ledger: Path, row: list[str]) -> None:
-    new_file = not ledger.exists()
+    """Append one row by atomically replacing the ledger, never by partial append."""
+    header, rows = read_ledger(ledger)
+    index = {name: position for position, name in enumerate(header)}
+    new_row = [""] * len(header)
+    for name, value in zip(LEDGER_HEADER, row):
+        if name in index:
+            new_row[index[name]] = value
+    output = io.StringIO(newline="")
+    csv.writer(output).writerows([header, *rows, new_row])
+    encoding = "utf-8-sig"
+    if ledger.is_file() and not ledger.read_bytes().startswith(b"\xef\xbb\xbf"):
+        encoding = "utf-8"
     ledger.parent.mkdir(parents=True, exist_ok=True)
-    with ledger.open("a", encoding="utf-8-sig", newline="") as f:
-        writer = csv.writer(f)
-        if new_file:
-            writer.writerow(LEDGER_HEADER)
-        writer.writerow(row)
+    atomic_write_bytes(ledger, output.getvalue().encode(encoding))
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -275,6 +307,8 @@ def main(argv: list[str] | None = None) -> None:
     ledger = root / LEDGER_NAME
     with project_lock(root):
         existing = collect_ids(root, ledger)
+        if not args.no_ledger:
+            validate_ledger(ledger)
         datestr = date_obj.strftime("%Y%m%d")
         seqs = [int(rid.rsplit("-", 1)[1]) for rid in existing if rid.startswith(f"LAB-{datestr}-")]
         seq = max(seqs, default=0) + 1
@@ -303,14 +337,25 @@ def main(argv: list[str] | None = None) -> None:
             "status": args.status.strip(),
         }
         content = build_markdown(profile_key, prof, values, title)
+        ledger_before = ledger.read_bytes() if ledger.is_file() else None
         with out_path.open("x", encoding="utf-8", newline="\n") as stream:
             stream.write(content)
 
         if not args.no_ledger:
-            append_ledger(ledger, [
-                record_id, date_obj.isoformat(), values["experiment_type"], title,
-                values["recorder"], values["status"], out_path.relative_to(root).as_posix(), "",
-            ])
+            try:
+                append_ledger(ledger, [
+                    record_id, date_obj.isoformat(), values["experiment_type"], title,
+                    values["recorder"], values["status"], out_path.relative_to(root).as_posix(), "",
+                ])
+            except BaseException:
+                # The record must not survive a failed ledger write; otherwise a
+                # retry would reserve an ID that has no matching ledger row.
+                out_path.unlink(missing_ok=True)
+                if ledger_before is None:
+                    ledger.unlink(missing_ok=True)
+                else:
+                    atomic_write_bytes(ledger, ledger_before)
+                raise
 
     print(f"Created record {record_id}")
     print(f"  File: {out_path}")

@@ -2,11 +2,12 @@
 from __future__ import annotations
 
 import csv
+import io
 import re
 from dataclasses import replace
 from pathlib import Path
 
-from bio_scroll.core.frontmatter import RECORD_ID
+from bio_scroll.core.frontmatter import RECORD_ID, duplicate_frontmatter_keys
 from bio_scroll.core.lifecycle import (
     file_sha256,
     final_marker_path,
@@ -36,11 +37,21 @@ _DOCTOR_HINTS = {
     "MANIFEST_ID_MISMATCH": "Use a manifest whose record_id matches the record.",
     "LEDGER_MISSING": "Run bioscroll rebuild <experiments> --out lab-ledger.csv.",
     "LEDGER_INVALID": "Restore the original header or rebuild the ledger from records.",
+    "LEDGER_HEADER_INCOMPLETE": "Add the required 记录编号, 状态 and 文件路径 columns, or rebuild the ledger.",
+    "LEDGER_ROW_INVALID": "Repair the row so its columns match the header, or rebuild the ledger.",
+    "LEDGER_DUPLICATE_ID": "Keep one row per record_id and confirm which row is current.",
+    "LEDGER_PATH_MISSING": "Point the ledger row at an existing record, or rebuild it from records.",
+    "LEDGER_PATH_MISMATCH": "Align the ledger path with the record's actual path.",
+    "LEDGER_PATH_ABSOLUTE": "Store project-relative paths in the ledger so the project can move.",
+    "LEDGER_STATUS_MISMATCH": "Synchronize the ledger status with the record status.",
+    "LEDGER_DATE_MISMATCH": "Check the ledger date against the record's experiment date.",
+    "LEDGER_RECORDER_MISMATCH": "Check the ledger recorder against the record's recorder.",
     "LEDGER_READ_ERROR": "Check the ledger encoding and permissions.",
     "LEDGER_ID_MISSING": "Add the record to the ledger or rebuild it from current records.",
     "LEDGER_ID_UNKNOWN": "Remove the stale row after confirming the record no longer exists.",
     "LEDGER_MULTIPLE": "Keep one lab-ledger.csv per project.",
     "HISTORY_ORPHAN": "Remove the orphan history only after confirming the record was deleted intentionally.",
+    "HISTORY_MISSING": "Finalize the record again or restore a verified history backup.",
     "PATH_MISSING": "Check the manifest path relative to the manifest directory.",
     "HASH_MISMATCH": "Re-check the original file; do not recompute a hash just to pass.",
     "SIZE_MISMATCH": "Re-check the original file; do not edit size_bytes just to pass.",
@@ -89,7 +100,28 @@ def _normal_date(value: str) -> str:
     return value.strip().replace("/", "-").replace(".", "-")
 
 
-def _scan_ledger(root: Path, issues: list[ValidationIssue], record_ids: set[str]) -> set[str]:
+def _resolve_ledger_path(root: Path, ledger: Path, value: str) -> Path | None:
+    """Resolve a ledger path against both the ledger and project root."""
+    candidate = Path(value)
+    if candidate.is_absolute():
+        return candidate
+    for base in (ledger.parent, root):
+        resolved = (base / candidate).resolve()
+        if resolved.exists():
+            return resolved
+    return None
+
+
+def _ledger_record(row: list[str], header: list[str]) -> dict[str, str]:
+    return {name: (row[index].strip() if index < len(row) else "") for index, name in enumerate(header)}
+
+
+def _scan_ledger(
+    root: Path,
+    issues: list[ValidationIssue],
+    record_ids: set[str],
+    record_info: dict[str, tuple[Path, dict]],
+) -> set[str]:
     ledgers = sorted(path for path in root.rglob("lab-ledger.csv") if path.is_file())
     if len(ledgers) > 1:
         issues.append(
@@ -115,37 +147,177 @@ def _scan_ledger(root: Path, issues: list[ValidationIssue], record_ids: set[str]
         return set()
 
     ledger_ids: set[str] = set()
+    seen_ids: dict[str, Path] = {}
+    required = ("记录编号", "状态", "文件路径")
     for ledger in ledgers:
         try:
-            with ledger.open(encoding="utf-8-sig", newline="") as handle:
-                reader = csv.DictReader(handle)
-                if "记录编号" not in (reader.fieldnames or []):
-                    issues.append(
-                        _issue(
-                            root,
-                            "LEDGER_INVALID",
-                            "Ledger header has no 记录编号 column",
-                            ledger,
-                        )
-                    )
-                    continue
-                for row in reader:
-                    rid = (row.get("记录编号") or "").strip()
-                    if not rid:
-                        continue
-                    if not RECORD_ID.fullmatch(rid):
-                        issues.append(
-                            _issue(
-                                root,
-                                "LEDGER_INVALID",
-                                f"Ledger contains malformed record_id: {rid}",
-                                ledger,
-                            )
-                        )
-                        continue
-                    ledger_ids.add(rid)
+            raw = ledger.read_bytes()
+            rows = list(csv.reader(io.StringIO(raw.decode("utf-8-sig"), newline="")))
         except (OSError, UnicodeError, csv.Error) as exc:
             issues.append(_issue(root, "LEDGER_READ_ERROR", str(exc), ledger))
+            continue
+        if not rows:
+            issues.append(_issue(root, "LEDGER_INVALID", "Ledger is empty", ledger))
+            continue
+        header = [value.strip() for value in rows[0]]
+        missing = [name for name in required if name not in header]
+        if missing:
+            issues.append(
+                _issue(
+                    root,
+                    "LEDGER_HEADER_INCOMPLETE",
+                    "Ledger is missing required columns: " + ", ".join(missing),
+                    ledger,
+                )
+            )
+            continue
+        for line_number, row in enumerate(rows[1:], 2):
+            if not row or all(not value.strip() for value in row):
+                continue
+            if len(row) > len(header) and any(value.strip() for value in row[len(header):]):
+                issues.append(
+                    _issue(
+                        root,
+                        "LEDGER_ROW_INVALID",
+                        f"Row {line_number} has more values than the header",
+                        ledger,
+                    )
+                )
+                continue
+            values = _ledger_record(row, header)
+            rid = values.get("记录编号", "").strip()
+            if not rid:
+                issues.append(
+                    _issue(
+                        root,
+                        "LEDGER_ID_MISSING",
+                        f"Row {line_number} has no 记录编号",
+                        ledger,
+                    )
+                )
+                continue
+            if not RECORD_ID.fullmatch(rid):
+                issues.append(
+                    _issue(
+                        root,
+                        "LEDGER_INVALID",
+                        f"Ledger contains malformed record_id: {rid}",
+                        ledger,
+                    )
+                )
+                continue
+            if rid in seen_ids:
+                issues.append(
+                    _issue(
+                        root,
+                        "LEDGER_DUPLICATE_ID",
+                        f"{rid} appears more than once in the ledger",
+                        ledger,
+                    )
+                )
+            else:
+                seen_ids[rid] = ledger
+            ledger_ids.add(rid)
+
+            if rid not in record_info:
+                continue
+            record_path, fm = record_info[rid]
+            status = values.get("状态", "").strip()
+            record_status = (fm.get("status") or "").strip()
+            if not status:
+                issues.append(
+                    _issue(
+                        root,
+                        "LEDGER_STATUS_MISMATCH",
+                        f"{rid} has no ledger status",
+                        ledger,
+                        severity="warning",
+                    )
+                )
+            elif record_status and status != record_status:
+                issues.append(
+                    _issue(
+                        root,
+                        "LEDGER_STATUS_MISMATCH",
+                        f"{rid} ledger status is {status}, record status is {record_status}",
+                        ledger,
+                    )
+                )
+            date = _normal_date(values.get("日期", ""))
+            record_date = _normal_date(fm.get("date", ""))
+            if not date:
+                issues.append(
+                    _issue(
+                        root,
+                        "LEDGER_DATE_MISMATCH",
+                        f"{rid} has no ledger date",
+                        ledger,
+                        severity="warning",
+                    )
+                )
+            elif record_date and date != record_date:
+                issues.append(
+                    _issue(
+                        root,
+                        "LEDGER_DATE_MISMATCH",
+                        f"{rid} ledger date is {date}, record date is {record_date}",
+                        ledger,
+                        severity="warning",
+                    )
+                )
+            recorder = values.get("实验人", "").strip()
+            record_recorder = (fm.get("recorder") or "").strip()
+            if recorder and record_recorder and recorder != record_recorder:
+                issues.append(
+                    _issue(
+                        root,
+                        "LEDGER_RECORDER_MISMATCH",
+                        f"{rid} ledger recorder is {recorder}, record recorder is {record_recorder}",
+                        ledger,
+                        severity="warning",
+                    )
+                )
+            raw_path = values.get("文件路径", "").strip()
+            if not raw_path:
+                issues.append(
+                    _issue(
+                        root,
+                        "LEDGER_PATH_MISSING",
+                        f"{rid} has no record path",
+                        ledger,
+                    )
+                )
+                continue
+            if Path(raw_path).is_absolute():
+                issues.append(
+                    _issue(
+                        root,
+                        "LEDGER_PATH_ABSOLUTE",
+                        f"{rid} stores an absolute path",
+                        ledger,
+                        severity="warning",
+                    )
+                )
+            resolved = _resolve_ledger_path(root, ledger, raw_path)
+            if resolved is None or not resolved.is_file():
+                issues.append(
+                    _issue(
+                        root,
+                        "LEDGER_PATH_MISSING",
+                        f"{rid} points to a missing record: {raw_path}",
+                        ledger,
+                    )
+                )
+            elif resolved != record_path.resolve():
+                issues.append(
+                    _issue(
+                        root,
+                        "LEDGER_PATH_MISMATCH",
+                        f"{rid} points to {raw_path}, but the record is at "
+                        f"{record_path.relative_to(root).as_posix()}",
+                        ledger,
+                    )
+                )
 
     for rid in sorted(record_ids - ledger_ids):
         issues.append(
@@ -187,8 +359,22 @@ def scan(directory: Path, deep: bool = False, strict: bool = False) -> dict:
         issues.append(_issue(root, "RECORD_SCAN_ERROR", str(exc), root))
 
     ids: dict[str, list[Path]] = {}
+    record_info: dict[str, tuple[Path, dict]] = {}
     for path, fm in records:
         rid = (fm.get("record_id") or "").strip()
+        try:
+            record_text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeError):
+            record_text = ""
+        for key in duplicate_frontmatter_keys(record_text):
+            issues.append(
+                _issue(
+                    root,
+                    "FRONTMATTER_DUPLICATE_KEY",
+                    f"Record has duplicate front-matter key: {key}",
+                    path,
+                )
+            )
         match = RECORD_ID.fullmatch(rid)
         if not rid:
             issues.append(_issue(root, "RECORD_ID_MISSING", "Record has no record_id", path))
@@ -199,6 +385,7 @@ def scan(directory: Path, deep: bool = False, strict: bool = False) -> dict:
             )
             continue
         ids.setdefault(rid, []).append(path)
+        record_info.setdefault(rid, (path, fm))
         date = _normal_date(fm.get("date", ""))
         if date and date.replace("-", "") != match.group(1):
             issues.append(
@@ -282,6 +469,32 @@ def scan(directory: Path, deep: bool = False, strict: bool = False) -> dict:
             )
 
         issues.extend(verify_history(path, base=root))
+        history_root = path.parent / ".bioscroll" / "history" / rid
+        if status == "定稿" and not history_root.is_dir():
+            issues.append(
+                _issue(
+                    root,
+                    "HISTORY_MISSING",
+                    "Finalized record has no history directory",
+                    path,
+                    severity="warning",
+                )
+            )
+        elif status == "定稿":
+            try:
+                history_empty = not any(history_root.iterdir())
+            except OSError:
+                history_empty = False
+            if history_empty:
+                issues.append(
+                    _issue(
+                        root,
+                        "HISTORY_MISSING",
+                        "Finalized record has an empty history directory",
+                        path,
+                        severity="warning",
+                    )
+                )
 
         declared = (fm.get("manifest") or fm.get("manifest_path") or "").strip()
         if declared:
@@ -303,7 +516,7 @@ def scan(directory: Path, deep: bool = False, strict: bool = False) -> dict:
                             detail = match.group(2) if match else message
                             issues.append(_issue(root, code, detail, manifest_path))
 
-    _scan_ledger(root, issues, set(ids))
+    _scan_ledger(root, issues, set(ids), record_info)
 
     for final_dir in root.rglob(".bioscroll/final"):
         if not final_dir.is_dir():
@@ -346,7 +559,10 @@ def scan(directory: Path, deep: bool = False, strict: bool = False) -> dict:
     snapshots = 0
     for path, _ in records:
         try:
-            snapshots += len(history_entries(path))
+            snapshots += sum(
+                1 for entry in history_entries(path)
+                if entry.get("state", "committed") == "committed"
+            )
         except (OSError, ValueError):
             pass
     return {

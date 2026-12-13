@@ -67,9 +67,14 @@ class Integrity(unittest.TestCase):
             manifest.checked_manifest(self.out)
 
     def test_empty_and_unreadable(self):
-        self.draft("nothing")
+        self.out.write_text(
+            json.dumps({"record_id": "LAB-20260102-01", "entries": [{"file_path": "keep.bin"}]}),
+            encoding="utf-8",
+        )
+        before = self.out.read_bytes()
         with self.assertRaisesRegex(ValueError, "MANIFEST_EMPTY"):
-            manifest.checked_manifest(self.out)
+            self.draft("nothing")
+        self.assertEqual(self.out.read_bytes(), before)
         self.out.write_text("{", encoding="utf-8")
         for path in [self.out, self.root / "missing.json"]:
             with self.assertRaisesRegex(ValueError, "MANIFEST_READ_ERROR"):
@@ -245,12 +250,15 @@ class Integrity(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "BACKUP_HASH_MISMATCH"):
             bioscroll.restore(tampered, self.root / "tampered-restored")
 
-    def test_legacy_backup_without_manifest_restores(self):
+    def test_legacy_backup_without_manifest_requires_opt_in(self):
         archive = self.root / "legacy.zip"
         with zipfile.ZipFile(archive, "w") as target:
             target.writestr("old.txt", "old")
         dest = self.root / "legacy-restored"
-        bioscroll.restore(archive, dest)
+        with self.assertRaisesRegex(ValueError, "BACKUP_MANIFEST_MISSING"):
+            bioscroll.restore(archive, dest)
+        self.assertFalse(dest.exists())
+        bioscroll.restore(archive, dest, allow_legacy=True)
         self.assertEqual((dest / "old.txt").read_text(), "old")
 
 

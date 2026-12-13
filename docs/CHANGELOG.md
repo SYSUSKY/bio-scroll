@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.5.3 — 2026-12-13
+
+- Project backups are built in a temporary ZIP, CRC- and manifest-checked, then atomically published. A failed backup leaves no destination file and cannot leave a partly written archive that `restore` mistakes for a legacy backup. Backup holds the project write lock and excludes `.bioscroll-record.lock` and in-progress `.revision-*` / `.bioscroll-txn-*` directories.
+- Restore extracts into a temporary directory and publishes only after every check passes. Archives without `backup-manifest.json` now require explicit `restore --allow-legacy`; current backups carry schema 1.1 and `complete: true`.
+- Manifest initialization builds entries in memory and refuses an empty result before touching the output. `--force` preserves manual `sample_id`, `role`, `processed_from`, `software_version`, and `notes` fields for matching paths, keeps a timestamped byte backup, and writes atomically. `--dry-run` reports the candidate without writing.
+- Record creation validates the existing ledger before writing the record and rewrites the ledger atomically. If the ledger write fails, the new record and any new ledger file are rolled back, so a retry keeps the same free daily ID.
+- `doctor` validates ledger headers, row widths, duplicate IDs, path existence and ownership, status, date, recorder, and absolute paths. It reports missing history for finalized records and unfinished history transactions.
+- Duplicate front-matter keys are validation errors and block finalization; `set_frontmatter_values` refuses to update ambiguous metadata.
+- Finalization and amendment snapshots carry `operation`, `transaction_id`, and `state`. A failed operation marks its snapshots `aborted`; doctor treats `pending` or `recovery_required` snapshots as unfinished transactions rather than successful revisions. Aborted snapshots are advisory: `history --verify`, `restore-record --verify`, and the project index do not count them as successful history.
+- Added reliability regression tests for failed ZIP writes, lock exclusion, partial restore cleanup, manifest preservation, ledger rollback, duplicate ledger rows, duplicate front-matter keys, and aborted finalization snapshots.
+
 ## 1.5.2 — 2026-12-13
 
 - Metadata, manifest CSV and Word exports create new files exclusively. CSV export checks all output paths before writing. Single-section defaults include the record stem, `.metadata` and the section name.

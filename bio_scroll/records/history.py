@@ -20,11 +20,23 @@ def _location(path: Path, base: Path | None) -> str:
         return str(path)
 
 
-def snapshot(path: Path, author: str, reason: str, *, manifest: bytes | None = None) -> Path:
+def snapshot(
+    path: Path,
+    author: str,
+    reason: str,
+    *,
+    manifest: bytes | None = None,
+    data: bytes | None = None,
+    operation: str = "snapshot",
+    transaction_id: str = "",
+    state: str = "committed",
+) -> Path:
     """Write an immutable copy of a record and its revision metadata."""
     if not author.strip() or not reason.strip():
         raise ValueError("Specify author and reason")
-    data = path.read_bytes()
+    if state not in {"committed", "pending", "aborted", "recovery_required"}:
+        raise ValueError("Invalid snapshot state")
+    data = path.read_bytes() if data is None else data
     fm, _ = parse_frontmatter(data.decode("utf-8"))
     rid = fm.get("record_id", "")
     if not RECORD_ID.fullmatch(rid):
@@ -46,6 +58,9 @@ def snapshot(path: Path, author: str, reason: str, *, manifest: bytes | None = N
         "status": fm.get("status"),
         "source": path.name,
         "sha256": hashlib.sha256(data).hexdigest(),
+        "operation": operation,
+        "transaction_id": transaction_id,
+        "state": state,
     }
     # Publish the revision only when its files are complete.
     with tempfile.TemporaryDirectory(dir=history_root.parent, prefix=".revision-") as temp:
@@ -59,6 +74,11 @@ def snapshot(path: Path, author: str, reason: str, *, manifest: bytes | None = N
         )
         stage.rename(folder)
     return folder / "record.md"
+
+
+def verification_failures(issues: list[ValidationIssue]) -> list[ValidationIssue]:
+    """Return issues that should block verification; info is advisory only."""
+    return [issue for issue in issues if issue.severity != "info"]
 
 
 def verify_history(path: Path, base: Path | None = None) -> list[ValidationIssue]:
@@ -137,6 +157,34 @@ def verify_history(path: Path, base: Path | None = None) -> list[ValidationIssue
                 make_issue(
                     f"History metadata belongs to {info.get('record_id', '-')}, not {rid}",
                     code="HISTORY_ID_MISMATCH",
+                    location=location,
+                )
+            )
+        state = str(info.get("state", "committed"))
+        if state not in {"committed", "pending", "aborted", "recovery_required"}:
+            issues.append(
+                make_issue(
+                    f"History snapshot has an invalid transaction state: {state}",
+                    code="HISTORY_STATE_INVALID",
+                    location=location,
+                )
+            )
+        elif state in {"pending", "recovery_required"}:
+            issues.append(
+                make_issue(
+                    "History snapshot belongs to an unfinished transaction",
+                    code="HISTORY_TRANSACTION_PENDING",
+                    severity="warning",
+                    location=location,
+                    hint="Review the record and marker; do not treat this snapshot as a successful revision.",
+                )
+            )
+        elif state == "aborted":
+            issues.append(
+                make_issue(
+                    "History snapshot records an aborted transaction",
+                    code="HISTORY_TRANSACTION_ABORTED",
+                    severity="info",
                     location=location,
                 )
             )

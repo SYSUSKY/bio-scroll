@@ -39,7 +39,10 @@ def _manifest(root: Path, record: Path, declared: str) -> tuple[str, bool]:
 
 def _history_count(path: Path) -> int:
     try:
-        return len(history_entries(path))
+        return sum(
+            entry.get("state", "committed") == "committed"
+            for entry in history_entries(path)
+        )
     except (OSError, ValueError):
         return 0
 

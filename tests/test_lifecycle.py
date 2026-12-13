@@ -13,6 +13,7 @@ from bio_scroll import cli
 from bio_scroll.core.frontmatter import parse_frontmatter
 from bio_scroll.core.lifecycle import final_marker_path, read_final_marker
 from bio_scroll.records import lifecycle
+from bio_scroll.records.history import snapshot
 from bio_scroll.records.validate import check_file, load_profiles
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -111,3 +112,23 @@ class LifecycleTests(TestCase):
         self.assertTrue(payload["passed"])
         self.assertEqual(len(payload["revisions"]), 2)
         self.assertEqual(payload["issues"], [])
+
+    def test_aborted_snapshot_is_advisory_for_verify_and_restore(self):
+        snapshot(self.record, "Tester", "Failed run", state="aborted")
+        output = io.StringIO()
+        with redirect_stdout(output):
+            status = cli.run(["history", str(self.record), "--verify", "--json"])
+        self.assertEqual(status, 0)
+        payload = json.loads(output.getvalue())
+        self.assertTrue(payload["passed"])
+        self.assertEqual(payload["issues"][0]["code"], "HISTORY_TRANSACTION_ABORTED")
+        self.assertEqual(payload["issues"][0]["severity"], "info")
+        entry = lifecycle.history_entries(self.record)[0]
+        restored = self.root / "fixtures" / "records" / "aborted-restored.md"
+        lifecycle.restore_record(
+            self.record,
+            entry["version"],
+            restored,
+            verify=True,
+        )
+        self.assertEqual(restored.read_bytes(), self.record.read_bytes())

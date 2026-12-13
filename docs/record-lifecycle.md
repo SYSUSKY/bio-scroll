@@ -82,6 +82,15 @@ comparison copy retain their original spelling.
 
 ## What is protected
 
+Since 1.5.3 each finalization or amendment writes a transaction ID and an
+initial `pending` state into both revision records. A completed operation marks
+them `committed`; a failed marker, snapshot, or ledger write marks them
+`aborted` when possible. Doctor reports `pending` or `recovery_required`
+snapshots as unfinished transactions, not as successful revisions. An
+`aborted` snapshot is advisory: `history --verify` and `restore-record
+--verify` report it as info rather than fail, and the project index counts only
+committed snapshots.
+
 Since 1.5.2, new markers include `manifest_sha256` for a declared manifest.
 The finalized revision stores the exact bytes in `manifest.json`.
 `doctor` and record validation flag a changed live manifest with
