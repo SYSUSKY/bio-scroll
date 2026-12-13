@@ -110,6 +110,21 @@ class DoctorTests(TestCase):
         self.assertTrue(report["passed"])
         self.assertFalse(doctor.scan(self.root, strict=True)["passed"])
 
+    def test_doctor_cli_human_groups_and_hints(self):
+        shutil.copyfile(self.record, self.record.with_name("duplicate.md"))
+        (self.root / "lab-ledger.csv").unlink()
+        output = io.StringIO()
+        with redirect_stdout(output):
+            status = cli.run(["doctor", str(self.root)])
+        self.assertEqual(status, 1)
+        text = output.getvalue()
+        self.assertIn("Summary: 2 records, 1 error, 1 warning, 0 info", text)
+        self.assertIn("Record:", text)
+        self.assertIn("Ledger", text)
+        self.assertIn("hint:", text)
+        self.assertIn("next:", text)
+        self.assertLess(text.index("[Error] DUPLICATE_ID"), text.index("[Warning] LEDGER_MISSING"))
+
     def test_doctor_cli_json(self):
         output = io.StringIO()
         with redirect_stdout(output):

@@ -5,14 +5,33 @@ import csv
 import datetime as dt
 import hashlib
 import json
-from pathlib import Path
 import zipfile
+from pathlib import Path
 
 from bio_scroll.core.frontmatter import RECORD_ID
 from bio_scroll.records.create import LEDGER_HEADER
 
 BACKUP_MANIFEST = "backup-manifest.json"
 BACKUP_SCHEMA = "1.0"
+PROJECT_DIRS = ("experiments", "plans", "data", "analysis")
+
+
+def init_project(directory: Path) -> dict:
+    """Create the project layout and an empty ledger without overwriting files."""
+    root = Path(directory).expanduser().resolve()
+    root.mkdir(parents=True, exist_ok=True)
+    for name in PROJECT_DIRS:
+        (root / name).mkdir(exist_ok=True)
+    ledger = root / "lab-ledger.csv"
+    created = not ledger.exists()
+    if created:
+        with ledger.open("x", encoding="utf-8-sig", newline="") as handle:
+            csv.writer(handle).writerow(LEDGER_HEADER)
+    return {
+        "root": str(root),
+        "ledger": str(ledger),
+        "ledger_created": created,
+    }
 
 
 def _sha256_stream(handle) -> str:

@@ -1,4 +1,4 @@
-# BioScroll 1.3.0 Quick Start and Upgrade Notes
+# BioScroll 1.3.1 Quick Start and Upgrade Notes
 
 Copy a project before upgrading from 1.2.x. Run all commands from the skill root. BioScroll never starts a network update on its own.
 
@@ -34,7 +34,7 @@ python scripts/bioscroll.py word references/examples/compliant-record.md -o ../d
 python scripts/bioscroll.py export --record tests/fixtures/records/good-cell-culture.md --out ../demo/example.json
 ```
 
-`init` creates the four project directories without copying an example. Plans and records live in separate directories; even if a plan is placed in `experiments/`, project commands do not treat it as a record.
+`init` creates the four project directories and an empty `lab-ledger.csv`, prints the next commands, and keeps an existing ledger. Plans and records live in separate directories; even if a plan is placed in `experiments/`, project commands do not treat it as a record.
 
 A validation report with `passed: true` means every file in that check passed. Review `suggestions` manually. Before finalizing, also check attachments and sources that are not listed in the manifest. Inspect wide tables and page breaks in Word before printing.
 

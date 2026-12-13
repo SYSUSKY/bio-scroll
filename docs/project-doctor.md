@@ -1,7 +1,8 @@
 # Project doctor
 
 BioScroll 1.2.3 adds `doctor`, a project-level integrity check for a directory of
-records. It complements strict record validation: `validate` checks the content
+records. BioScroll 1.3.1 adds grouped human-readable output, issue hints, and
+copyable next steps. It complements strict record validation: `validate` checks the content
 of each record, while `doctor` checks the relationships between records,
 manifests, lifecycle markers, history snapshots, and the ledger.
 
@@ -29,6 +30,32 @@ python scripts/bioscroll.py doctor records/ --deep --strict --json
 
 `doctor` is read-only. It does not rewrite records, manifests, markers, or the
 ledger, and it does not run a network request.
+
+## Human-readable output
+
+The default output groups findings by record or project area. Errors come before
+warnings and info inside each group, and groups containing errors come first.
+When a finding has a `hint`, it is printed below the issue; common failures also
+show a copyable `next` command.
+
+```text
+Doctor: /path/to/project
+Summary: 2 records, 1 error, 1 warning, 0 info
+
+Record: experiments/duplicate.md
+  [Error] DUPLICATE_ID: LAB-20261212-01 appears in more than one record: experiments/example-record.md (experiments/duplicate.md)
+    hint: Give each record a unique ID before handoff.
+    next: python -m bio_scroll validate "/path/to/project/experiments/duplicate.md" --strict
+
+Ledger
+  [Warning] LEDGER_MISSING: Records exist but no lab-ledger.csv was found
+    hint: Run 'bioscroll rebuild' if the ledger was lost.
+    next: python -m bio_scroll rebuild "/path/to/project/experiments" --out "/path/to/project/lab-ledger.csv"
+```
+
+`--json` is unchanged and remains the best interface for scripts. The optional
+`hint` field is populated for more doctor codes, but no existing field or shape
+changed.
 
 ## Checks
 

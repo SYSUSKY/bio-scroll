@@ -6,9 +6,9 @@
 
 [Quick start](#three-minute-quickstart) · [Changelog](docs/CHANGELOG.md)
 
-**1.3.0 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11+.
+**1.3.1 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11+.
 
-A dual-module wet-lab biology skill for experimental records, result analysis, protocol lookup, and experiment planning, with a shared knowledge base, foundational theory notes, writing-theory guide, key-resource and specialized operation tables, reporting-guideline mapping, raw-data manifest, protocol lifecycle, and design checklist. 1.2.3 adds a project-level `doctor`, history verification, and backups with a verifiable file manifest; 1.3.0 adds a one-command `quickstart` and clearer next-step hints.
+A dual-module wet-lab biology skill for experimental records, result analysis, protocol lookup, and experiment planning, with a shared knowledge base, foundational theory notes, writing-theory guide, key-resource and specialized operation tables, reporting-guideline mapping, raw-data manifest, protocol lifecycle, and design checklist. 1.2.3 adds a project-level `doctor`, history verification, and backups with a verifiable file manifest; 1.3.0 adds a one-command `quickstart` and clearer next-step hints; 1.3.1 improves `doctor` human-readable hints, the `init` ledger, and `quickstart` failure cleanup.
 
 ## Three-minute quickstart
 
@@ -20,6 +20,8 @@ python -m bio_scroll quickstart ../bioscroll-demo
 ```
 
 `quickstart` copies one anonymous record with its manifest and a 23-byte data file, creates `experiments/`, `plans/`, `data/`, `analysis/`, and a ledger, runs strict validation, exports `example-record.docx`, and finishes with project `doctor --deep`. It refuses an existing target, never uses the network, never reads a local inventory, and never writes into the installation. After `Doctor: passed`, open `../bioscroll-demo/example-record.docx` and run the printed next command.
+
+For an empty project, run `python -m bio_scroll init ../bioscroll-project`; it creates the four directories and an empty ledger, then prints the next command.
 
 Read-only examples (no project is created):
 

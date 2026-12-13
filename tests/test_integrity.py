@@ -147,10 +147,19 @@ class Integrity(unittest.TestCase):
 
     def test_init_creates_plans(self):
         project = self.root / "project"
-        with redirect_stdout(io.StringIO()):
+        output = io.StringIO()
+        with redirect_stdout(output):
             bioscroll.run(["init", str(project)])
         for name in ("experiments", "plans", "data", "analysis"):
             self.assertTrue((project / name).is_dir(), name)
+        ledger = project / "lab-ledger.csv"
+        self.assertTrue(ledger.is_file())
+        self.assertTrue(ledger.read_text(encoding="utf-8-sig").startswith("记录编号,日期,"))
+        self.assertIn("Next:", output.getvalue())
+        ledger.write_text("custom ledger\n", encoding="utf-8")
+        with redirect_stdout(io.StringIO()):
+            bioscroll.run(["init", str(project)])
+        self.assertEqual(ledger.read_text(encoding="utf-8"), "custom ledger\n")
 
     def test_resource_aliases(self):
         instrument = check_record.parse_resource_table(

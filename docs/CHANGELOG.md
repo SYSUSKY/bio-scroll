@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.1 — 2026-12-13
+
+- `doctor` now groups human-readable output by record or project area, lists errors before warnings and info, prints the hint already stored in the JSON report, and adds a copyable next command for common failures. JSON remains the same 1.0 envelope; common doctor codes now include a `hint` when one is available.
+- `init` now creates an empty `lab-ledger.csv` with the standard header and prints the next record and doctor commands. Existing ledgers are kept.
+- `quickstart` removes the partially created demo directory when validation, Word export, or the final doctor check fails; the original error code is preserved.
+- Added regression coverage for grouped doctor output, hints and next steps, empty-ledger initialization, ledger preservation, and quickstart cleanup.
+- Bumped `VERSION`, `SKILL.md`, READMEs, PREVIEW, and project-doctor notes to 1.3.1.
+
 ## 1.3.0 — 2026-12-13
 
 - Added `bioscroll quickstart [directory]`. It copies a shipped anonymous record, its manifest, and a small data file into a new project outside the installation, creates the standard four directories and ledger, runs strict validation, exports `example-record.docx`, and finishes with a deep `doctor` check that verifies the data hash. It refuses an existing target and never uses the network, a local inventory, or the installation directory.

@@ -2,12 +2,11 @@
 from __future__ import annotations
 
 import csv
-from dataclasses import replace
-import json
 import re
+from dataclasses import replace
 from pathlib import Path
 
-from bio_scroll.core.frontmatter import RECORD_ID, parse_frontmatter
+from bio_scroll.core.frontmatter import RECORD_ID
 from bio_scroll.core.lifecycle import file_sha256, final_marker_path, read_final_marker
 from bio_scroll.core.validation import ValidationIssue, make_issue
 from bio_scroll.records.discovery import record_files
@@ -15,7 +14,34 @@ from bio_scroll.records.history import verify_history
 from bio_scroll.records.lifecycle import history_entries
 from bio_scroll.records.manifest import checked_manifest, file_issues
 
-_CODE = re.compile(r"^([A-Z][A-Z0-9_]*):\s*(.*)$", re.S)
+_CODE = re.compile(r"^([A-Z][A-Z0-9_]*):\s*(.*)$", re.DOTALL)
+
+_DOCTOR_HINTS = {
+    "RECORD_ID_MISSING": "Add record_id: LAB-YYYYMMDD-NN, then rerun doctor.",
+    "RECORD_ID_FORMAT": "Use LAB-YYYYMMDD-NN; the date must match the record date.",
+    "RECORD_DATE_MISMATCH": "Align the date inside record_id with the record's date field.",
+    "DUPLICATE_ID": "Give each record a unique ID before handoff.",
+    "FINAL_MARKER_MISSING": "Review the record, then run finalize to create a marker.",
+    "FINAL_MARKER_INVALID": "Inspect the marker JSON; do not edit lifecycle files by hand.",
+    "FINAL_STATUS_MISMATCH": "Set status to the finalized value or remove the stale marker after review.",
+    "FINAL_MARKER_ORPHAN": "Remove the orphan marker only after confirming the record was deleted intentionally.",
+    "MANIFEST_MISSING": "Fix the manifest field or create the declared file.",
+    "MANIFEST_INVALID": "Repair the manifest JSON, then rerun doctor --deep.",
+    "MANIFEST_EMPTY": "Add a raw-data entry or remove the manifest field.",
+    "MANIFEST_ID_MISMATCH": "Use a manifest whose record_id matches the record.",
+    "LEDGER_MISSING": "Run bioscroll rebuild <experiments> --out lab-ledger.csv.",
+    "LEDGER_INVALID": "Restore the original header or rebuild the ledger from records.",
+    "LEDGER_READ_ERROR": "Check the ledger encoding and permissions.",
+    "LEDGER_ID_MISSING": "Add the record to the ledger or rebuild it from current records.",
+    "LEDGER_ID_UNKNOWN": "Remove the stale row after confirming the record no longer exists.",
+    "LEDGER_MULTIPLE": "Keep one lab-ledger.csv per project.",
+    "HISTORY_ORPHAN": "Remove the orphan history only after confirming the record was deleted intentionally.",
+    "PATH_MISSING": "Check the manifest path relative to the manifest directory.",
+    "HASH_MISMATCH": "Re-check the original file; do not recompute a hash just to pass.",
+    "SIZE_MISMATCH": "Re-check the original file; do not edit size_bytes just to pass.",
+    "FILE_MISSING": "Restore the file or update the manifest entry.",
+    "FILE_UNREADABLE": "Check file permissions and encoding.",
+}
 
 
 def _location(root: Path, path: Path) -> str:
@@ -33,6 +59,10 @@ def _issue(
     severity: str = "error",
     hint: str = "",
 ) -> ValidationIssue:
+    if not hint:
+        hint = _DOCTOR_HINTS.get(code, "")
+        if not hint and code.startswith("HISTORY_"):
+            hint = "Run bioscroll history <record> --verify and inspect the snapshot."
     return make_issue(
         message,
         severity=severity,

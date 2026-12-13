@@ -6,9 +6,9 @@
 
 [快速体验与升级说明](docs/PREVIEW.md) · [变更记录](docs/CHANGELOG.md)
 
-**1.3.0 · 稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11+。
+**1.3.1 · 稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11+。
 
-内部结构见 [docs/refactor-1.1.3.md](docs/refactor-1.1.3.md)。1.2.0 新增 [结构化校验报告](docs/validation-report.md) 与 [记录生命周期](docs/record-lifecycle.md)；1.2.3 新增 [项目级 doctor](docs/project-doctor.md)、历史快照校验和[带清单的备份恢复](docs/backup-verification.md)；1.3.0 新增 `quickstart` 首次体验和更清楚的下一步提示。原有命令、人类可读输出和退出码保持兼容，JSON 只新增字段并稳定错误码。
+内部结构见 [docs/refactor-1.1.3.md](docs/refactor-1.1.3.md)。1.2.0 新增 [结构化校验报告](docs/validation-report.md) 与 [记录生命周期](docs/record-lifecycle.md)；1.2.3 新增 [项目级 doctor](docs/project-doctor.md)、历史快照校验和[带清单的备份恢复](docs/backup-verification.md)；1.3.0 新增 `quickstart` 首次体验和更清楚的下一步提示；1.3.1 优化 `doctor` 可读报告与提示、`init` 空台账和 `quickstart` 失败清理。原有命令、人类可读输出和退出码保持兼容，JSON 只新增字段并稳定错误码。
 
 ## 3 分钟体验
 
@@ -20,6 +20,8 @@ python -m bio_scroll quickstart ../bioscroll-demo
 ```
 
 `quickstart` 会复制一份匿名示例（记录、清单和一个 23 字节的小型数据文件），建立 `experiments/`、`plans/`、`data/`、`analysis/` 和台账，执行严格校验，导出 `example-record.docx`，最后运行项目 `doctor --deep`。目标目录已存在时会拒绝；全程不联网，不读取本地 inventory，不写入安装目录。看到 `Doctor: passed` 后，打开 `../bioscroll-demo/example-record.docx`，再运行它打印的下一步命令。
+
+只想要一个空项目时可以运行 `python -m bio_scroll init ../bioscroll-project`；它会创建四个目录和空台账，并打印下一条命令。
 
 已有示例命令（只读仓库，不创建项目）：
 

@@ -15,6 +15,7 @@ class Architecture(unittest.TestCase):
         import bio_scroll.core.frontmatter
         import bio_scroll.exporters.docx
         import bio_scroll.records.doctor
+        import bio_scroll.records.doctor_output
         import bio_scroll.records.lifecycle
         import bio_scroll.records.quickstart
         import bio_scroll.records.validate
@@ -22,6 +23,7 @@ class Architecture(unittest.TestCase):
         self.assertEqual(bio_scroll.cli.__name__, "bio_scroll.cli")
         self.assertTrue(callable(bio_scroll.core.frontmatter.parse_frontmatter))
         self.assertTrue(callable(bio_scroll.records.doctor.scan))
+        self.assertTrue(callable(bio_scroll.records.doctor_output.format_report))
         self.assertTrue(callable(bio_scroll.records.validate.check_file))
         self.assertTrue(callable(bio_scroll.records.lifecycle.finalize))
         self.assertTrue(callable(bio_scroll.records.quickstart.create))

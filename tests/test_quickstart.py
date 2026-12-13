@@ -6,6 +6,7 @@ import tempfile
 from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import TestCase
+from unittest.mock import patch
 
 from bio_scroll import cli
 from bio_scroll.records import doctor, quickstart, validate
@@ -45,6 +46,17 @@ class QuickstartTests(TestCase):
         report = doctor.scan(target, deep=True)
         self.assertFalse(report["passed"])
         self.assertIn("HASH_MISMATCH", {issue["code"] for issue in report["issues"]})
+
+    def test_cleans_target_when_word_export_fails(self):
+        target = self.root / "demo"
+        with patch.object(
+            quickstart.docx_exporter,
+            "build_single",
+            side_effect=RuntimeError("python-docx missing"),
+        ):
+            with self.assertRaisesRegex(ValueError, "QUICKSTART_WORD_FAILED"):
+                quickstart.create(target)
+        self.assertFalse(target.exists())
 
     def test_refuses_existing_target(self):
         target = self.root / "demo"

@@ -40,6 +40,15 @@ def create(target: Path) -> dict:
         raise _fail("QUICKSTART_TARGET_EXISTS", f"target already exists: {target}")
 
     target.mkdir(parents=True, exist_ok=False)
+    try:
+        return _populate(target)
+    except Exception:
+        shutil.rmtree(target, ignore_errors=True)
+        raise
+
+
+def _populate(target: Path) -> dict:
+    """Fill a newly created target; the caller removes it when a step fails."""
     for name in ("experiments", "plans", "data", "analysis"):
         (target / name).mkdir()
 

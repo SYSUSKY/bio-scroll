@@ -17,6 +17,7 @@ from bio_scroll.records import manifest as manifest_tool
 from bio_scroll.records import quickstart as quickstart_project
 from bio_scroll.records import validate as validate_record
 from bio_scroll.records.discovery import record_files
+from bio_scroll.records.doctor_output import format_report, quote_path
 from bio_scroll.records.history import snapshot, verify_history
 from bio_scroll.records.lifecycle import (
     amend,
@@ -24,7 +25,7 @@ from bio_scroll.records.lifecycle import (
     history_entries,
     restore_record,
 )
-from bio_scroll.records.project import backup, rebuild, restore
+from bio_scroll.records.project import backup, init_project, rebuild, restore
 
 
 def _call(entry, argv: list[str]) -> int:
@@ -99,8 +100,16 @@ def run(argv: list[str]) -> int:
     p.add_argument("destination", type=Path)
     args = parser.parse_args(argv)
     if args.cmd == "init":
-        for name in ["experiments", "plans", "data", "analysis"]:
-            (args.directory / name).mkdir(parents=True, exist_ok=True)
+        project = init_project(args.directory)
+        print(f"Initialized: {project['root']}")
+        print(f"Ledger:      {project['ledger']} ({'created' if project['ledger_created'] else 'kept'})")
+        print("Next:")
+        experiments = Path(project["root"]) / "experiments"
+        print(
+            "  python -m bio_scroll new --type \"<type>\" --title \"<title>\" "
+            f"--outdir {quote_path(str(experiments))}"
+        )
+        print(f"  python -m bio_scroll doctor {quote_path(project['root'])} --deep")
     elif args.cmd == "quickstart":
         project = quickstart_project.create(args.directory)
         print(f"Created: {project['target']}")
@@ -157,16 +166,7 @@ def run(argv: list[str]) -> int:
         if args.json:
             print(json.dumps(report, ensure_ascii=False, indent=2))
         else:
-            print(f"Doctor: {report['root']}")
-            for issue in report["issues"]:
-                location = f" ({issue['location']})" if issue.get("location") else ""
-                print(f"  [{issue['severity'].title()}] {issue['code']}: {issue['message']}{location}")
-            summary = report["summary"]
-            print(
-                f"Summary: {summary['records']} records, "
-                f"{summary['errors']} errors, {summary['warnings']} warnings, "
-                f"{summary['infos']} info"
-            )
+            print(format_report(report))
         return 0 if report["passed"] else 1
     elif args.cmd == "diff":
         a, b = args.before, args.after
