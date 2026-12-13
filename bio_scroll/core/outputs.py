@@ -46,9 +46,12 @@ def staged_batch(paths: list[Path], protected: set[Path] | None = None):
     staged: dict[Path, Path] = {}
     with tempfile.TemporaryDirectory(prefix=".bio-stage-", dir=stage_root) as tmp:
         tmp_path = Path(tmp)
-        for target in resolved:
-            staged[target] = tmp_path / target.name
+        for original, target in zip(paths, resolved):
+            staged_path = tmp_path / target.name
+            staged[original] = staged_path
+            staged[target] = staged_path
         yield staged
-        for target, temp in staged.items():
+        for target in resolved:
+            temp = staged[target]
             target.parent.mkdir(parents=True, exist_ok=True)
             os.replace(temp, target)
