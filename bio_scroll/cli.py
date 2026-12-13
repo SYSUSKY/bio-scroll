@@ -124,8 +124,10 @@ def run(argv: list[str]) -> int:
             f"warnings: {summary['warnings']})"
         )
         print("Next:")
-        print(f"  python -m bio_scroll doctor {project['target']} --deep")
-        print(f"  python -m bio_scroll validate {project['target']}/experiments --json")
+        target = Path(project["target"])
+        experiments = target / "experiments"
+        print(f"  python -m bio_scroll doctor {quote_path(str(target))} --deep")
+        print(f"  python -m bio_scroll validate {quote_path(str(experiments))} --json")
     elif args.cmd == "snapshot":
         print(snapshot(args.record, args.author, args.reason))
     elif args.cmd == "finalize":

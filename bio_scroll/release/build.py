@@ -55,6 +55,7 @@ def clean_copy(source: Path, destination: Path) -> None:
                 child_target = destination / child_rel
                 child_target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(child, child_target)
+                shutil.copymode(child, child_target)
             continue
         target = destination / rel
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -62,6 +63,7 @@ def clean_copy(source: Path, destination: Path) -> None:
             target.write_text(PUBLIC_CONFIG, encoding="utf-8", newline="\n")
         else:
             shutil.copyfile(source_path, target)
+            shutil.copymode(source_path, target)
 
 
 def clean_caches(root: Path) -> None:
@@ -90,10 +92,17 @@ def test_skill(skill_dir: Path) -> None:
 def create_zip(staging_root: Path, zip_path: Path) -> None:
     if zip_path.exists():
         zip_path.unlink()
-    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as archive:
-        for file in staging_root.rglob("*"):
-            if file.is_file():
-                archive.write(file, arcname=Path("bio-scroll") / file.relative_to(staging_root))
+    files = sorted(
+        (path for path in staging_root.rglob("*") if path.is_file()),
+        key=lambda path: path.relative_to(staging_root).as_posix(),
+    )
+    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+        for file in files:
+            arcname = Path("bio-scroll") / file.relative_to(staging_root)
+            info = zipfile.ZipInfo(arcname.as_posix(), date_time=(1980, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = (file.stat().st_mode & 0o7777) << 16
+            archive.writestr(info, file.read_bytes())
 
 
 def build_release(version: str, output_dir: Path) -> Path:

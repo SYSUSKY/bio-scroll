@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.2 — 2026-12-13
+
+- `quickstart` now quotes the printed `doctor` and `validate` target paths through the shared path formatter, so paths with spaces or Unicode characters can be copied and pasted as a single shell argument.
+- Release archives are now byte-deterministic: archive members are sorted by POSIX path, ZIP entries use a fixed timestamp and permission bits, and the archive builder writes explicit `ZipInfo` metadata. A regression test compares two staged builds byte-for-byte.
+- Aligned the cell-culture example record, quickstart fixture, and shared profile: the vessel table uses generic container labels instead of plate-only labels, and the text distinguishes confluence from seeding density, states the actual two observations, and avoids claiming an omitted PBS wash or prewarming step.
+- Added regression coverage for quoted quickstart commands and deterministic archive construction.
+- No record format, visual asset, GitHub topic, repository description, or workflow changes.
+
 ## 1.4.1 — 2026-12-13
 
 - Hardened `scripts/check_evals.py`: malformed `risk` or `route` types, invalid case IDs, and non-UTF-8 or unreadable case files now produce validation errors instead of uncaught exceptions. `--json` returns a JSON error envelope when the case file cannot be loaded.

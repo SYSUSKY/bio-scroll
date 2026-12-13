@@ -38,6 +38,10 @@ class QuickstartTests(TestCase):
         self.assertEqual(report.error_issues, [])
         self.assertTrue(doctor.scan(target, deep=True)["passed"])
 
+        next_lines = [line for line in output.getvalue().splitlines() if "bio_scroll" in line]
+        self.assertEqual(2, len(next_lines))
+        self.assertTrue(all('"' in line for line in next_lines))
+
     def test_demo_data_hash_is_verified(self):
         target = self.root / "demo"
         quickstart.create(target)

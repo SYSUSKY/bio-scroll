@@ -60,6 +60,17 @@ class Delivery(unittest.TestCase):
                          ["VERSION", "assets/institution/config.json"])
         self.assertEqual(json.loads((stage / "assets/institution/config.json").read_text(encoding="utf-8"))["org_line"], "")
 
+    def test_release_archive_is_deterministic(self):
+        source = self.root / "src"
+        source.mkdir()
+        (source / "alpha.txt").write_text("alpha", encoding="utf-8")
+        (source / "beta.txt").write_text("beta", encoding="utf-8")
+        first = self.root / "first.zip"
+        second = self.root / "second.zip"
+        build_release.create_zip(source, first)
+        build_release.create_zip(source, second)
+        self.assertEqual(first.read_bytes(), second.read_bytes())
+
     def test_installed_files(self):
         self.assertTrue(update_skill.is_newer("v1.1.2", "1.1.2rc1"))
         source, live = self.root / "src", self.root / "live"
