@@ -14,7 +14,12 @@ import re
 import sys
 from pathlib import Path
 
-from bio_scroll.core.frontmatter import RECORD_ID, parse_frontmatter, split_sections
+from bio_scroll.core.frontmatter import (
+    RECORD_ID,
+    duplicate_frontmatter_keys,
+    parse_frontmatter,
+    split_sections,
+)
 from bio_scroll.core.lifecycle import file_sha256, manifest_drift, read_final_marker
 from bio_scroll.core.paths import SKILL_DIR
 from bio_scroll.core.profiles import resolve_profile
@@ -189,6 +194,13 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
     fm, body = parse_frontmatter(text)
     if not fm:
         rep.err("Missing record front matter (opening --- ... ---)", code="FRONTMATTER_MISSING")
+    for key in duplicate_frontmatter_keys(text):
+        rep.err(
+            f"Duplicate front-matter key: {key}",
+            code="FRONTMATTER_DUPLICATE_KEY",
+            field=key,
+            hint="Keep one value per key; remove the stale duplicate before finalizing.",
+        )
 
     date_str = fm.get("date", "").strip()
     date_obj = None

@@ -10,14 +10,17 @@ from __future__ import annotations
 
 import argparse
 import csv
+import datetime as dt
 import hashlib
 import json
 import os
 import re
+import shutil
 import sys
 from pathlib import Path
 
 from bio_scroll.core.frontmatter import parse_frontmatter, sample_ids
+from bio_scroll.core.lifecycle import atomic_write_bytes
 from bio_scroll.core.outputs import check_outputs, new_output
 
 if hasattr(sys.stdout, "reconfigure"):
@@ -98,7 +101,8 @@ def make_entry(record_id: str, sample_id: str, file_path: str, base_dir: Path) -
     }
 
 
-def init_manifest(record: Path, out: Path) -> list[dict[str, object]]:
+def build_manifest(record: Path, out: Path) -> dict[str, object]:
+    """Build a candidate manifest in memory without touching the output path."""
     text = record.read_text(encoding="utf-8")
     fm, body = parse_frontmatter(text)
     record_id = fm.get("record_id", "")
@@ -119,9 +123,97 @@ def init_manifest(record: Path, out: Path) -> list[dict[str, object]]:
         if not one_sample:
             item["notes"] = "待确认样本归属"
         entries.append(item)
-    manifest = {"record_id": record_id, "entries": entries}
+    return {"record_id": record_id, "entries": entries}
+
+
+def _path_key(value: str) -> str:
+    """Normalize manifest paths only for matching, never for storage."""
+    return os.path.normcase(os.path.normpath(value.replace("\\", "/")))
+
+
+def _merge_manual_entries(old: dict, new: dict) -> tuple[dict, int]:
+    """Keep human-maintained fields for files that still exist in the record."""
+    if old.get("record_id") != new.get("record_id"):
+        raise ValueError(
+            "MANIFEST_ID_MISMATCH: existing manifest belongs to "
+            f"{old.get('record_id', '-')}, not {new.get('record_id', '-')}"
+        )
+    old_by_path = {
+        _path_key(str(row.get("file_path", ""))): row
+        for row in old.get("entries", [])
+        if isinstance(row, dict) and row.get("file_path")
+    }
+    preserved = 0
+    for row in new.get("entries", []):
+        previous = old_by_path.get(_path_key(str(row.get("file_path", ""))))
+        if not previous:
+            continue
+        merged = dict(previous)
+        merged.update(
+            {
+                "record_id": row["record_id"],
+                "file_path": row["file_path"],
+                "file_type": row["file_type"],
+                "size_bytes": row["size_bytes"],
+                "sha256": row["sha256"],
+            }
+        )
+        # Keep an explicit sample assignment and human notes. Auto-detected
+        # role/type values are refreshed only when the old value is empty.
+        for field in ("sample_id", "processed_from", "software_version", "notes", "role"):
+            if previous.get(field) not in (None, ""):
+                merged[field] = previous[field]
+            else:
+                merged[field] = row.get(field, "")
+        row.clear()
+        row.update(merged)
+        preserved += 1
+    return new, preserved
+
+
+def _backup_manifest(out: Path) -> Path | None:
+    """Keep a byte-for-byte copy of an existing manifest before replacement."""
+    if not out.is_file():
+        return None
+    backup_dir = out.parent / ".bioscroll" / "manifest-backups"
+    backup_dir.mkdir(parents=True, exist_ok=True)
+    stamp = dt.datetime.now(dt.UTC).strftime("%Y%m%dT%H%M%S%fZ")
+    backup = backup_dir / f"{out.name}.{stamp}.bak"
+    shutil.copy2(out, backup)
+    return backup
+
+
+def write_manifest(out: Path, manifest: dict, *, preserve_existing: bool = True) -> Path | None:
+    """Atomically write a manifest, optionally backing up the old bytes first."""
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+    backup = _backup_manifest(out) if preserve_existing else None
+    payload = json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
+    atomic_write_bytes(out, payload.encode("utf-8"))
+    return backup
+
+
+def init_manifest(
+    record: Path,
+    out: Path,
+    *,
+    merge_existing: bool = True,
+    allow_empty: bool = False,
+) -> list[dict[str, object]]:
+    """Build and write a manifest without ever truncating an existing file on failure."""
+    candidate = build_manifest(record, out)
+    entries = candidate["entries"]
+    if not entries and not allow_empty:
+        raise ValueError(
+            "MANIFEST_EMPTY: no recognizable file paths; the existing manifest was not changed"
+        )
+    if merge_existing and out.is_file():
+        try:
+            old = load_manifest(out)
+        except ValueError:
+            old = None
+        if old is not None:
+            candidate, _ = _merge_manual_entries(old, candidate)
+    write_manifest(out, candidate)
     return entries
 
 
@@ -218,6 +310,7 @@ def main(argv: list[str] | None = None) -> None:
     p_init.add_argument("--record", required=True, help="Record Markdown file")
     p_init.add_argument("--out", default="data-manifest.json", help="Manifest output path")
     p_init.add_argument("--force", action="store_true", help="Overwrite an existing manifest")
+    p_init.add_argument("--dry-run", action="store_true", help="Show the candidate without writing")
 
     p_verify = sub.add_parser("verify", help="Verify local files in the manifest")
     p_verify.add_argument("--manifest", required=True, help="Manifest JSON path")
@@ -232,15 +325,61 @@ def main(argv: list[str] | None = None) -> None:
     if args.command == "init":
         record = Path(args.record).expanduser().resolve()
         out = Path(args.out).expanduser().resolve()
-        if out.exists() and not args.force:
-            raise SystemExit(f"Manifest already exists: {out} (use --force to overwrite)")
         if out == record:
             raise SystemExit("Choose a manifest path different from the source record")
-        entries = init_manifest(record, out)
-        print(f"Created manifest: {out}")
-        print(f"Entries: {len(entries)}")
+        if out.exists() and not args.force:
+            raise SystemExit(f"Manifest already exists: {out} (use --force to overwrite)")
+        candidate = build_manifest(record, out)
+        entries = candidate["entries"]
         if not entries:
-            raise SystemExit("MANIFEST_EMPTY: draft retained. No recognizable file paths.")
+            raise SystemExit(
+                "MANIFEST_EMPTY: no recognizable file paths; the existing manifest was not changed"
+            )
+        protected = {record}
+        for row in entries:
+            value = str(row.get("file_path", ""))
+            if value.lower().startswith(EXTERNAL):
+                continue
+            local = Path(value)
+            protected.add((local if local.is_absolute() else out.parent / local).resolve())
+        if out in protected:
+            raise SystemExit(
+                "OUTPUT_CONFLICT: the manifest path is also a record input; choose another --out"
+            )
+
+        old = None
+        if out.is_file():
+            try:
+                old = load_manifest(out)
+            except ValueError:
+                old = None
+        preserved = 0
+        removed: list[str] = []
+        if old is not None:
+            old_paths = {
+                _path_key(str(row.get("file_path", "")))
+                for row in old.get("entries", [])
+                if isinstance(row, dict)
+            }
+            new_paths = {
+                _path_key(str(row.get("file_path", "")))
+                for row in entries
+            }
+            removed = sorted(old_paths - new_paths)
+            candidate, preserved = _merge_manual_entries(old, candidate)
+
+        print(f"Candidate manifest: {out}")
+        print(f"Entries: {len(entries)}")
+        print(f"Preserved manual entries: {preserved}")
+        if removed:
+            print(f"Entries no longer linked: {len(removed)} (not retained)")
+        if args.dry_run:
+            print("Dry run: no files were written")
+            return
+        backup = write_manifest(out, candidate)
+        if backup:
+            print(f"Previous manifest backed up: {backup}")
+        print(f"Created manifest: {out}")
         if any(not row["sample_id"] for row in entries):
             print("[Warning] SAMPLE_UNRESOLVED: assign sample_id manually before verification or export.")
     elif args.command == "verify":

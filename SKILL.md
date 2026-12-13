@@ -2,7 +2,7 @@
 name: bio-scroll
 license: "Apache-2.0 AND CC-BY-4.0"
 metadata:
-  version: "1.5.2"
+  version: "1.5.3"
 description: 面向生物学湿实验的实验记录、结果分析、Protocol 检索与实验计划。用于把纸质笔记、语音、照片和仪器导出整理成实验记录或记录本，补写和修订记录；校验关键资源、原始数据、manifest 与 SHA-256，导出 JSON/CSV 元数据；分析 Western blot、qPCR、流式、ELISA、ELISpot、IHC/IF、多重组化染色、Co-IP、显微成像、细胞、动物、电镜、克隆、蛋白纯化或细胞功能实验的结果与失败原因；检索和管理 Protocol 版本，设计分组、对照、重复、盲法和统计安排，撰写预实验方案或教学 SOP；查询湿实验知识库、基础理论笔记及 MIQE/MIFlowCyt/ARRIVE/REMBI/MDAR 报告项。仅用于湿实验；纯生信分析、临床病历、论文方法学写作、与湿实验无关的通用写作，以及脱离实验记录语境的去 AI 痕迹任务不使用。
 ---
 
@@ -100,6 +100,7 @@ description: 面向生物学湿实验的实验记录、结果分析、Protocol �
 
 - 记录编号 `LAB-YYYYMMDD-NN` 由 `new_record.py` 自动生成，只进台账，不进 Word 正文。
 - 1.5.2 起，项目内不同子目录共用根目录台账和编号。恢复历史版本作对照时省略 `--out`，避免把同编号副本当作新记录。导出前选择未使用的文件名，保留原有数据与导出结果。
+- 1.5.3 起，备份先写临时 ZIP 并校验后原子发布；重建清单遇到空结果不会覆盖旧文件；创建记录时若台账写入失败会删除本次记录；`doctor` 会检查台账路径、状态、重复编号和重复 front-matter 字段。恢复无 `backup-manifest.json` 的旧归档必须显式使用 `restore --allow-legacy`。
 - 台账 `lab-ledger.csv` 字段：记录编号、日期、实验类型、实验名称、实验人、状态、文件路径、备注。
 - 汇编：
 
