@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.3 — 2026-12-13
+
+- Refactored the implementation into the `bio_scroll` package: shared parsing lives in `core`, record services in `records`, exporters in `exporters`, protocol lookup in `protocols`, and release tooling in `release`.
+- Kept every `scripts/*.py` path as a compatibility entry point for 1.2.x. Existing command names, arguments, stdout, exit codes, and JSON/CSV shapes are unchanged.
+- Removed duplicate `parse_frontmatter`, `resolve_profile`, and `parse_tables` implementations. The CLI now calls services in process instead of spawning child scripts.
+- Split the 975-line regression runner into domain modules under `tests/`; `run_regression.py` is now a thin orchestrator.
+- Moved Word page, font, field, and table-style helpers into `bio_scroll/exporters/docx_style.py`; document assembly remains in `docx.py` with identical output.
+- Added `python -m bio_scroll` as an equivalent project CLI entry point.
+- Added `docs/refactor-1.1.3.md` with the package boundaries, dependency rules, and compatibility contract.
+- Release staging now supports directory entries, so `bio_scroll/` ships as one reviewed package without weakening the release whitelist.
+
 ## 1.1.2 — 2026-12-13
 
 - Finalized the 1.1.2 release after the 1.1.2rc1 preview.

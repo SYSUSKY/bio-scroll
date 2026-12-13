@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""Local project commands. Existing record and export commands remain available."""
+from __future__ import annotations
+
+import argparse
+import difflib
+import json
+from pathlib import Path
+import sys
+import zipfile
+
+from bio_scroll.core.frontmatter import RECORD_ID, parse_frontmatter
+from bio_scroll.exporters import docx as docx_exporter
+from bio_scroll.exporters import metadata as metadata_exporter
+from bio_scroll.records import create as create_record
+from bio_scroll.records import manifest as manifest_tool
+from bio_scroll.records import validate as validate_record
+from bio_scroll.records.discovery import record_files
+from bio_scroll.records.create import LEDGER_HEADER
+from bio_scroll.records.history import snapshot
+from bio_scroll.records.project import backup, rebuild, restore
+
+
+def _call(entry, argv: list[str]) -> int:
+    """Run an in-process command while preserving its exit status."""
+    try:
+        result = entry(argv)
+        return 0 if result is None else int(result)
+    except SystemExit as exc:
+        code = exc.code
+        return 0 if code is None else code if isinstance(code, int) else 1
+
+
+def run(argv: list[str]) -> int:
+    commands = {
+        "new": create_record.main,
+        "export": metadata_exporter.main,
+        "word": docx_exporter.main,
+        "manifest": manifest_tool.main,
+    }
+    if argv and argv[0] in commands:
+        return _call(commands[argv[0]], argv[1:])
+    parser = argparse.ArgumentParser(description="BioScroll projects. Also use new, export, word or manifest --help.")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    for cmd in ("init", "list", "search", "validate", "rebuild", "backup"):
+        p = sub.add_parser(cmd)
+        p.add_argument("directory", type=Path)
+        if cmd == "search":
+            p.add_argument("query")
+        if cmd == "validate":
+            p.add_argument("--json", action="store_true")
+        if cmd in ("backup", "rebuild"):
+            p.add_argument("--out", type=Path, required=True)
+    p = sub.add_parser("snapshot")
+    p.add_argument("record", type=Path)
+    p.add_argument("--author", required=True)
+    p.add_argument("--reason", required=True)
+    p = sub.add_parser("diff")
+    p.add_argument("before", type=Path)
+    p.add_argument("after", type=Path)
+    p = sub.add_parser("restore")
+    p.add_argument("archive", type=Path)
+    p.add_argument("destination", type=Path)
+    args = parser.parse_args(argv)
+    if args.cmd == "init":
+        for name in ["experiments", "plans", "data", "analysis"]:
+            (args.directory / name).mkdir(parents=True, exist_ok=True)
+    elif args.cmd == "snapshot":
+        print(snapshot(args.record, args.author, args.reason))
+    elif args.cmd == "diff":
+        a, b = args.before, args.after
+        print("\n".join(difflib.unified_diff(a.read_text(encoding="utf-8").splitlines(),
+              b.read_text(encoding="utf-8").splitlines(), str(a), str(b), lineterm="")))
+    elif args.cmd == "backup":
+        backup(args.directory, args.out)
+    elif args.cmd == "restore":
+        restore(args.archive, args.destination)
+    else:
+        if not args.directory.is_dir():
+            raise ValueError("Missing record directory")
+        records = list(record_files(args.directory))
+        if args.cmd == "validate":
+            if not records:
+                print('{"passed":false,"records":[],"error":"NO_RECORDS"}' if args.json else "No records")
+                return 1
+            flags = ["--strict"] + (["--json"] if args.json else [])
+            return _call(validate_record.main, [*flags, *(str(path) for path, _ in records)])
+        if args.cmd == "rebuild":
+            rebuild(args.directory, records, args.out)
+        else:
+            for path, fm in records:
+                if args.cmd == "search" and args.query.casefold() not in path.read_text(encoding="utf-8").casefold():
+                    continue
+                print(f"{fm.get('record_id', '-')}\t{fm.get('status', '-')}\t{path}")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Run the project CLI and normalize user-facing errors."""
+    try:
+        return run(sys.argv[1:] if argv is None else argv)
+    except (OSError, ValueError, zipfile.BadZipFile) as exc:
+        raise SystemExit(str(exc))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

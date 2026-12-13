@@ -4,7 +4,9 @@
 
 [中文快速体验与升级说明](PREVIEW.md) · [Quick start](PREVIEW.md#quick-start) · [变更记录](CHANGELOG.md)
 
-**1.1.2 · 稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11+。
+**1.1.3 · 稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11+。
+
+内部结构见 [docs/refactor-1.1.3.md](docs/refactor-1.1.3.md)；1.1.3 只做架构整理，命令与输出保持 1.1.2 的契约。
 
 ```sh
 python -m pip install -r requirements.txt

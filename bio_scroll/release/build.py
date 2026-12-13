@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""Build a clean, tested bio-scroll release archive.
+
+The script stages a copy of the skill, runs validation and regression tests,
+removes Python caches, creates a ZIP archive with SHA-256 checksum, then
+repeats validation and tests from an extracted copy.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import shutil
+import subprocess
+import sys
+import tempfile
+import zipfile
+from pathlib import Path
+
+from bio_scroll.core.paths import SKILL_DIR as SOURCE_ROOT
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
+
+DEFAULT_OUTPUT = SOURCE_ROOT / "release-dist"
+PUBLIC_FILES = "release-files.txt"
+EXCLUDE_SUFFIXES = {".pyc", ".pyo", ".DS_Store"}
+PUBLIC_CONFIG = "{\n  \"institution\": \"示例机构\",\n  \"org_line\": \"\",\n  \"font_body\": \"宋体\",\n  \"font_heading\": \"宋体\",\n  \"size_body\": 12,\n  \"size_title\": 16,\n  \"line_spacing\": 1.5,\n  \"margin_cm\": {\n    \"top\": 2.54,\n    \"bottom\": 2.54,\n    \"left\": 3.17,\n    \"right\": 3.17\n  },\n  \"show_header\": false,\n  \"show_page_number\": false,\n  \"footer_text\": \"\",\n  \"templates_dir\": \"templates\",\n  \"extra_fields\": {}\n}\n"
+
+
+def run(command: list[str], cwd: Path) -> None:
+    completed = subprocess.run(command, cwd=cwd, capture_output=True, text=True, encoding="utf-8", check=False)
+    if completed.stdout:
+        print(completed.stdout)
+    if completed.stderr:
+        print(completed.stderr, file=sys.stderr)
+    if completed.returncode != 0:
+        raise RuntimeError(f"Command failed in {cwd}: {' '.join(command)}")
+
+
+def clean_copy(source: Path, destination: Path) -> None:
+    names = (source / PUBLIC_FILES).read_text(encoding="utf-8").splitlines()
+    destination.mkdir(parents=True, exist_ok=False)
+    for name in names:
+        rel = Path(name)
+        if not name or rel.is_absolute() or ".." in rel.parts or not (source / rel).resolve().is_relative_to(source.resolve()):
+            raise RuntimeError(f"Invalid release entry: {name}")
+        if name.startswith("assets/institution/templates/") and rel.name != ".gitkeep":
+            raise RuntimeError("Private templates are never distributed")
+        source_path = source / rel
+        if source_path.is_dir():
+            for child in sorted(source_path.rglob("*")):
+                if not child.is_file() or "__pycache__" in child.parts or child.suffix in EXCLUDE_SUFFIXES:
+                    continue
+                child_rel = child.relative_to(source)
+                child_target = destination / child_rel
+                child_target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(child, child_target)
+            continue
+        target = destination / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if name == "assets/institution/config.json":
+            target.write_text(PUBLIC_CONFIG, encoding="utf-8", newline="\n")
+        else:
+            shutil.copyfile(source_path, target)
+
+
+def clean_caches(root: Path) -> None:
+    for path in root.rglob("__pycache__"):
+        shutil.rmtree(path, ignore_errors=True)
+    for suffix in EXCLUDE_SUFFIXES:
+        for path in root.rglob(f"*{suffix}"):
+            path.unlink(missing_ok=True)
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(65536), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def test_skill(skill_dir: Path) -> None:
+    run([sys.executable, "scripts/validate_configs.py"], skill_dir)
+    run([sys.executable, "-m", "compileall", "-q", "scripts", "bio_scroll"], skill_dir)
+    run([sys.executable, "-m", "unittest", "discover", "-s", "tests"], skill_dir)
+    run([sys.executable, "tests/run_regression.py"], skill_dir)
+
+
+def create_zip(staging_root: Path, zip_path: Path) -> None:
+    if zip_path.exists():
+        zip_path.unlink()
+    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as archive:
+        for file in staging_root.rglob("*"):
+            if file.is_file():
+                archive.write(file, arcname=Path("bio-scroll") / file.relative_to(staging_root))
+
+
+def build_release(version: str, output_dir: Path) -> Path:
+    expected = (SOURCE_ROOT / "VERSION").read_text(encoding="utf-8").strip()
+    if version.removeprefix("v") != expected:
+        raise RuntimeError(f"Release name and VERSION disagree ({expected})")
+    output_dir.mkdir(parents=True, exist_ok=True)
+    tag = f"v{version}" if not version.startswith("v") else version
+    with tempfile.TemporaryDirectory(prefix="bio-scroll-release-") as tmp:
+        staging = Path(tmp) / "bio-scroll"
+        clean_copy(SOURCE_ROOT, staging)
+        test_skill(staging)
+        clean_caches(staging)
+
+        zip_path = output_dir / f"bio-scroll-{tag}-release.zip"
+        create_zip(staging, zip_path)
+        checksum_path = output_dir / f"bio-scroll-{tag}-release.zip.sha256"
+        checksum_path.write_text(
+            f"{sha256_file(zip_path)}  {zip_path.name}\n",
+            encoding="utf-8",
+        )
+
+        with tempfile.TemporaryDirectory(prefix="bio-scroll-release-verify-") as verify_tmp:
+            with zipfile.ZipFile(zip_path) as archive:
+                archive.extractall(verify_tmp)
+            verify_root = Path(verify_tmp) / "bio-scroll"
+            test_skill(verify_root)
+
+    print(f"Release archive: {zip_path}")
+    print(f"Checksum file: {checksum_path}")
+    print(f"SHA-256: {sha256_file(zip_path)}")
+    return zip_path
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Build a tested bio-scroll release archive")
+    parser.add_argument("--version", help="Release version; defaults to VERSION file")
+    parser.add_argument("--output-dir", default=str(DEFAULT_OUTPUT), help="Release output directory")
+    args = parser.parse_args()
+
+    version = args.version or (SOURCE_ROOT / "VERSION").read_text(encoding="utf-8").strip()
+    output_dir = Path(args.output_dir).expanduser().resolve()
+    try:
+        build_release(version, output_dir)
+    except RuntimeError as exc:
+        print(f"Release build failed: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
