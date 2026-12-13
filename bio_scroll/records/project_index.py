@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from bio_scroll.records.discovery import record_files
+from bio_scroll.records.discovery import discover_records
 from bio_scroll.records.lifecycle import history_entries
 
 SCHEMA_VERSION = "1.0"
@@ -71,12 +71,8 @@ def build_index(directory: Path) -> dict:
     root = Path(directory).expanduser().resolve()
     if not root.is_dir():
         raise ValueError(f"PROJECT_NOT_FOUND: {root}")
-    try:
-        records = list(record_files(root))
-    except (OSError, UnicodeError) as exc:
-        raise ValueError(f"PROJECT_SCAN_ERROR: {exc}") from exc
-
-    entries = [_entry(root, path, fm) for path, fm in records]
+    discovery = discover_records(root)
+    entries = [_entry(root, path, fm) for path, fm in discovery["records"]]
     entries.sort(key=lambda entry: entry["path"])
     draft = sum(entry["status"] == "草稿" for entry in entries)
     finalized = sum(entry["finalized"] for entry in entries)
@@ -85,6 +81,9 @@ def build_index(directory: Path) -> dict:
         "root": str(root),
         "summary": {
             "records": len(entries),
+            "files_scanned": discovery["files_scanned"],
+            "files_failed": discovery["files_failed"],
+            "scan_complete": discovery["scan_complete"],
             "draft": draft,
             "finalized": finalized,
             "other": len(entries) - draft - finalized,

@@ -269,6 +269,54 @@ def preserve_local_files(target: Path, stage: Path, copy: bool = True) -> list[s
     return preserved
 
 
+INSTALL_INVENTORY = ".bioscroll/install-manifest.json"
+
+
+def _current_version(root: Path) -> str:
+    version_file = root / "VERSION"
+    return version_file.read_text(encoding="utf-8").strip() if version_file.is_file() else "0.0.0"
+
+
+def build_install_inventory(root: Path, files: set[str]) -> dict[str, object]:
+    entries = []
+    for rel in sorted(files):
+        path = root / rel
+        if not path.is_file():
+            continue
+        entries.append({
+            "path": rel,
+            "sha256": _sha256(path),
+            "size_bytes": path.stat().st_size,
+        })
+    return {
+        "schema_version": "1.0",
+        "version": _current_version(root),
+        "files": entries,
+    }
+
+
+def read_install_inventory(root: Path) -> dict[str, object] | None:
+    path = root / INSTALL_INVENTORY
+    if not path.is_file():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _inventory_hashes(data: dict[str, object]) -> dict[str, dict[str, object]]:
+    files = data.get("files")
+    if not isinstance(files, list):
+        return {}
+    result = {}
+    for entry in files:
+        if isinstance(entry, dict) and isinstance(entry.get("path"), str):
+            result[entry["path"]] = entry
+    return result
+
+
 def whitelist_files(root: Path) -> set[str]:
     """Expand scripts/release-files.txt into the relative files a release ships."""
     whitelist = root / "scripts" / "release-files.txt"
@@ -286,8 +334,10 @@ def whitelist_files(root: Path) -> set[str]:
                 if not child.is_file() or "__pycache__" in child.parts or child.suffix in {".pyc", ".pyo"}:
                     continue
                 child_rel = child.relative_to(root)
-                if child_rel.parts[:2] == ("evals", "results") and child.name.startswith("behavior-"):
-                    continue
+                if child_rel.parts[:2] == ("evals", "results"):
+                    current_snapshot = f"pack-validation-{_current_version(root)}.json"
+                    if child.name.lower() not in {"template.md", "behavior-template.json", current_snapshot}:
+                        continue
                 files.add(child_rel.as_posix())
         elif path.is_file():
             files.add(rel.as_posix())
@@ -312,10 +362,20 @@ def release_diff(stage: Path, target: Path) -> dict[str, object]:
         for rel in sorted(common)
         if _sha256(stage / rel) != _sha256(target / rel)
     ]
+    previous = _inventory_hashes(read_install_inventory(target) or {})
+    modified = []
+    for rel in sorted(common):
+        old_entry = previous.get(rel)
+        if not old_entry:
+            continue
+        current = target / rel
+        if current.is_file() and old_entry.get("sha256") != _sha256(current):
+            modified.append(rel)
     return {
         "added": sorted(new_files - old_files),
         "removed": sorted(old_files - new_files),
         "changed": changed,
+        "modified": modified,
         "unchanged": len(common) - len(changed),
         "total": len(new_files),
     }
@@ -345,12 +405,13 @@ def print_dry_run(target: Path, version: str, diff: dict[str, object], preserved
     added = diff["added"]
     removed = diff["removed"]
     changed = diff["changed"]
+    modified = diff["modified"]
     print(f"Dry run: would install v{version} into {target}")
     print(
         f"Release files: {diff['total']} (added {len(added)}, removed {len(removed)}, "
-        f"changed {len(changed)}, unchanged {diff['unchanged']})"
+        f"changed {len(changed)}, locally modified {len(modified)}, unchanged {diff['unchanged']})"
     )
-    for label, items in (("add", added), ("remove", removed), ("change", changed)):
+    for label, items in (("add", added), ("remove", removed), ("change", changed), ("locally modified", modified)):
         for rel in items[:10]:
             print(f"  {label}: {rel}")
         if len(items) > 10:
@@ -370,6 +431,17 @@ def verify_stage(stage: Path) -> None:
     missing = [name for name in REQUIRED_FILES if not (stage / name).exists()]
     if missing:
         raise RuntimeError("Staged update is missing required files: " + ", ".join(missing))
+
+
+def write_install_inventory(root: Path) -> None:
+    files = whitelist_files(root) - {INSTALL_INVENTORY}
+    inventory = build_install_inventory(root, files)
+    sidecar = root / INSTALL_INVENTORY
+    sidecar.parent.mkdir(parents=True, exist_ok=True)
+    sidecar.write_text(
+        json.dumps(inventory, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
 
 
 def post_install_smoke(target: Path) -> None:
@@ -442,6 +514,7 @@ def install_skill(
         try:
             stage.rename(target)
             post_install_smoke(target)
+            write_install_inventory(target)
         except Exception:
             if target.exists():
                 shutil.rmtree(target, ignore_errors=True)

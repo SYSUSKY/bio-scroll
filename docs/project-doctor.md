@@ -81,13 +81,17 @@ Structural checks (always on):
   transaction state (`pending` / `recovery_required`). Finalized records with
   no history directory are reported.
 - Manifest presence, readability, record-ID association, and sample
-  association.
+  association. A manifest that exists but is not linked from any record is
+  reported as `MANIFEST_UNLINKED` so it can be linked or reviewed for removal.
 - `lab-ledger.csv` presence, required header columns, row width, duplicate
   IDs, read errors, path existence and ownership, status/date/recorder
   disagreements, absolute paths, record IDs that are not present in the
   project, and multiple ledger files.
 - Duplicate front-matter keys are reported by record validation and also block
   finalization. `doctor` reports the same records through its record scan.
+- One unreadable Markdown file does not abort the batch. Its error is recorded
+  under `RECORD_FILE_UNREADABLE`; the summary counts scanned and failed files
+  and marks `scan_complete` as false when any file could not be decoded.
 - Orphaned final markers under `.bioscroll/final/` and orphaned history
   directories under `.bioscroll/history/`.
 
@@ -120,6 +124,9 @@ content.
   "passed": false,
   "summary": {
     "records": 12,
+    "files_scanned": 13,
+    "files_failed": 1,
+    "scan_complete": false,
     "history_snapshots": 18,
     "errors": 1,
     "warnings": 2,
@@ -150,7 +157,7 @@ meaning.
 
 | Code | Meaning |
 |---|---|
-| `RECORD_SCAN_ERROR` | A record could not be parsed. |
+| `RECORD_FILE_UNREADABLE` | A Markdown record could not be decoded or read; other records still scan. |
 | `RECORD_ID_MISSING` / `RECORD_ID_FORMAT` | The record has no ID or a malformed ID. |
 | `RECORD_DATE_MISMATCH` | The date in the ID differs from `date`. |
 | `DUPLICATE_ID` | Two records share one ID. |
@@ -160,7 +167,7 @@ meaning.
 | `FINAL_STATUS_MISMATCH` | `status` and the marker disagree. |
 | `FINAL_MARKER_ORPHAN` | A marker has no matching record. |
 | `HISTORY_*` | A snapshot is missing, malformed, mismatched, or orphaned. |
-| `MANIFEST_*` | The manifest is missing, unreadable, or not associated with the record. |
+| `MANIFEST_*` | The manifest is missing, unreadable, not associated with the record, or not linked from any record. |
 | `PATH_MISSING` / `SIZE_MISMATCH` / `HASH_MISMATCH` | A manifest file is absent or changed. |
 | `LEDGER_*` | The ledger is missing, malformed, unreadable, duplicated, or inconsistent. |
 

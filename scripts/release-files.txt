@@ -163,6 +163,7 @@ tests/test_evals.py
 tests/test_project_index.py
 tests/test_quickstart.py
 tests/test_reliability_153.py
+tests/test_reliability_154.py
 tests/test_integrity.py
 tests/test_json_contracts.py
 tests/regression_support.py

@@ -13,6 +13,9 @@
       "required": ["records", "draft", "finalized", "other", "manifests", "history_snapshots"],
       "properties": {
         "records": {"type": "integer", "minimum": 0},
+        "files_scanned": {"type": "integer", "minimum": 0},
+        "files_failed": {"type": "integer", "minimum": 0},
+        "scan_complete": {"type": "boolean"},
         "draft": {"type": "integer", "minimum": 0},
         "finalized": {"type": "integer", "minimum": 0},
         "other": {"type": "integer", "minimum": 0},

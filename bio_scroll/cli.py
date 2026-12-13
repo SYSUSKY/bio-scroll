@@ -9,6 +9,7 @@ import sys
 import zipfile
 from pathlib import Path
 
+from bio_scroll.core.errors import error_payload, format_error_json
 from bio_scroll.exporters import docx as docx_exporter
 from bio_scroll.exporters import metadata as metadata_exporter
 from bio_scroll.records import create as create_record
@@ -16,7 +17,7 @@ from bio_scroll.records import doctor as project_doctor
 from bio_scroll.records import manifest as manifest_tool
 from bio_scroll.records import quickstart as quickstart_project
 from bio_scroll.records import validate as validate_record
-from bio_scroll.records.discovery import record_files
+from bio_scroll.records.discovery import discover_records
 from bio_scroll.records.doctor_output import format_report, quote_path
 from bio_scroll.records.history import snapshot, verification_failures, verify_history
 from bio_scroll.records.lifecycle import (
@@ -212,7 +213,18 @@ def run(argv: list[str]) -> int:
             return _call(validate_record.main, [*flags, str(args.directory)])
         if not args.directory.is_dir():
             raise ValueError("Missing record directory")
-        records = list(record_files(args.directory))
+        discovery = discover_records(args.directory)
+        records = discovery["records"]
+        if discovery["errors"] and args.json:
+            print(json.dumps({
+                "schema_version": "1.0",
+                "passed": False,
+                "summary": {"records": len(records), "errors": len(discovery["errors"]), "warnings": 0, "suggestions": 0},
+                "records": [],
+                "error": "RECORD_SCAN_ERROR",
+                "details": [item["message"] for item in discovery["errors"]],
+            }, ensure_ascii=False, indent=2))
+            return 1
         if args.cmd == "validate":
             if not records:
                 print('{"schema_version":"1.0","passed":false,"summary":{"records":0,"errors":0,"warnings":0,"suggestions":0},"records":[],"error":"NO_RECORDS"}' if args.json else "No records")
@@ -225,10 +237,27 @@ def run(argv: list[str]) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     """Run the project CLI and normalize user-facing errors."""
+    args = sys.argv[1:] if argv is None else argv
     try:
-        return run(sys.argv[1:] if argv is None else argv)
-    except (OSError, ValueError, zipfile.BadZipFile) as exc:
-        raise SystemExit(str(exc))
+        return run(args)
+    except SystemExit as exc:
+        code = exc.code
+        if code is None:
+            return 0
+        if isinstance(code, int):
+            return code
+        if "--json" in args:
+            print(format_error_json(error_payload(ValueError(str(code)))))
+        else:
+            print(str(code), file=sys.stderr)
+        return 1
+    except (OSError, ValueError, zipfile.BadZipFile, json.JSONDecodeError, RuntimeError) as exc:
+        if "--json" in args:
+            print(format_error_json(error_payload(exc)))
+        else:
+            code, message, _ = error_payload(exc)["error"], error_payload(exc)["message"], error_payload(exc)["recoverable"]
+            print(f"{code}: {message}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

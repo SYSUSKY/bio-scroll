@@ -14,8 +14,9 @@ import re
 import sys
 from pathlib import Path
 
+from bio_scroll.core.export_guard import check_exportable
 from bio_scroll.core.frontmatter import parse_frontmatter, split_sections
-from bio_scroll.core.outputs import check_outputs, new_output
+from bio_scroll.core.outputs import check_outputs, new_output, staged_batch
 from bio_scroll.core.paths import SKILL_DIR
 from bio_scroll.core.profiles import resolve_profile
 from bio_scroll.core.resources import RESOURCE_COLUMN_ALIASES, match_column
@@ -237,9 +238,10 @@ def build_metadata(record: Path, manifest_path: Path | None) -> dict[str, object
     }
 
 
-def write_csv(records: list[dict[str, object]], out: Path) -> None:
+def write_csv(records: list[dict[str, object]], out: Path, *, staging: Path | None = None) -> None:
     fields = sorted({key for row in records for key in row})
-    with new_output(out) as fh:
+    target = staging / out.name if staging else out
+    with new_output(target, encoding="utf-8") as fh:
         writer = csv.DictWriter(fh, fieldnames=fields)
         writer.writeheader()
         for row in records:
@@ -253,10 +255,16 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--format", choices=["json", "csv"], default="json")
     parser.add_argument("--out", help="Output file or CSV prefix")
     parser.add_argument("--section", choices=["record", "resources", "tables", "manifest", "all"], default="all")
+    parser.add_argument(
+        "--allow-unverified",
+        action="store_true",
+        help="Export a finalized copy even when its marker or manifest does not verify",
+    )
     args = parser.parse_args(argv)
 
     record = Path(args.record).expanduser().resolve()
     manifest_path = Path(args.manifest).expanduser().resolve() if args.manifest else None
+    check_exportable(record, allow_unverified=args.allow_unverified)
     metadata = build_metadata(record, manifest_path)
 
     protected = {record}
@@ -288,11 +296,13 @@ def main(argv: list[str] | None = None) -> None:
             target = base if base.suffix.lower() == ".csv" else Path(f"{base}.csv")
         else:
             target = Path(f"{base}.{section}.csv")
-        targets[section] = target
-    check_outputs(list(targets.values()), protected)
-    for section, target in targets.items():
-        write_csv(sections[section], target)
-        print(f"Exported {section} CSV: {target}")
+        targets[section] = target.resolve()
+
+    with staged_batch(list(targets.values()), protected) as staged:
+        for section, target in targets.items():
+            write_csv(sections[section], target, staging=staged[target].parent)
+    for target in targets.values():
+        print(f"Exported CSV: {target}")
 
 
 if __name__ == "__main__":

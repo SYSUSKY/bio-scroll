@@ -320,6 +320,11 @@ def main(argv: list[str] | None = None) -> None:
     p_export.add_argument("--manifest", required=True, help="Manifest JSON path")
     p_export.add_argument("--out", required=True, help="CSV output path")
 
+    p_link = sub.add_parser("link", help="Link a record to a manifest")
+    p_link.add_argument("--record", required=True, help="Record Markdown file")
+    p_link.add_argument("--manifest", required=True, help="Manifest JSON path")
+    p_link.add_argument("--dry-run", action="store_true", help="Show the association without writing")
+
     args = parser.parse_args(argv)
 
     if args.command == "init":
@@ -382,6 +387,18 @@ def main(argv: list[str] | None = None) -> None:
         print(f"Created manifest: {out}")
         if any(not row["sample_id"] for row in entries):
             print("[Warning] SAMPLE_UNRESOLVED: assign sample_id manually before verification or export.")
+    if args.command == "link":
+        from bio_scroll.records.association import link_manifest
+
+        record = Path(args.record).expanduser().resolve()
+        manifest = Path(args.manifest).expanduser().resolve()
+        result = link_manifest(record, manifest, dry_run=args.dry_run)
+        if args.dry_run:
+            print(f"Dry run: would link {result['record_id']} to {result['target']}")
+            print(f"Entries: {result['entries']}")
+            return
+        print(f"Linked manifest: {result['target']}")
+        print(f"Record: {result['record']}")
     elif args.command == "verify":
         manifest = Path(args.manifest).expanduser().resolve()
         fm = parse_frontmatter(Path(args.record).read_text(encoding="utf-8"))[0] if args.record else None

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.5.4 — 2026-12-14
+
+- Metadata and Word exports run a shared finalized-record preflight before writing. A finalized record whose marker hash or linked manifest no longer verifies cannot be exported as a verified final copy unless `--allow-unverified` is explicitly supplied.
+- `doctor` scans loose manifest JSON files that are not linked from a record and reports them as warnings. `manifest link --record <record> --manifest <file> [--dry-run]` associates a matching manifest after ownership and finalized-record checks.
+- Project discovery isolates unreadable Markdown files. Doctor and index reports include scanned/failed file counts and a `scan_complete` flag instead of aborting the whole project when one record cannot be decoded.
+- CSV metadata exports are staged in one temporary batch and committed only after every section writes successfully; a failure leaves no partial CSV result.
+- The updater records an install inventory with shipped file hashes and sizes. Dry-run output reports locally modified official files separately from release-changed files; post-install smoke tests still run before the inventory is written.
+- Release packaging allows only public eval templates and the current structural snapshot. Reviewed model outputs, private behavior runs, and unknown result JSON files are rejected during staging.
+- Added regression coverage for export guards, manifest association, scan isolation, batch CSV rollback, upgrade inventory classification, and eval-result packaging isolation.
+
 ## 1.5.3 — 2026-12-13
 
 - Project backups are built in a temporary ZIP, CRC- and manifest-checked, then atomically published. A failed backup leaves no destination file and cannot leave a partly written archive that `restore` mistakes for a legacy backup. Backup holds the project write lock and excludes `.bioscroll-record.lock` and in-progress `.revision-*` / `.bioscroll-txn-*` directories.

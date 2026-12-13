@@ -14,6 +14,7 @@ import re
 import sys
 from pathlib import Path
 
+from bio_scroll.core.export_guard import check_exportable
 from bio_scroll.core.frontmatter import parse_frontmatter
 from bio_scroll.core.outputs import check_outputs, new_output
 from bio_scroll.core.paths import SKILL_DIR
@@ -567,7 +568,9 @@ def clean_core_metadata(doc) -> None:
     doc.core_properties.last_modified_by = ""
 
 
-def build_single(path: Path, out_path: Path, cfg: dict, template: Path | None) -> None:
+def build_single(path: Path, out_path: Path, cfg: dict, template: Path | None,
+                 *, allow_unverified: bool = False) -> None:
+    check_exportable(path, allow_unverified=allow_unverified)
     rec = parse_record(path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     if template:
@@ -593,7 +596,10 @@ def build_single(path: Path, out_path: Path, cfg: dict, template: Path | None) -
 
 
 def build_compile(paths: list[Path], out_path: Path, cfg: dict,
-                  project: str, recorder: str, notebook: str) -> None:
+                  project: str, recorder: str, notebook: str,
+                  *, allow_unverified: bool = False) -> None:
+    for path in paths:
+        check_exportable(path, allow_unverified=allow_unverified)
     recs = [parse_record(p) for p in paths]
     recs.sort(key=lambda r: (r["fm"].get("date", ""), r["fm"].get("record_id", "")))
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -661,6 +667,11 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--project", default="", help="Compiled cover: project name")
     parser.add_argument("--recorder", default="", help="Compiled cover: recorder")
     parser.add_argument("--notebook", default="", help="Compiled cover: notebook ID")
+    parser.add_argument(
+        "--allow-unverified",
+        action="store_true",
+        help="Export finalized copies even when their marker or manifest does not verify",
+    )
     args = parser.parse_args(argv)
 
     files = [Path(f).expanduser() for f in args.files]
@@ -693,12 +704,15 @@ def main(argv: list[str] | None = None) -> None:
         project = args.project or (parse_record(files[0])["fm"].get("project", "") if files else "")
         recorder = args.recorder or (parse_record(files[0])["fm"].get("recorder", "") if files else "")
         notebook = args.notebook or (cfg.get("extra_fields") or {}).get("记录本编号", "")
-        build_compile(files, out_path, cfg, project, recorder, notebook)
+        build_compile(
+            files, out_path, cfg, project, recorder, notebook,
+            allow_unverified=args.allow_unverified,
+        )
     else:
         if len(files) > 1:
             print("Error: non-compile mode accepts one file; use --compile for multiple records")
             sys.exit(2)
-        build_single(files[0], out_path, cfg, template)
+        build_single(files[0], out_path, cfg, template, allow_unverified=args.allow_unverified)
 
     print("Note: TOC and page fields may require F9 on first open; automatic field update is enabled in document settings.")
     print_layout_report(out_path)
