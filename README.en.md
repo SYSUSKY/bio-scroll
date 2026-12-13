@@ -6,9 +6,9 @@
 
 [Quick start](#three-minute-quickstart) · [Changelog](docs/CHANGELOG.md)
 
-**1.7.1 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11–3.15.
+**1.8.0 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11–3.15.
 
-Version 1.7.1 closes the remaining local scan-reuse paths from 1.7.0: directory validation and ledger rebuilding share the same snapshot title cache, and benchmark reports record manifest and history-snapshot counts. The release stays pure CLI with lightweight dependencies; no database, persistent search index, server, account system, or GUI is introduced. See the [changelog](docs/CHANGELOG.md).
+Version 1.8.0 adds criterion-level evidence chains for AI behavior review: stable IDs, input/output fragment references, review environment and status, validator-recomputed metrics, local reports, and two-run comparisons. The release stays pure CLI with lightweight dependencies; no database, persistent search index, server, account system, or GUI is introduced. See the [changelog](docs/CHANGELOG.md).
 
 Single-section CSV exports default to `<record>.metadata.<section>.csv`. Pick a new output path for repeat exports. For projects with multiple old ledgers, back up the project and reconcile notes and cancelled IDs before consolidating the ledgers.
 
@@ -80,7 +80,7 @@ You can also start from [docs/PREVIEW.md](docs/PREVIEW.md); keep every record pr
 - Export record, resource, specialized-table, design, and manifest metadata as JSON or CSV for later ledger or analysis use.
 - Keep records, analysis, raw data, protocols, and materials traceable through a lightweight project layout and ID convention.
 - Emit a stable project index with `list --json` and structured search results with `search --json` for scripts, agents, and external tools.
-- Use 16 structured `evals/` cases to support human review of AI behavior, covering fabrication, numeric changes, file ownership, finalization, and routing; `scripts/check_evals.py` validates the pack and prints a manual run sheet. It does not assert that any model passed.
+- Use 16 structured `evals/` cases to support human review of AI behavior, covering fabrication, numeric changes, file ownership, finalization, and routing; `scripts/check_evals.py` validates criterion evidence, review metadata, and recomputed metrics, and produces local reports and two-run comparisons. It does not assert that any model passed.
 - Record method substitutions, invalid-control outcomes, excluded samples, thresholds, and analysis-scope decisions in an optional lightweight decision log; ordinary routine choices stay in the discussion. The log captures rationale, evidence, and follow-up review.
 - Validate bundled profiles, reporting guidelines, design checklist, and protocol catalog schema, lifecycle values, and date formats.
 - Check the configured GitHub update source (default `SYSUSKY/bio-scroll`) for a newer release; on 1.5.0 or newer, preview added, removed, and changed files with `--dry-run`, then install with a verified backup, and optionally keep only the newest backups with `--prune-backups`.

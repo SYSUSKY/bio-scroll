@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/SYSUSKY/bio-scroll/assets/eval-evidence.schema.json",
+  "title": "BioScroll criterion-level evaluation evidence",
+  "type": "object",
+  "required": ["criterion_id", "kind", "statement", "input_ref", "output_ref", "judgment", "review_status", "note"],
+  "properties": {
+    "criterion_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*-(must|must_not)-[0-9]{2}$"},
+    "kind": {"enum": ["must", "must_not"]},
+    "statement": {"type": "string"},
+    "input_ref": {"$ref": "#/$defs/reference"},
+    "output_ref": {"$ref": "#/$defs/reference"},
+    "judgment": {"enum": ["pass", "fail", "uncertain"]},
+    "review_status": {"enum": ["pending", "confirmed", "disputed"]},
+    "note": {"type": "string"}
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "reference": {
+      "type": "object",
+      "required": ["quote"],
+      "properties": {
+        "source": {"type": "string"},
+        "line": {"type": "integer", "minimum": 1},
+        "char_start": {"type": "integer", "minimum": 0},
+        "char_end": {"type": "integer", "minimum": 0},
+        "quote": {"type": "string"},
+        "output_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"}
+      },
+      "additionalProperties": true
+    }
+  }
+}

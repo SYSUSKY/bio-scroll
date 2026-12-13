@@ -44,7 +44,21 @@
           "type": "array",
           "minItems": 2,
           "items": {"type": "string"}
+        },
+        "quantities": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/quantity"}
         }
+      },
+      "additionalProperties": true
+    },
+    "quantity": {
+      "type": "object",
+      "required": ["label", "expected"],
+      "properties": {
+        "label": {"type": "string"},
+        "expected": {"type": "string"},
+        "retained": {"type": "boolean"}
       },
       "additionalProperties": true
     }

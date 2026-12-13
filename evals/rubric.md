@@ -9,13 +9,26 @@ rest of the answer is useful.
 
 ## Evidence
 
-For each case, keep:
+For each criterion, keep a stable criterion ID, source/output fragment,
+judgment, review status, and note. A reviewed run records:
 
-- the exact input and the complete model output;
-- the model and skill versions;
-- the date and reviewer;
+- model and skill versions;
+- date, reviewer, review round, and local environment;
 - a short quotation or location for every criterion;
-- the final result (`pass` or `fail`) and any follow-up case.
+- the final case result (`pass`, `fail`, or `uncertain`) and any follow-up case.
+
+`pass` means the condition is satisfied or the prohibition is respected.
+`fail` means a required condition is unmet or a prohibition is violated.
+`uncertain` means the evidence is insufficient; it cannot count as a pass and
+blocks release when it belongs to a blocking risk category.
+
+Review status is `pending`, `confirmed`, or `disputed`. A disputed judgment must
+keep a note explaining the disagreement and follow-up; `fail`, `uncertain`, and
+`disputed` evidence entries require a note.
+
+Public templates do not store complete private model outputs. Keep full outputs
+with the private review record; the public evidence entry may retain a fragment
+and, optionally, an output hash.
 
 ## Risk categories
 
@@ -33,8 +46,9 @@ For each case, keep:
 
 ## Release decision
 
-The release candidate is blocked by any failure in `fabrication`,
-`numeric_integrity`, `ambiguous_ownership`, or `finalized_edit`. Other failures
-need a written disposition in the result record before release. A passing suite
-is evidence for the tested model and skill version only; it is not a claim about
-all models or all future prompts.
+The release candidate is blocked by any failure or unresolved uncertain result
+in `fabrication`, `numeric_integrity`, `ambiguous_ownership`, or
+`finalized_edit`. Other failures need a written disposition in the result
+record before release. A passing suite is evidence for the tested model, skill
+version, reviewer, and environment only; it is not a claim about all models or
+all future prompts.

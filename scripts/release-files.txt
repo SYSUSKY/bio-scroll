@@ -10,6 +10,7 @@ docs/ledger-reconcile.md
 docs/history-chain.md
 docs/handoff.md
 docs/validation-report.md
+docs/eval-evidence.md
 LICENSE
 docs/NOTICE.md
 SECURITY.md
@@ -75,6 +76,7 @@ assets/reporting-guidelines.json
 assets/validation-report.schema.json
 assets/doctor-report.schema.json
 assets/eval-run.schema.json
+assets/eval-evidence.schema.json
 assets/project-index.schema.json
 assets/project-search.schema.json
 assets/transaction-report.schema.json
@@ -162,7 +164,7 @@ evals/README.md
 evals/rubric.md
 evals/results/TEMPLATE.md
 evals/results/behavior-TEMPLATE.json
-evals/results/pack-validation-1.7.1.json
+evals/results/pack-validation-1.8.0.json
 tests/fixtures/data/example-cell-culture.tif
 tests/fixtures/records/data-manifest.json
 tests/fixtures/records/good-cell-culture.md
@@ -176,6 +178,8 @@ tests/test_delivery.py
 tests/test_maintenance.py
 tests/test_doctor.py
 tests/test_evals.py
+tests/test_eval_evidence_180.py
+tests/test_eval_report_180.py
 tests/test_project_index.py
 tests/test_project_snapshot_170.py
 tests/test_project_index_170.py
