@@ -234,7 +234,8 @@ class EvaluationPack(unittest.TestCase):
     def test_archived_pack_validation_matches_current_pack(self):
         snapshots = sorted((ROOT / "evals" / "results").glob("pack-validation-*.json"))
         version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-        self.assertEqual([path.name for path in snapshots], [f"pack-validation-{version}.json"])
+        expected = [f"pack-validation-{version}.json", *check_evals.legacy_snapshots()]
+        self.assertEqual([path.name for path in snapshots], sorted(expected))
         self.assertEqual(check_evals.validate_snapshot(), [])
         snapshot = json.loads(snapshots[-1].read_text(encoding="utf-8"))
         self.assertEqual(snapshot["skill_version"], version)

@@ -7,6 +7,7 @@
 - `--results` now rejects a non-object, a non-array `blocking_failures`, and invalid calendar dates with clean errors instead of a traceback.
 - Added `evals/results/behavior-TEMPLATE.json`; `TEMPLATE.md` now separates `must` and `must_not` evidence and points to the JSON skeleton. Fixed the documented `--results` path to `evals/results/...`.
 - Documented that `--dry-run` and `--prune-backups` require 1.5.0 or newer.
+- The packaged test suite now accepts legacy snapshots on an upgraded install, so the full test run passes after a 1.4.9 upgrade as well as in a clean checkout.
 
 ## 1.5.0 — 2026-12-13
 
