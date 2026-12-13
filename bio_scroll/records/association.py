@@ -7,8 +7,8 @@ from pathlib import Path
 
 from bio_scroll.core.frontmatter import parse_frontmatter, set_frontmatter_values
 from bio_scroll.core.lifecycle import atomic_write_text, final_marker_path
-from bio_scroll.records.discovery import discover_records
 from bio_scroll.records.manifest import checked_manifest
+from bio_scroll.records.project_snapshot import ProjectSnapshot, load_snapshot
 
 
 def _relative(base: Path, target: Path) -> str:
@@ -23,18 +23,23 @@ def _looks_like_manifest(path: Path) -> bool:
     return "manifest" in name or name.endswith("-manifest.json")
 
 
-def scan_manifests(root: Path) -> dict[str, list[dict[str, object]]]:
+def scan_manifests(
+    root: Path,
+    *,
+    snapshot: ProjectSnapshot | None = None,
+) -> dict[str, list[dict[str, object]]]:
     """Return associated, loose, and invalid manifest JSON files under a project."""
     root = root.expanduser().resolve()
-    discovery = discover_records(root)
+    if snapshot is None:
+        snapshot = load_snapshot(root)
     declared: set[Path] = set()
     records: dict[str, tuple[Path, dict[str, str]]] = {}
-    for path, fm in discovery["records"]:
-        rid = (fm.get("record_id") or "").strip()
-        records[rid] = (path, fm)
-        declared_value = (fm.get("manifest") or fm.get("manifest_path") or "").strip()
+    for record in snapshot.records:
+        rid = (record.fm.get("record_id") or "").strip()
+        records[rid] = (record.path, record.fm)
+        declared_value = (record.fm.get("manifest") or record.fm.get("manifest_path") or "").strip()
         if declared_value:
-            declared.add((path.parent / declared_value).resolve())
+            declared.add((record.path.parent / declared_value).resolve())
 
     associated: list[dict[str, object]] = []
     loose: list[dict[str, object]] = []

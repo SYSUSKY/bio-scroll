@@ -65,6 +65,9 @@ def run(argv: list[str]) -> int:
         p.add_argument("directory", type=Path)
         if cmd == "search":
             p.add_argument("query")
+            p.add_argument("--context", type=int, default=1, help="Matching-line context on each side")
+            p.add_argument("--limit", type=int, default=20, help="Maximum matching records")
+            p.add_argument("--case-sensitive", action="store_true", help="Match case literally")
         if cmd in ("list", "search", "validate"):
             p.add_argument("--json", action="store_true")
         if cmd == "validate":
@@ -315,7 +318,13 @@ def run(argv: list[str]) -> int:
                 display = Path(args.directory) / record["path"]
                 print(f"{record['record_id'] or '-'}\t{record['status'] or '-'}\t{display}")
     elif args.cmd == "search":
-        result = search_project(args.directory, args.query)
+        result = search_project(
+            args.directory,
+            args.query,
+            context_lines=args.context,
+            limit=args.limit,
+            case_sensitive=args.case_sensitive,
+        )
         if args.json:
             print(json.dumps(result, ensure_ascii=False, indent=2))
         else:

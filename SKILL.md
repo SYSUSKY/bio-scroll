@@ -2,7 +2,7 @@
 name: bio-scroll
 license: "Apache-2.0 AND CC-BY-4.0"
 metadata:
-  version: "1.6.1"
+  version: "1.7.0"
 description: 面向生物学湿实验的实验记录、结果分析、Protocol 检索与实验计划。用于把纸质笔记、语音、照片和仪器导出整理成实验记录或记录本，补写和修订记录；校验关键资源、原始数据、manifest 与 SHA-256，导出 JSON/CSV 元数据；分析 Western blot、qPCR、流式、ELISA、ELISpot、IHC/IF、多重组化染色、Co-IP、显微成像、细胞、动物、电镜、克隆、蛋白纯化或细胞功能实验的结果与失败原因；检索和管理 Protocol 版本，设计分组、对照、重复、盲法和统计安排，撰写预实验方案或教学 SOP；查询湿实验知识库、基础理论笔记及 MIQE/MIFlowCyt/ARRIVE/REMBI/MDAR 报告项。仅用于湿实验；纯生信分析、临床病历、论文方法学写作、与湿实验无关的通用写作，以及脱离实验记录语境的去 AI 痕迹任务不使用。
 ---
 
@@ -105,6 +105,7 @@ description: 面向生物学湿实验的实验记录、结果分析、Protocol �
 - 1.5.5 起，清单关联同时校验条目归属、样本归属和样本编号；doctor 会报告损坏、缺 `entries` 或缺 `record_id` 的清单；清单预演给出逐行 diff；升级预演单独列出被移除且本地改过的官方文件；旧归档恢复时提示复核遗留锁/事务目录。
 - 1.6.0 起，`transaction` 只读检查中断事务并支持显式回滚或确认完成；`ledger reconcile` 先 dry-run、只应用无冲突变更并保护备注/自定义列；`manifest refresh` 保留人工字段、阻断定稿记录直接刷新；`handoff` 输出只读交接汇总，覆盖历史链、台账、清单、待复核记录和孤立 sidecar。
 - 1.6.1 起，`transaction rollback` 在活动记录、marker 或清单偏离前态/后态时返回 `TRANSACTION_CONFLICT` 并拒绝写入；事务和历史链按原始字节校验，CRLF 记录可正常 inspect/complete/回滚；台账保留原行尾与行序，行宽异常、路径冲突和陈旧计划阻断 `--apply`；`manifest refresh` 支持 `--json`、默认阻断未解析样本并提供 `--allow-unresolved`；`handoff` 补齐严重级别、备份、未解析样本、外链与扫描范围。
+- 1.7.0 起，一次命令内共享只读项目快照，`list`、`search`、`doctor`、历史链、台账、清单和交接报告不重复扫描/读取同一 Markdown；搜索返回匹配位置、匹配词和上下文，支持 `--context`、`--limit`、`--case-sensitive`；本地基准脚本覆盖 100 / 1,000 / 10,000 条记录的耗时、内存和读盘次数。
 - 台账 `lab-ledger.csv` 字段：记录编号、日期、实验类型、实验名称、实验人、状态、文件路径、备注。
 - 汇编：
 

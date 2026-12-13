@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.7.0 — 2026-12-14
+
+- Added a read-only project snapshot shared by one CLI command. Discovery, front matter, title, history entries, decoded text, and raw bytes are lazily cached; `list`, `search`, `doctor`, project history chain, ledger reconcile, manifest association, and handoff reuse the same pass instead of repeatedly scanning and rereading Markdown files.
+- Search results retain the full match window. Each match reports `match_count`, `matched_text`, `match_start`, `match_end`, `context_before`, and `context_after`; long lines are summarized around the match instead of being truncated at a fixed 240-character prefix.
+- `search` gains `--context N`, `--limit N`, and `--case-sensitive`. Empty context, non-positive limit, and empty queries return stable parameter errors while existing text and JSON output remain compatible.
+- Added `scripts/benchmark_project.py` and `assets/performance-benchmark.schema.json`. The local benchmark measures list, search, doctor, history, and handoff scans at configurable record counts, recording median elapsed time, Python allocation peak, RSS when available, text/byte reads, and cache hits.
+- 1.7.0 keeps the local, lightweight, pure-CLI boundary: no persistent search index, database, service, account system, or GUI is introduced. SQLite remains a later evaluation option only if benchmarks show the in-memory snapshot is insufficient.
+- Added snapshot, index/search, reuse, dedupe, benchmark smoke, and benchmark-schema contract coverage. The packaged suite covers 194 tests, including the 1.6.1 reliability regressions.
+
 ## 1.6.1 — 2026-12-14
 
 - `transaction rollback` now compares the live record, final marker, and linked manifest with both `pre_state` and `intended_state`. If an external edit left the live files matching neither, it returns `TRANSACTION_CONFLICT` and writes nothing; there is no force override.
