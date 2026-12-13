@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.6.0 — 2026-12-14
+
+- Added a local transaction model under `.bioscroll/transactions/`. `transaction status` lists unfinished or interrupted transactions; `transaction inspect` compares the live record, final marker, and manifest against the intended committed state; explicit `rollback` restores the pre-transaction snapshot, while `complete` only closes a transaction when every digest already matches.
+- Added record- and project-level revision chain analysis. `history index` shows the marker-linked snapshot version, snapshot hashes, and chain issues; `history --project` reports orphan history directories, missing intermediate snapshots, marker-unlinked finals, and manifest hash mismatches.
+- Added `ledger check` and `ledger reconcile`. Reconciliation builds a row-level dry-run plan, preserves notes and custom columns, blocks unknown rows, duplicate IDs, and field conflicts, and applies only safe changes after a timestamped ledger backup.
+- Added `manifest refresh`. It rebuilds entries in memory, preserves explicit sample assignment and human notes, reports row-level conflicts, refuses direct refresh of a finalized record, and leaves a revision snapshot for draft or review-record manifest changes.
+- Added the read-only `handoff` report. It summarizes records, finalized and draft records, manifests, snapshots, pending transactions, ledger conflicts, attachment issues, orphan sidecars, and recommended next actions; it does not repair the project.
+- Added JSON schemas for transaction, ledger reconcile, history chain, and handoff reports; added regression coverage for transaction recovery, legacy snapshot-only transactions, chain orphans, ledger field preservation, manual manifest conflicts, and the handoff report.
+
 ## 1.5.5 — 2026-12-14
 
 - `manifest link` now reuses the shared manifest checker: entries must belong to the owner record, carry an explicit sample ID, and match the record's listed samples. Entry ownership, unresolved sample, and sample mismatch are rejected before any record front matter is written.

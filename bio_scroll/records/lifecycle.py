@@ -1,7 +1,9 @@
 """Record finalization, amendment, and revision-history services."""
 from __future__ import annotations
 
+import base64
 import datetime as dt
+import hashlib
 import json
 import shutil
 import uuid
@@ -26,6 +28,11 @@ from bio_scroll.core.lifecycle import (
     write_final_marker,
 )
 from bio_scroll.records.history import snapshot, verification_failures, verify_history
+from bio_scroll.records.transactions import (
+    save_transaction,
+    update_transaction_intended,
+    update_transaction_state,
+)
 from bio_scroll.records.validate import check_file, load_profiles
 from bio_scroll.records.workspace import project_lock, project_root, sync_status
 
@@ -71,6 +78,28 @@ def _mark_snapshots(paths: list[Path], state: str) -> None:
         _mark_snapshot(path, state)
 
 
+def _b64(data: bytes | None) -> str:
+    return base64.b64encode(data).decode("ascii") if data else ""
+
+
+def _snapshot_ref(path: Path, role: str) -> dict[str, object]:
+    info_path = path.parent / "revision.json"
+    info = json.loads(info_path.read_text(encoding="utf-8"))
+    return {
+        "version": path.parent.name,
+        "role": role,
+        "record_sha256": str(info.get("sha256", "")),
+        "manifest_sha256": str(info.get("manifest_sha256", "")),
+    }
+
+
+def _marker_state(marker: Path) -> dict[str, object]:
+    if not marker.exists():
+        return {"present": False, "sha256": "", "marker_bytes_b64": ""}
+    raw = marker.read_bytes()
+    return {"present": True, "sha256": hashlib.sha256(raw).hexdigest(), "marker_bytes_b64": _b64(raw)}
+
+
 @contextmanager
 def _transition(path: Path, rid: str, original: str, updated: str, status: str):
     """Roll back live files if a snapshot, marker or ledger operation fails."""
@@ -106,8 +135,8 @@ def _finalize(path: Path, author: str, reason: str) -> Path:
     fm, text = _read(path)
     rid = fm["record_id"].strip()
     status = fm.get("status", "").strip()
-    marker_exists = final_marker_path(path, rid).exists()
-    if status == "定稿" and marker_exists:
+    marker_path = final_marker_path(path, rid)
+    if status == "定稿" and marker_path.exists():
         raise ValueError("ALREADY_FINALIZED: use 'bioscroll amend' before changing this record")
 
     linked = manifest_path(path, fm)
@@ -131,6 +160,9 @@ def _finalize(path: Path, author: str, reason: str) -> Path:
     )
     transaction_id = uuid.uuid4().hex
     snapshots: list[Path] = []
+    root = project_root(path.parent)
+    pre_marker = _marker_state(marker_path)
+    manifest_sha = sha256_bytes(manifest) if manifest is not None else ""
     try:
         snapshots.append(
             snapshot(
@@ -151,6 +183,22 @@ def _finalize(path: Path, author: str, reason: str) -> Path:
                 state="pending",
             )
         )
+        save_transaction(
+            root, path, transaction_id, "finalize", author, reason,
+            pre_state={
+                "record_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+                "marker_sha256": pre_marker["sha256"],
+                "manifest_sha256": manifest_sha,
+                "marker_bytes_b64": pre_marker["marker_bytes_b64"],
+            },
+            intended_state={
+                "record_sha256": hashlib.sha256(updated.encode("utf-8")).hexdigest(),
+                "marker_sha256": "",
+                "manifest_sha256": manifest_sha,
+                "marker_bytes_b64": "",
+            },
+            snapshots=[_snapshot_ref(snapshots[0], "pre"), _snapshot_ref(snapshots[1], "post")],
+        )
         with _transition(path, rid, text, updated, "定稿"):
             payload = {
                 "schema_version": "1.0",
@@ -166,8 +214,21 @@ def _finalize(path: Path, author: str, reason: str) -> Path:
             if manifest_drift(path, fm, payload):
                 raise ValueError("MANIFEST_CHANGED: retry after reviewing the manifest")
             marker = write_final_marker(path, rid, payload)
+        post_marker = _marker_state(marker)
+        update_transaction_intended(
+            root,
+            transaction_id,
+            {
+                "record_sha256": file_sha256(path),
+                "marker_sha256": post_marker["sha256"],
+                "manifest_sha256": manifest_sha,
+                "marker_bytes_b64": post_marker["marker_bytes_b64"],
+            },
+        )
+        update_transaction_state(root, transaction_id, "committed", completed=True)
         _mark_snapshots(snapshots, "committed")
     except BaseException:
+        update_transaction_state(root, transaction_id, "aborted")
         _mark_snapshots(snapshots, "aborted")
         raise
     return marker
@@ -211,6 +272,10 @@ def _amend(path: Path, author: str, reason: str, allow_drift: bool) -> Path:
     )
     transaction_id = uuid.uuid4().hex
     snapshots: list[Path] = []
+    root = project_root(path.parent)
+    marker_path = final_marker_path(path, rid)
+    pre_marker = _marker_state(marker_path)
+    manifest_sha = sha256_bytes(manifest) if manifest is not None else ""
     try:
         snapshots.append(
             snapshot(
@@ -222,10 +287,28 @@ def _amend(path: Path, author: str, reason: str, allow_drift: bool) -> Path:
                 state="pending",
             )
         )
+        save_transaction(
+            root, path, transaction_id, "amend", author, reason,
+            pre_state={
+                "record_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+                "marker_sha256": pre_marker["sha256"],
+                "manifest_sha256": manifest_sha,
+                "marker_bytes_b64": pre_marker["marker_bytes_b64"],
+            },
+            intended_state={
+                "record_sha256": hashlib.sha256(updated.encode("utf-8")).hexdigest(),
+                "marker_sha256": "",
+                "manifest_sha256": manifest_sha,
+                "marker_bytes_b64": "",
+            },
+            snapshots=[_snapshot_ref(snapshots[0], "pre")],
+        )
         with _transition(path, rid, text, updated, "待复核"):
             remove_final_marker(path, rid)
+        update_transaction_state(root, transaction_id, "committed", completed=True)
         _mark_snapshots(snapshots, "committed")
     except BaseException:
+        update_transaction_state(root, transaction_id, "aborted")
         _mark_snapshots(snapshots, "aborted")
         raise
     return path

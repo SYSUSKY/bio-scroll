@@ -6,9 +6,9 @@
 
 [Quick start](#three-minute-quickstart) · [Changelog](docs/CHANGELOG.md)
 
-**1.5.5 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11–3.15.
+**1.6.0 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11–3.15.
 
-Version 1.5.5 tightens manifest diagnostics and the error contract: linked manifests reuse entry-ownership and sample checks; damaged or malformed manifests are reported by doctor; manifest previews show row-level additions, removals, changes, and unchanged entries; upgrade previews separate removed files that were locally modified; restored legacy archives flag stale lock or transaction entries for review. See the [changelog](docs/CHANGELOG.md).
+Version 1.6.0 strengthens the local traceability chain: transactions can be inspected and explicitly rolled back or completed; ledger reconcile previews changes before applying them and preserves notes and custom columns; manifest refresh preserves manual fields and blocks finalized-record edits; handoff produces a read-only project handoff summary. See the [changelog](docs/CHANGELOG.md).
 
 Single-section CSV exports default to `<record>.metadata.<section>.csv`. Pick a new output path for repeat exports. For projects with multiple old ledgers, back up the project and reconcile notes and cancelled IDs before consolidating the ledgers.
 

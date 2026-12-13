@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/SYSUSKY/bio-scroll/assets/transaction-report.schema.json",
+  "title": "BioScroll transaction report",
+  "description": "Machine-readable output of transaction status, inspect, rollback, and complete commands.",
+  "type": "object",
+  "required": ["transaction_id", "state", "source", "issues", "snapshots"],
+  "properties": {
+    "root": {"type": "string"},
+    "record": {"type": "string"},
+    "record_id": {"type": "string"},
+    "transaction_id": {"type": "string"},
+    "operation": {"type": "string"},
+    "state": {"type": "string"},
+    "source": {"enum": ["manifest", "snapshot"]},
+    "live": {"type": "object", "additionalProperties": true},
+    "pre_state": {"type": "object", "additionalProperties": true},
+    "intended_state": {"type": "object", "additionalProperties": true},
+    "snapshots": {"type": "array", "items": {"type": "object", "additionalProperties": true}},
+    "issues": {"type": "array", "items": {"type": "object", "additionalProperties": true}},
+    "rollback_possible": {"type": "boolean"},
+    "complete_possible": {"type": "boolean"},
+    "applied": {"type": "boolean"},
+    "action": {"type": "string"}
+  },
+  "additionalProperties": true
+}

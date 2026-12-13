@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/SYSUSKY/bio-scroll/assets/history-chain.schema.json",
+  "title": "BioScroll history chain report",
+  "description": "Record-level and project-level revision chain analysis.",
+  "type": "object",
+  "required": ["records", "issues"],
+  "properties": {
+    "root": {"type": "string"},
+    "summary": {"type": "object", "additionalProperties": true},
+    "records": {"type": "array", "items": {"type": "object", "additionalProperties": true}},
+    "orphan_history_dirs": {"type": "array", "items": {"type": "string"}},
+    "issues": {"type": "array", "items": {"type": "object", "additionalProperties": true}}
+  },
+  "additionalProperties": true
+}
