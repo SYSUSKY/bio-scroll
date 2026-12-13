@@ -7,7 +7,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from bio_scroll.core.frontmatter import RECORD_ID
-from bio_scroll.core.lifecycle import file_sha256, final_marker_path, read_final_marker
+from bio_scroll.core.lifecycle import file_sha256, final_marker_path, manifest_drift, read_final_marker
 from bio_scroll.core.validation import ValidationIssue, make_issue
 from bio_scroll.records.discovery import record_files
 from bio_scroll.records.history import verify_history
@@ -249,6 +249,12 @@ def scan(directory: Path, deep: bool = False, strict: bool = False) -> dict:
                             hint="Review the diff, then run 'bioscroll amend --accept-drift'.",
                         )
                     )
+                if manifest_drift(path, fm, payload):
+                    issues.append(_issue(
+                        root, "FINAL_MANIFEST_MISMATCH",
+                        "Manifest differs from the finalized version", path,
+                        hint="Compare the archived manifest before opening an amendment.",
+                    ))
                 if status != "定稿":
                     issues.append(
                         _issue(
@@ -312,7 +318,7 @@ def scan(directory: Path, deep: bool = False, strict: bool = False) -> dict:
         if not history_root.is_dir():
             continue
         for rid_dir in history_root.iterdir():
-            if rid_dir.is_dir() and rid_dir.name not in ids:
+            if rid_dir.is_dir() and not rid_dir.name.startswith(".revision-") and rid_dir.name not in ids:
                 issues.append(
                     _issue(
                         root,

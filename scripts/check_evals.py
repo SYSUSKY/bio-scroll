@@ -249,7 +249,7 @@ def validate_behavior_run(data: dict, cases: dict | None = None) -> list[str]:
             errors.append(f"{label}: duplicate id {case_id}")
             continue
         result = item.get("result")
-        if result not in {"pass", "fail"}:
+        if not isinstance(result, str) or result not in {"pass", "fail"}:
             errors.append(f"{case_id}: result must be pass or fail")
             continue
         seen[case_id] = result
@@ -257,7 +257,10 @@ def validate_behavior_run(data: dict, cases: dict | None = None) -> list[str]:
             value = item.get(field)
             if not isinstance(value, str) or not value.strip():
                 errors.append(f"{case_id}: {field} is required")
-        if result == "fail" and not str(item.get("notes", "")).strip():
+        notes = item.get("notes", "")
+        if not isinstance(notes, str):
+            errors.append(f"{case_id}: notes must be a string")
+        elif result == "fail" and not notes.strip():
             errors.append(f"{case_id}: failed case needs notes")
     missing = sorted(set(expected) - set(seen))
     if missing:
@@ -275,7 +278,7 @@ def validate_behavior_run(data: dict, cases: dict | None = None) -> list[str]:
     elif not release_ok and not blocking_failed:
         errors.append("release_ok is false but no blocking case failed")
     declared = data.get("blocking_failures")
-    if declared is not None:
+    if "blocking_failures" in data:
         if not isinstance(declared, list) or any(not isinstance(item, str) for item in declared):
             errors.append("blocking_failures must be an array of case ids")
         elif sorted(declared) != blocking_failed:

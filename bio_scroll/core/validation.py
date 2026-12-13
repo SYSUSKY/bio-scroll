@@ -69,6 +69,8 @@ CODE_FIELDS: dict[str, str] = {
     "RECORD_READ_ERROR": "path",
     "RECORD_SCAN_ERROR": "path",
     "FINAL_HASH_MISMATCH": "status",
+    "FINAL_MANIFEST_MISMATCH": "manifest",
+    "HISTORY_MANIFEST_MISMATCH": "history.manifest",
     "FINAL_MARKER_MISSING": "status",
     "FINAL_MARKER_ORPHAN": "status",
     "HISTORY_METADATA_MISSING": "history.metadata",

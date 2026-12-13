@@ -231,13 +231,28 @@ class EvaluationPack(unittest.TestCase):
         errors = check_evals.validate_behavior_run(payload, self.data)
         self.assertTrue(any("array of case ids" in error for error in errors))
 
+    def test_malformed_behavior_values_are_validation_errors(self):
+        for key, value in (("result", []), ("result", {}), ("notes", None),
+                           ("notes", 0), ("blocking_failures", None)):
+            with self.subTest(key=key, value=value):
+                run = self.behavior_run()
+                if key == "blocking_failures":
+                    run[key] = value
+                else:
+                    case = run["cases"][0]
+                    case.update(result="fail", notes="Needs follow-up")
+                    case[key] = value
+                errors = check_evals.validate_behavior_run(run, self.data)
+                self.assertTrue(any(key in error for error in errors), errors)
+
     def test_archived_pack_validation_matches_current_pack(self):
         snapshots = sorted((ROOT / "evals" / "results").glob("pack-validation-*.json"))
         version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
         expected = [f"pack-validation-{version}.json", *check_evals.legacy_snapshots()]
         self.assertEqual([path.name for path in snapshots], sorted(expected))
         self.assertEqual(check_evals.validate_snapshot(), [])
-        snapshot = json.loads(snapshots[-1].read_text(encoding="utf-8"))
+        current = ROOT / "evals" / "results" / f"pack-validation-{version}.json"
+        snapshot = json.loads(current.read_text(encoding="utf-8"))
         self.assertEqual(snapshot["skill_version"], version)
         self.assertIsNone(snapshot["evaluated_model"])
         self.assertEqual(snapshot["model_output"], "not_evaluated")

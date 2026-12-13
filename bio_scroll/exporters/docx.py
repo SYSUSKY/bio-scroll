@@ -11,11 +11,11 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import shutil
 import sys
 from pathlib import Path
 
 from bio_scroll.core.frontmatter import parse_frontmatter
+from bio_scroll.core.outputs import check_outputs, new_output
 from bio_scroll.core.paths import SKILL_DIR
 from bio_scroll.exporters.docx_style import *
 
@@ -515,8 +515,7 @@ def lookup_value(mapping: dict[str, str], label: str) -> str:
 
 
 def fill_template(template: Path, out_path: Path, rec: dict, cfg: dict) -> None:
-    shutil.copyfile(template, out_path)
-    doc = Document(out_path)
+    doc = Document(template)
     mapping = {k: v for k, v in build_mapping(rec).items() if v}
     for paragraph in doc.paragraphs:
         replace_in_paragraph(paragraph, mapping)
@@ -550,7 +549,8 @@ def fill_template(template: Path, out_path: Path, rec: dict, cfg: dict) -> None:
         add_inline(cell.paragraphs[0], value, cfg["size_body"], cfg["font_body"])
         filled += 1
     force_document_fonts(doc, cfg)
-    doc.save(out_path)
+    with new_output(out_path, binary=True) as stream:
+        doc.save(stream)
     if filled or missing:
         print(f"Table cells filled: {filled}")
     if missing:
@@ -587,7 +587,8 @@ def build_single(path: Path, out_path: Path, cfg: dict, template: Path | None) -
     doc.core_properties.title = display_title(rec)
     doc.core_properties.author = rec["fm"].get("recorder", "")
     clean_core_metadata(doc)
-    doc.save(out_path)
+    with new_output(out_path, binary=True) as stream:
+        doc.save(stream)
     print(f"Generated: {out_path}")
 
 
@@ -617,7 +618,8 @@ def build_compile(paths: list[Path], out_path: Path, cfg: dict,
     doc.core_properties.title = f"{project or 'Experiment'} notebook"
     doc.core_properties.author = recorder
     clean_core_metadata(doc)
-    doc.save(out_path)
+    with new_output(out_path, binary=True) as stream:
+        doc.save(stream)
     print(f"Generated notebook: {out_path} ({len(recs)} records)")
 
 
@@ -683,6 +685,7 @@ def main(argv: list[str] | None = None) -> None:
             sys.exit(2)
 
     out_path = Path(args.output).expanduser()
+    check_outputs([out_path], set(files) | ({template} if template else set()))
 
     if args.compile:
         if template:

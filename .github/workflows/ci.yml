@@ -64,6 +64,21 @@ jobs:
       - name: Run regression suite
         run: python tests/run_regression.py
 
+      - name: Build and verify the release archive after extraction
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        run: python scripts/build_release.py
+
+      - name: Save the verified ZIP and SHA-256
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v6
+        with:
+          name: bio-scroll-release
+          path: |
+            release-dist/*.zip
+            release-dist/*.sha256
+          if-no-files-found: error
+          retention-days: 14
+
   ci-ok:
     name: ci-ok
     needs: test

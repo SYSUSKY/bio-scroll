@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.2 — 2026-12-13
+
+- Metadata, manifest CSV and Word exports create new files exclusively. CSV export checks all output paths before writing. Single-section defaults include the record stem, `.metadata` and the section name.
+- Initialized projects share one ledger, one writer lock and one ID sequence across subdirectories. The root ledger stores project-relative paths. State changes preserve notes and update the matching status.
+- Finalization and amendment retain UTF-8 BOM and line endings and roll back live record and marker changes on write failures. New finalizations store the linked manifest digest and an archived copy. Older markers remain readable.
+- History verification reports malformed metadata and archived manifest changes. Comparison copies default to `.bioscroll/restored/`, outside record discovery.
+- Validation accepts single files and an explicit `--strict`. Doctor suggests a project-wide check for duplicate IDs. New backups restore empty directories.
+- Behavior review rejects invalid result types, non-string notes and explicit null blocking lists. Archived snapshot tests select the exact version.
+
 ## 1.5.1 — 2026-12-13
 
 - Fixed the 1.4.9 to 1.5.0 upgrade path: the updater shipped with 1.4.9 preserves old `pack-validation-1.4.*.json` files, which made the strict 1.5.0 evaluator fail after a successful update. The evaluator now requires the current snapshot and ignores older legacy snapshots with a note; newer or unrecognized snapshots are rejected.

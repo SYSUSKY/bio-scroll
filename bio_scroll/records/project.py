@@ -9,11 +9,10 @@ import zipfile
 from pathlib import Path
 
 from bio_scroll.core.frontmatter import RECORD_ID
-from bio_scroll.records.create import LEDGER_HEADER
+from bio_scroll.records.workspace import LEDGER_HEADER, PROJECT_DIRS
 
 BACKUP_MANIFEST = "backup-manifest.json"
 BACKUP_SCHEMA = "1.0"
-PROJECT_DIRS = ("experiments", "plans", "data", "analysis")
 
 
 def init_project(directory: Path) -> dict:
@@ -48,8 +47,9 @@ def backup(root: Path, output: Path) -> None:
         raise ValueError("Use a project directory and a new archive outside it")
     if (root / BACKUP_MANIFEST).exists():
         raise ValueError(f"Project already contains reserved file: {BACKUP_MANIFEST}")
-    files = sorted(path for path in root.rglob("*") if path.is_file())
-    if any(path.is_symlink() for path in files):
+    members = sorted(root.rglob("*"))
+    files = [path for path in members if path.is_file()]
+    if any(path.is_symlink() for path in members):
         raise ValueError("Review symbolic links before creating a project backup")
     entries = []
     with zipfile.ZipFile(output, "x", zipfile.ZIP_DEFLATED) as archive:
@@ -75,14 +75,15 @@ def backup(root: Path, output: Path) -> None:
             "schema_version": BACKUP_SCHEMA,
             "created_at": dt.datetime.now(dt.UTC).isoformat(),
             "files": entries,
+            "directories": [path.relative_to(root).as_posix() for path in members if path.is_dir()],
         }
         archive.writestr(BACKUP_MANIFEST, json.dumps(manifest, ensure_ascii=False, indent=2))
 
 
-def _verify_backup_manifest(source: zipfile.ZipFile, names: set[str]) -> str | None:
-    """Verify an embedded manifest, returning its archive name when present."""
+def _verify_backup_manifest(source: zipfile.ZipFile, names: set[str]) -> list[Path]:
+    """Verify an embedded manifest and return the optional directory list."""
     if BACKUP_MANIFEST not in names:
-        return None
+        return []
     try:
         data = json.loads(source.read(BACKUP_MANIFEST).decode("utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
@@ -123,7 +124,20 @@ def _verify_backup_manifest(source: zipfile.ZipFile, names: set[str]) -> str | N
             actual_hash = _sha256_stream(handle)
         if actual_hash != row["sha256"].lower():
             raise ValueError(f"BACKUP_HASH_MISMATCH: {name}")
-    return BACKUP_MANIFEST
+    directories = data.get("directories", [])
+    if not isinstance(directories, list):
+        raise ValueError("BACKUP_MANIFEST_INVALID: directories must be a list")
+    result = []
+    file_paths = {Path(name) for name in names}
+    for entry in directories:
+        if not isinstance(entry, str) or not entry:
+            raise ValueError("BACKUP_MANIFEST_INVALID: invalid directory")
+        relative = Path(entry)
+        if (relative.anchor or not relative.parts or ".." in relative.parts
+                or any(p in file_paths for p in (relative, *relative.parents))):
+            raise ValueError("BACKUP_MANIFEST_INVALID: invalid directory")
+        result.append(relative)
+    return result
 
 
 def restore(archive: Path, dest: Path) -> None:
@@ -140,10 +154,15 @@ def restore(archive: Path, dest: Path) -> None:
             member = Path(name)
             if member.is_absolute() or not (dest / name).resolve().is_relative_to(dest):
                 raise ValueError("Invalid backup member")
-        manifest_name = _verify_backup_manifest(source, names)
+        directories = _verify_backup_manifest(source, names)
+        for relative in directories:
+            if not (dest / relative).resolve().is_relative_to(dest):
+                raise ValueError("Invalid backup directory")
         dest.mkdir(parents=True, exist_ok=False)
+        for relative in directories:
+            (dest / relative).mkdir(parents=True, exist_ok=True)
         for info in infos:
-            if info.filename == manifest_name:
+            if info.filename == BACKUP_MANIFEST:
                 continue
             source.extract(info, dest)
 
@@ -152,6 +171,7 @@ def restore(archive: Path, dest: Path) -> None:
 def rebuild(directory: Path, records: list, output: Path) -> None:
     """Rebuild the ledger CSV from discovered records."""
     seen, rows = set(), []
+    base = output.parent if directory.resolve().is_relative_to(output.parent.resolve()) else directory
     for path, fm in records:
         rid = fm.get("record_id", "")
         if not RECORD_ID.fullmatch(rid) or rid in seen:
@@ -173,7 +193,7 @@ def rebuild(directory: Path, records: list, output: Path) -> None:
                 title,
                 fm.get("recorder"),
                 fm.get("status"),
-                path.relative_to(directory).as_posix(),
+                path.resolve().relative_to(base.resolve()).as_posix(),
                 "",
             ]
         )

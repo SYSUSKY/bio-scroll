@@ -19,14 +19,13 @@ from bio_scroll.core.frontmatter import RECORD_ID
 from bio_scroll.core.paths import SKILL_DIR
 from bio_scroll.core.profiles import resolve_profile
 from bio_scroll.records.discovery import record_files
+from bio_scroll.records.workspace import LEDGER_HEADER, LEDGER_NAME, project_lock, project_root
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
 PROFILES_PATH = SKILL_DIR / "assets" / "record-profiles.json"
 PROTOCOL_MAP_PATH = SKILL_DIR / "assets" / "protocol-map.json"
-LEDGER_NAME = "lab-ledger.csv"
-LEDGER_HEADER = ["记录编号", "日期", "实验类型", "实验名称", "实验人", "状态", "文件路径", "备注"]
 CN_NUMS = ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "十一", "十二"]
 RESOURCE_COLUMNS = [
     "类别", "名称", "供应商/来源", "货号/编号", "批号/克隆号", "标识符",
@@ -79,12 +78,20 @@ def collect_ids(outdir: Path, ledger: Path) -> set[str]:
             if RECORD_ID.fullmatch(rid):
                 ids.add(rid)
         # Retain legacy notebooks whose only identifier is in the filename.
-        for path in outdir.glob("LAB-*.md"):
+        for path in outdir.rglob("LAB-*.md"):
+            if any(part.startswith(".") for part in path.relative_to(outdir).parts):
+                continue
             match = RECORD_ID.match(path.stem)
             if match:
                 ids.add(match[0])
-    if ledger.exists():
-        with ledger.open(encoding="utf-8-sig", newline="") as f:
+    # Also reserve IDs from pre-1.5.2 ledgers, including cancelled records.
+    ledgers = {ledger, *outdir.rglob(LEDGER_NAME)}
+    for existing_ledger in sorted(ledgers):
+        if not existing_ledger.is_file() or any(
+            part.startswith(".") for part in existing_ledger.relative_to(outdir).parts
+        ):
+            continue
+        with existing_ledger.open(encoding="utf-8-sig", newline="") as f:
             rows = csv.DictReader(f)
             if "记录编号" not in (rows.fieldnames or []):
                 die("Cannot read ledger header. Restore or rebuild the ledger before continuing.")
@@ -259,15 +266,10 @@ def main(argv: list[str] | None = None) -> None:
 
     outdir = Path(args.outdir).expanduser().resolve()
     outdir.mkdir(parents=True, exist_ok=True)
-    ledger = outdir / LEDGER_NAME
-
-    lock = outdir / ".bioscroll-record.lock"
-    try:
-        lock.mkdir()
-    except FileExistsError:
-        die(f"Another writer may be active. Retry, or inspect an abandoned lock: {lock}")
-    try:
-        existing = collect_ids(outdir, ledger)
+    root = project_root(outdir)
+    ledger = root / LEDGER_NAME
+    with project_lock(root):
+        existing = collect_ids(root, ledger)
         datestr = date_obj.strftime("%Y%m%d")
         seqs = [int(rid.rsplit("-", 1)[1]) for rid in existing if rid.startswith(f"LAB-{datestr}-")]
         seq = max(seqs, default=0) + 1
@@ -302,10 +304,8 @@ def main(argv: list[str] | None = None) -> None:
         if not args.no_ledger:
             append_ledger(ledger, [
                 record_id, date_obj.isoformat(), values["experiment_type"], title,
-                values["recorder"], values["status"], out_path.name, "",
+                values["recorder"], values["status"], out_path.relative_to(root).as_posix(), "",
             ])
-    finally:
-        lock.rmdir()
 
     print(f"Created record {record_id}")
     print(f"  File: {out_path}")

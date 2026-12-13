@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 from bio_scroll.core.frontmatter import RECORD_ID, parse_frontmatter, split_sections
-from bio_scroll.core.lifecycle import file_sha256, read_final_marker
+from bio_scroll.core.lifecycle import file_sha256, manifest_drift, read_final_marker
 from bio_scroll.core.paths import SKILL_DIR
 from bio_scroll.core.profiles import resolve_profile
 from bio_scroll.core.resources import (
@@ -234,6 +234,9 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
                 rep.err("A final marker exists but status is not 定稿",
                         code="FINAL_STATUS_MISMATCH", field="status")
             elif marker is not None:
+                if manifest_drift(path, fm, marker):
+                    rep.err("Manifest differs from the finalized version",
+                            code="FINAL_MANIFEST_MISMATCH", field="manifest")
                 expected = str(marker.get("sha256", ""))
                 if not expected:
                     rep.err("Final marker has no sha256", code="FINAL_MARKER_INVALID",

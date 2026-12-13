@@ -6,6 +6,11 @@ copyable next steps. It complements strict record validation: `validate` checks 
 of each record, while `doctor` checks the relationships between records,
 manifests, lifecycle markers, history snapshots, and the ledger.
 
+In an initialized project, run doctor at the project root. All subdirectories
+of `experiments/` share the root ledger, lock and daily ID sequence.
+Existing secondary ledgers are read for reserved IDs and left untouched.
+Back up and reconcile their notes and cancelled IDs before consolidation.
+
 ## Usage
 
 ```bash
@@ -49,7 +54,7 @@ Summary: 2 records, 1 error, 1 warning, 0 info
 Record: experiments/duplicate.md
   [Error] DUPLICATE_ID: LAB-20261212-01 appears in more than one record: experiments/example-record.md (experiments/duplicate.md)
     hint: Give each record a unique ID before handoff.
-    next: python -m bio_scroll validate "/path/to/project/experiments/duplicate.md" --strict
+    next: python -m bio_scroll validate "/path/to/project" --strict
 
 Ledger
   [Warning] LEDGER_MISSING: Records exist but no lab-ledger.csv was found

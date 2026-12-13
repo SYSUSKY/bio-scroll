@@ -38,6 +38,11 @@ Manifest entries retain record ID, sample ID, role, file path, file type, size i
 
 When CSV export is selected, the script writes:
 
+The default prefix is `<record>.metadata`, including for single sections.
+For a single section, an explicit `--out` accepts a CSV filename or prefix.
+For all sections, `--out` is a prefix. Exports refuse existing files and
+preserve dots inside names.
+
 - `*.record.csv`: one row with record header and design fields.
 - `*.resources.csv`: one row per resource.
 - `*.tables.csv`: one row per non-empty cell of a specialized table, with table id, section, row index, column, and value.
