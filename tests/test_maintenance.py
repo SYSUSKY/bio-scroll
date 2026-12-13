@@ -143,17 +143,21 @@ class Maintenance(unittest.TestCase):
     def test_failure_restores_live_bytes_and_marker(self):
         self.seed()
         before = self.record.read_bytes()
-        with patch.object(lifecycle, "write_final_marker", side_effect=OSError("disk full")):
-            with self.assertRaises(OSError):
-                lifecycle.finalize(self.record, "A", "review")
+        with (
+            patch.object(lifecycle, "write_final_marker", side_effect=OSError("disk full")),
+            self.assertRaises(OSError),
+        ):
+            lifecycle.finalize(self.record, "A", "review")
         self.assertEqual(self.record.read_bytes(), before)
         self.assertFalse(self.marker.exists())
         self.assertEqual(self.rows()[0]["状态"], "草稿")
         lifecycle.finalize(self.record, "A", "review")
         final, marker = self.record.read_bytes(), self.marker.read_bytes()
-        with patch.object(lifecycle, "sync_status", side_effect=OSError("read only")):
-            with self.assertRaises(OSError):
-                lifecycle.amend(self.record, "A", "revision")
+        with (
+            patch.object(lifecycle, "sync_status", side_effect=OSError("read only")),
+            self.assertRaises(OSError),
+        ):
+            lifecycle.amend(self.record, "A", "revision")
         self.assertEqual(self.record.read_bytes(), final)
         self.assertEqual(self.marker.read_bytes(), marker)
         self.assertEqual(self.rows()[0]["状态"], "定稿")

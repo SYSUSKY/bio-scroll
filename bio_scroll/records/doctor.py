@@ -7,7 +7,12 @@ from dataclasses import replace
 from pathlib import Path
 
 from bio_scroll.core.frontmatter import RECORD_ID
-from bio_scroll.core.lifecycle import file_sha256, final_marker_path, manifest_drift, read_final_marker
+from bio_scroll.core.lifecycle import (
+    file_sha256,
+    final_marker_path,
+    manifest_drift,
+    read_final_marker,
+)
 from bio_scroll.core.validation import ValidationIssue, make_issue
 from bio_scroll.records.discovery import record_files
 from bio_scroll.records.history import verify_history

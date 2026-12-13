@@ -19,7 +19,12 @@ from bio_scroll.core.frontmatter import RECORD_ID
 from bio_scroll.core.paths import SKILL_DIR
 from bio_scroll.core.profiles import resolve_profile
 from bio_scroll.records.discovery import record_files
-from bio_scroll.records.workspace import LEDGER_HEADER, LEDGER_NAME, project_lock, project_root
+from bio_scroll.records.workspace import (
+    LEDGER_HEADER,
+    LEDGER_NAME,
+    project_lock,
+    project_root,
+)
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")

@@ -19,14 +19,14 @@ from bio_scroll.core.lifecycle import (
     final_marker_path,
     manifest_drift,
     manifest_path,
-    sha256_bytes,
     read_final_marker,
     remove_final_marker,
+    sha256_bytes,
     write_final_marker,
 )
 from bio_scroll.records.history import snapshot, verify_history
 from bio_scroll.records.validate import check_file, load_profiles
-from bio_scroll.records.workspace import project_lock, project_root
+from bio_scroll.records.workspace import project_lock, project_root, sync_status
 
 
 def _read(path: Path) -> tuple[dict[str, str], str]:
