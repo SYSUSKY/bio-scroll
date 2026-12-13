@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.5.5 — 2026-12-14
+
+- `manifest link` now reuses the shared manifest checker: entries must belong to the owner record, carry an explicit sample ID, and match the record's listed samples. Entry ownership, unresolved sample, and sample mismatch are rejected before any record front matter is written.
+- `doctor` separates associated, loose, and invalid manifest-like JSON files. Unreadable JSON, missing `entries` arrays, and missing `record_id` are reported with stable codes and remediation hints; loose manifest warnings include the best candidate record path when one exists.
+- Manifest dry-run output includes a read-only row-level diff: added entries, removed entries, changed fields (`sample_id`, `role`, `file_path`, `file_type`, `size_bytes`, `sha256`, `processed_from`, `software_version`, `notes`), and unchanged entries. Conflicting changes are reported, not auto-merged.
+- The updater dry-run classifies release-removed official files that were locally edited as `removed_modified`, separately from untouched removed files, changed release files, and locally modified common files.
+- Restoring a legacy or current archive warns explicitly about skipped runtime lock or transaction entries and advises reviewing stale locks or in-progress transactions before treating them as records.
+- Error envelopes preserve the original fields and add optional `module`, `field`, `hint`, and `suggestion` metadata for machine-readable diagnosis.
+- Added regression coverage for invalid manifest diagnostics, link validation failures, row-level manifest diffs, removed-modified upgrade classification, runtime archive warnings, and enriched error metadata.
+
 ## 1.5.4 — 2026-12-14
 
 - Metadata and Word exports run a shared finalized-record preflight before writing. A finalized record whose marker hash or linked manifest no longer verifies cannot be exported as a verified final copy unless `--allow-unverified` is explicitly supplied.

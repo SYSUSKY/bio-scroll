@@ -81,8 +81,10 @@ Structural checks (always on):
   transaction state (`pending` / `recovery_required`). Finalized records with
   no history directory are reported.
 - Manifest presence, readability, record-ID association, and sample
-  association. A manifest that exists but is not linked from any record is
-  reported as `MANIFEST_UNLINKED` so it can be linked or reviewed for removal.
+  association. Damaged JSON, a missing `entries` array, and a missing
+  `record_id` are reported as invalid manifests. A manifest that exists but is
+  not linked from any record is reported as `MANIFEST_UNLINKED` so it can be
+  linked or reviewed for removal.
 - `lab-ledger.csv` presence, required header columns, row width, duplicate
   IDs, read errors, path existence and ownership, status/date/recorder
   disagreements, absolute paths, record IDs that are not present in the

@@ -364,6 +364,7 @@ def release_diff(stage: Path, target: Path) -> dict[str, object]:
     ]
     previous = _inventory_hashes(read_install_inventory(target) or {})
     modified = []
+    removed_modified = []
     for rel in sorted(common):
         old_entry = previous.get(rel)
         if not old_entry:
@@ -371,9 +372,15 @@ def release_diff(stage: Path, target: Path) -> dict[str, object]:
         current = target / rel
         if current.is_file() and old_entry.get("sha256") != _sha256(current):
             modified.append(rel)
+    for rel in sorted(old_files - new_files):
+        old_entry = previous.get(rel)
+        current = target / rel
+        if old_entry and current.is_file() and old_entry.get("sha256") != _sha256(current):
+            removed_modified.append(rel)
     return {
         "added": sorted(new_files - old_files),
-        "removed": sorted(old_files - new_files),
+        "removed": sorted(set(old_files - new_files) - set(removed_modified)),
+        "removed_modified": removed_modified,
         "changed": changed,
         "modified": modified,
         "unchanged": len(common) - len(changed),
@@ -404,14 +411,23 @@ def prune_old_backups(target: Path, keep: int) -> list[tuple[str, int]]:
 def print_dry_run(target: Path, version: str, diff: dict[str, object], preserved: list[str], backup_hint: str) -> None:
     added = diff["added"]
     removed = diff["removed"]
+    removed_modified = diff["removed_modified"]
     changed = diff["changed"]
     modified = diff["modified"]
     print(f"Dry run: would install v{version} into {target}")
     print(
         f"Release files: {diff['total']} (added {len(added)}, removed {len(removed)}, "
-        f"changed {len(changed)}, locally modified {len(modified)}, unchanged {diff['unchanged']})"
+        f"removed locally modified {len(removed_modified)}, changed {len(changed)}, "
+        f"locally modified {len(modified)}, unchanged {diff['unchanged']})"
     )
-    for label, items in (("add", added), ("remove", removed), ("change", changed), ("locally modified", modified)):
+    labels = (
+        ("add", added),
+        ("remove", removed),
+        ("remove modified", removed_modified),
+        ("change", changed),
+        ("locally modified", modified),
+    )
+    for label, items in labels:
         for rel in items[:10]:
             print(f"  {label}: {rel}")
         if len(items) > 10:

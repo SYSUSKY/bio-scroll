@@ -61,13 +61,13 @@ class Reliability154(unittest.TestCase):
     def test_manifest_link_dry_run_apply_and_mismatch_rejection(self):
         record = self.root / "record.md"
         record.write_text(
-            "---\nrecord_id: LAB-20260102-01\nexperiment_type: Western blot\n---\n# Linked\n",
+            "---\nrecord_id: LAB-20260102-01\nsample_ids: S1\nexperiment_type: Western blot\n---\n# Linked\n",
             encoding="utf-8",
         )
         manifest = self.root / "data-manifest.json"
         manifest.write_text(json.dumps({
             "record_id": "LAB-20260102-01",
-            "entries": [{"file_path": "a.tif", "sample_id": "S1"}],
+            "entries": [{"record_id": "LAB-20260102-01", "file_path": "a.tif", "sample_id": "S1"}],
         }), encoding="utf-8")
 
         dry = link_manifest(record, manifest, dry_run=True)

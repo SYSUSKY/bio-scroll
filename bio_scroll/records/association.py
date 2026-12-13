@@ -8,7 +8,7 @@ from pathlib import Path
 from bio_scroll.core.frontmatter import parse_frontmatter, set_frontmatter_values
 from bio_scroll.core.lifecycle import atomic_write_text, final_marker_path
 from bio_scroll.records.discovery import discover_records
-from bio_scroll.records.manifest import load_manifest
+from bio_scroll.records.manifest import checked_manifest
 
 
 def _relative(base: Path, target: Path) -> str:
@@ -18,8 +18,13 @@ def _relative(base: Path, target: Path) -> str:
         return target.as_posix()
 
 
+def _looks_like_manifest(path: Path) -> bool:
+    name = path.name.lower()
+    return "manifest" in name or name.endswith("-manifest.json")
+
+
 def scan_manifests(root: Path) -> dict[str, list[dict[str, object]]]:
-    """Return associated and loose manifest JSON files under a project root."""
+    """Return associated, loose, and invalid manifest JSON files under a project."""
     root = root.expanduser().resolve()
     discovery = discover_records(root)
     declared: set[Path] = set()
@@ -33,21 +38,44 @@ def scan_manifests(root: Path) -> dict[str, list[dict[str, object]]]:
 
     associated: list[dict[str, object]] = []
     loose: list[dict[str, object]] = []
+    invalid: list[dict[str, object]] = []
     for path in sorted(root.rglob("*.json")):
         if any(part.startswith(".") for part in path.relative_to(root).parts):
             continue
+        rel = path.relative_to(root).as_posix()
         try:
             data = json.loads(path.read_text(encoding="utf-8-sig"))
-        except (OSError, UnicodeError, json.JSONDecodeError):
+        except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+            if _looks_like_manifest(path):
+                invalid.append({
+                    "path": rel,
+                    "record_id": "",
+                    "code": "MANIFEST_UNREADABLE",
+                    "message": str(exc),
+                })
             continue
         if not isinstance(data, dict) or not isinstance(data.get("entries"), list):
+            if _looks_like_manifest(path):
+                invalid.append({
+                    "path": rel,
+                    "record_id": "",
+                    "code": "MANIFEST_FORMAT",
+                    "message": "manifest must contain an entries array",
+                })
             continue
         rid = str(data.get("record_id", "")).strip()
         if not rid:
+            if _looks_like_manifest(path):
+                invalid.append({
+                    "path": rel,
+                    "record_id": "",
+                    "code": "MANIFEST_ID_MISSING",
+                    "message": "manifest record_id is missing",
+                })
             continue
         record_path = records[rid][0].relative_to(root).as_posix() if rid in records else ""
         item = {
-            "path": path.relative_to(root).as_posix(),
+            "path": rel,
             "record_id": rid,
             "entries": len(data["entries"]),
             "record_path": record_path,
@@ -56,7 +84,7 @@ def scan_manifests(root: Path) -> dict[str, list[dict[str, object]]]:
             associated.append(item)
         else:
             loose.append(item)
-    return {"associated": associated, "loose": loose}
+    return {"associated": associated, "loose": loose, "invalid": invalid}
 
 
 def link_manifest(record_path: Path, manifest_path: Path, *, dry_run: bool = False) -> dict[str, object]:
@@ -69,9 +97,7 @@ def link_manifest(record_path: Path, manifest_path: Path, *, dry_run: bool = Fal
     if not rid:
         raise ValueError("RECORD_ID_MISSING: a record_id is required before linking a manifest")
 
-    data = load_manifest(manifest)
-    if data["record_id"] != rid:
-        raise ValueError(f"MANIFEST_ID_MISMATCH: {data['record_id']} vs {rid}")
+    data = checked_manifest(manifest, fm)
     marker = final_marker_path(record, rid)
     if fm.get("status", "").strip() == "定稿" and marker.exists():
         raise ValueError("FINALIZED_RECORD_LOCKED: amend the finalized record before changing its manifest")

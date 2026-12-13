@@ -171,6 +171,65 @@ def _merge_manual_entries(old: dict, new: dict) -> tuple[dict, int]:
     return new, preserved
 
 
+DIFF_FIELDS = (
+    "sample_id",
+    "role",
+    "file_path",
+    "file_type",
+    "size_bytes",
+    "sha256",
+    "processed_from",
+    "software_version",
+    "notes",
+)
+
+
+def diff_manifests(old: dict, new: dict) -> dict[str, object]:
+    """Return a read-only row-level diff between two manifest documents."""
+    old_entries = {
+        _path_key(str(row.get("file_path", ""))): row
+        for row in old.get("entries", [])
+        if isinstance(row, dict) and row.get("file_path")
+    }
+    new_entries = {
+        _path_key(str(row.get("file_path", ""))): row
+        for row in new.get("entries", [])
+        if isinstance(row, dict) and row.get("file_path")
+    }
+    added: list[dict[str, object]] = []
+    removed: list[dict[str, object]] = []
+    changed: list[dict[str, object]] = []
+    unchanged = 0
+
+    for key, row in new_entries.items():
+        if key not in old_entries:
+            added.append({"file_path": str(row.get("file_path", "")), "changes": []})
+            continue
+        previous = old_entries[key]
+        changes = []
+        for field in DIFF_FIELDS:
+            old_value = previous.get(field, "")
+            new_value = row.get(field, "")
+            if str(old_value) != str(new_value):
+                changes.append({"field": field, "old": old_value, "new": new_value})
+        if changes:
+            changed.append({"file_path": str(row.get("file_path", "")), "changes": changes})
+        else:
+            unchanged += 1
+
+    for key, row in old_entries.items():
+        if key not in new_entries:
+            removed.append({"file_path": str(row.get("file_path", ""))})
+
+    return {
+        "added": added,
+        "removed": removed,
+        "changed": changed,
+        "unchanged": unchanged,
+        "total": len(new_entries),
+    }
+
+
 def _backup_manifest(out: Path) -> Path | None:
     """Keep a byte-for-byte copy of an existing manifest before replacement."""
     if not out.is_file():
@@ -360,22 +419,30 @@ def main(argv: list[str] | None = None) -> None:
                 old = None
         preserved = 0
         removed: list[str] = []
+        preview_diff: dict[str, object] | None = None
         if old is not None:
-            old_paths = {
-                _path_key(str(row.get("file_path", "")))
-                for row in old.get("entries", [])
-                if isinstance(row, dict)
-            }
-            new_paths = {
-                _path_key(str(row.get("file_path", "")))
-                for row in entries
-            }
-            removed = sorted(old_paths - new_paths)
+            preview_diff = diff_manifests(old, candidate)
+            removed = [row["file_path"] for row in preview_diff["removed"]]
             candidate, preserved = _merge_manual_entries(old, candidate)
 
         print(f"Candidate manifest: {out}")
         print(f"Entries: {len(entries)}")
         print(f"Preserved manual entries: {preserved}")
+        if preview_diff is not None:
+            print(
+                "Diff: "
+                f"added {len(preview_diff['added'])}, "
+                f"removed {len(preview_diff['removed'])}, "
+                f"changed {len(preview_diff['changed'])}, "
+                f"unchanged {preview_diff['unchanged']}"
+            )
+            for row in preview_diff["added"]:
+                print(f"  add: {row['file_path']}")
+            for row in preview_diff["removed"]:
+                print(f"  remove: {row['file_path']}")
+            for row in preview_diff["changed"]:
+                fields = ", ".join(change["field"] for change in row["changes"])
+                print(f"  change: {row['file_path']} ({fields})")
         if removed:
             print(f"Entries no longer linked: {len(removed)} (not retained)")
         if args.dry_run:

@@ -30,7 +30,16 @@ def classify_error(exc: BaseException) -> tuple[str, str, bool]:
     return "INTERNAL_ERROR", str(exc), False
 
 
-def error_payload(exc: BaseException, location: str = "", details: list[str] | None = None) -> dict[str, Any]:
+def error_payload(
+    exc: BaseException,
+    location: str = "",
+    details: list[str] | None = None,
+    *,
+    module: str = "",
+    field: str = "",
+    hint: str = "",
+    suggestion: str = "",
+) -> dict[str, Any]:
     code, message, recoverable = classify_error(exc)
     return {
         "schema_version": "1.0",
@@ -38,7 +47,11 @@ def error_payload(exc: BaseException, location: str = "", details: list[str] | N
         "error": code,
         "message": message,
         "location": location,
+        "module": module,
+        "field": field,
         "recoverable": recoverable,
+        "hint": hint,
+        "suggestion": suggestion,
         "details": details or [],
     }
 

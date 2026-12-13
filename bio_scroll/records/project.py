@@ -235,8 +235,10 @@ def restore(archive: Path, dest: Path, allow_legacy: bool = False) -> None:
             runtime = frozenset(name for name in names if _is_runtime_name(name))
             if runtime:
                 print(
-                    "[Warning] Skipped runtime entries: "
+                    "[Warning] Skipped runtime lock/transaction entries: "
                     + ", ".join(sorted(runtime))
+                    + ". Review the source archive before restoring; stale locks or "
+                    "in-progress transaction directories should not be treated as records."
                 )
             if BACKUP_MANIFEST not in names:
                 if not allow_legacy:

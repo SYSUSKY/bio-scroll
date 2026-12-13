@@ -38,7 +38,10 @@ def _call(entry, argv: list[str]) -> int:
     except SystemExit as exc:
         code = exc.code
         if code is not None and not isinstance(code, int):
-            print(code, file=sys.stderr)
+            if "--json" in argv:
+                print(format_error_json(error_payload(ValueError(str(code)), module="cli")))
+            else:
+                print(code, file=sys.stderr)
             return 1
         return 0 if code is None else code
 
@@ -247,16 +250,16 @@ def main(argv: list[str] | None = None) -> int:
         if isinstance(code, int):
             return code
         if "--json" in args:
-            print(format_error_json(error_payload(ValueError(str(code)))))
+            print(format_error_json(error_payload(ValueError(str(code)), module="cli")))
         else:
             print(str(code), file=sys.stderr)
         return 1
     except (OSError, ValueError, zipfile.BadZipFile, json.JSONDecodeError, RuntimeError) as exc:
+        payload = error_payload(exc, module="cli")
         if "--json" in args:
-            print(format_error_json(error_payload(exc)))
+            print(format_error_json(payload))
         else:
-            code, message, _ = error_payload(exc)["error"], error_payload(exc)["message"], error_payload(exc)["recoverable"]
-            print(f"{code}: {message}", file=sys.stderr)
+            print(f"{payload['error']}: {payload['message']}", file=sys.stderr)
         return 1
 
 

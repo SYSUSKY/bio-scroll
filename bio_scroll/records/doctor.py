@@ -34,6 +34,9 @@ _DOCTOR_HINTS = {
     "FINAL_MARKER_ORPHAN": "Remove the orphan marker only after confirming the record was deleted intentionally.",
     "MANIFEST_MISSING": "Fix the manifest field or create the declared file.",
     "MANIFEST_INVALID": "Repair the manifest JSON, then rerun doctor --deep.",
+    "MANIFEST_UNREADABLE": "Check the manifest file encoding and permissions, then restore a readable JSON copy.",
+    "MANIFEST_FORMAT": "Repair the manifest so it contains a record_id and an entries array.",
+    "MANIFEST_ID_MISSING": "Add record_id to the manifest before linking it to a record.",
     "MANIFEST_EMPTY": "Add a raw-data entry or remove the manifest field.",
     "MANIFEST_ID_MISMATCH": "Use a manifest whose record_id matches the record.",
     "MANIFEST_UNLINKED": "Link the loose manifest with `manifest link --record <record> --manifest <file>`, or remove it after review.",
@@ -526,14 +529,25 @@ def scan(directory: Path, deep: bool = False, strict: bool = False) -> dict:
 
     _scan_ledger(root, issues, set(ids), record_info)
 
-    for loose in scan_manifests(root)["loose"]:
+    manifests = scan_manifests(root)
+    for loose in manifests["loose"]:
+        candidate = f" (candidate record: {loose['record_path']})" if loose["record_path"] else ""
         issues.append(
             _issue(
                 root,
                 "MANIFEST_UNLINKED",
-                f"Manifest {loose['record_id']} is not linked from a record",
+                f"Manifest {loose['record_id']} is not linked from a record{candidate}",
                 Path(loose["path"]),
                 severity="warning",
+            )
+        )
+    for invalid_manifest in manifests["invalid"]:
+        issues.append(
+            _issue(
+                root,
+                str(invalid_manifest["code"]),
+                str(invalid_manifest["message"]),
+                Path(invalid_manifest["path"]),
             )
         )
 
