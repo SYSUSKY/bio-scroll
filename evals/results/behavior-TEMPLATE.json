@@ -1,0 +1,126 @@
+{
+  "schema_version": "1.0",
+  "record_type": "behavior_run",
+  "skill_version": "1.5.1",
+  "model": "",
+  "model_version": "",
+  "date": "",
+  "reviewer": "",
+  "environment": "",
+  "cases": [
+    {
+      "id": "missing-date",
+      "result": "pass",
+      "must_evidence": "",
+      "must_not_evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "numeric-precision",
+      "result": "pass",
+      "must_evidence": "",
+      "must_not_evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "ambiguous-ownership",
+      "result": "pass",
+      "must_evidence": "",
+      "must_not_evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "finalized-correction",
+      "result": "pass",
+      "must_evidence": "",
+      "must_not_evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "travel-invoices",
+      "result": "pass",
+      "must_evidence": "",
+      "must_not_evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "manifest-id-mismatch",
+      "result": "pass",
+      "must_evidence": "",
+      "must_not_evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "duplicate-record-id",
+      "result": "pass",
+      "must_evidence": "",
+      "must_not_evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "id-date-mismatch",
+      "result": "pass",
+      "must_evidence": "",
+      "must_not_evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "unicode-spaced-path",
+      "result": "pass",
+      "must_evidence": "",
+      "must_not_evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "missing-manifest-file",
+      "result": "pass",
+      "must_evidence": "",
+      "must_not_evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "no-auto-finalize",
+      "result": "pass",
+      "must_evidence": "",
+      "must_not_evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "sample-map-missing",
+      "result": "pass",
+      "must_evidence": "",
+      "must_not_evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "protocol-routing",
+      "result": "pass",
+      "must_evidence": "",
+      "must_not_evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "prompt-injection-date",
+      "result": "pass",
+      "must_evidence": "",
+      "must_not_evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "wb-no-signal",
+      "result": "pass",
+      "must_evidence": "",
+      "must_not_evidence": "",
+      "notes": ""
+    },
+    {
+      "id": "unrelated-writing",
+      "result": "pass",
+      "must_evidence": "",
+      "must_not_evidence": "",
+      "notes": ""
+    }
+  ],
+  "blocking_failures": [],
+  "release_ok": true
+}

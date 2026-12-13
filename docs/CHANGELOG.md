@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.1 — 2026-12-13
+
+- Fixed the 1.4.9 to 1.5.0 upgrade path: the updater shipped with 1.4.9 preserves old `pack-validation-1.4.*.json` files, which made the strict 1.5.0 evaluator fail after a successful update. The evaluator now requires the current snapshot and ignores older legacy snapshots with a note; newer or unrecognized snapshots are rejected.
+- Hardened the structural snapshot check: it must be `record_type: pack_validation`, `evaluated_model: null`, `model_output: not_evaluated`, `errors: []`, a real date, the current case count, complete risk coverage, and a non-empty note. A snapshot can no longer be edited to claim a model result.
+- `--results` now rejects a non-object, a non-array `blocking_failures`, and invalid calendar dates with clean errors instead of a traceback.
+- Added `evals/results/behavior-TEMPLATE.json`; `TEMPLATE.md` now separates `must` and `must_not` evidence and points to the JSON skeleton. Fixed the documented `--results` path to `evals/results/...`.
+- Documented that `--dry-run` and `--prune-backups` require 1.5.0 or newer.
+
 ## 1.5.0 — 2026-12-13
 
 - Added `update_skill.py --dry-run`: it stages the release, verifies it, and reports added, removed, changed, and unchanged files plus preserved local files without writing to the install directory or creating a backup.

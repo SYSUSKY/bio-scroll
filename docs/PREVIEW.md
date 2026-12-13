@@ -1,6 +1,6 @@
 # BioScroll Quick Start and Upgrade Notes
 
-Run all commands from the skill root. BioScroll never starts a network update on its own. Preview an update with `python scripts/update_skill.py --dry-run`, then install with `--apply`. An update ships bundled documentation with the new version and preserves local configuration, private templates, and personal files; the installer verifies required files before swapping directories and restores the previous install if its post-install check fails. Keep any project copy outside the skill directory before upgrading.
+Run all commands from the skill root. BioScroll never starts a network update on its own. Preview an update with `python scripts/update_skill.py --dry-run`, then install with `--apply`. These two flags require BioScroll 1.5.0 or newer; a 1.4.x install can update once with `--apply` and use them afterwards. An update ships bundled documentation with the new version and preserves local configuration, private templates, and personal files; the installer verifies required files before swapping directories and restores the previous install if its post-install check fails. Keep any project copy outside the skill directory before upgrading.
 
 If GitHub CLI, authentication, or network access is unavailable, do not retry the automatic updater. Download the release archive from the public repository in a browser, or manage the checkout through Git; compare `VERSION` and `docs/CHANGELOG.md`, and back up local records and institution settings before replacing the installation.
 
@@ -98,15 +98,15 @@ Only local files participate in hash checks. The optional updater requires GitHu
 
 ## Assistant evaluation
 
-`evals/` contains 16 structured cases for model behavior, covering fabricated dates and authors, changed precision, ambiguous file ownership, finalized-record edits, manifest or ID mismatches, Unicode paths, lifecycle rules, prompt injection, and routing. `scripts/check_evals.py` validates the pack, requires exactly one `pack-validation-<VERSION>.json` snapshot, and prints a manual run sheet; it does not call a model or claim a pass. A reviewed run can be checked against `assets/eval-run.schema.json`:
+`evals/` contains 16 structured cases for model behavior, covering fabricated dates and authors, changed precision, ambiguous file ownership, finalized-record edits, manifest or ID mismatches, Unicode paths, lifecycle rules, prompt injection, and routing. `scripts/check_evals.py` validates the pack and the current `pack-validation-<VERSION>.json` snapshot, and prints a manual run sheet; it does not call a model or claim a pass. Older snapshots preserved by a pre-1.5 updater are ignored with a note. A reviewed run can be checked against `assets/eval-run.schema.json`:
 
 ```sh
 python scripts/check_evals.py
 python scripts/check_evals.py --sheet > ../bioscroll-eval-sheet.md
-python scripts/check_evals.py --results results/behavior-example.json
+python scripts/check_evals.py --results evals/results/behavior-example.json
 ```
 
-A behavior record needs the model, model version, reviewer, per-case evidence, and `release_ok` consistent with the blocking cases. Record actual model output under `evals/results/` for a release review; never present a structural snapshot as a model pass.
+A behavior record needs the model, model version, reviewer, a real calendar date, per-case evidence, and `release_ok` consistent with the blocking cases. Start from `evals/results/behavior-TEMPLATE.json`, fill it, and validate the filled copy. Record actual model output under `evals/results/` for a release review; never present a structural snapshot as a model pass.
 
 ## Re-verification
 

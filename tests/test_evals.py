@@ -100,6 +100,53 @@ class EvaluationPack(unittest.TestCase):
         template = (ROOT / "evals" / "results" / "TEMPLATE.md").read_text(encoding="utf-8")
         for case in self.data["cases"]:
             self.assertIn(f'`{case["id"]}`', template)
+        skeleton = json.loads((ROOT / "evals" / "results" / "behavior-TEMPLATE.json").read_text(encoding="utf-8"))
+        self.assertEqual([case["id"] for case in skeleton["cases"]], [case["id"] for case in self.data["cases"]])
+        self.assertEqual(skeleton["skill_version"], (ROOT / "VERSION").read_text(encoding="utf-8").strip())
+        self.assertEqual(skeleton["date"], "")
+        self.assertTrue(all(case["must_evidence"] == "" for case in skeleton["cases"]))
+
+    def test_snapshot_accepts_legacy_but_checks_current_integrity(self):
+        version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+        snapshot = json.loads((ROOT / "evals/results" / f"pack-validation-{version}.json").read_text(encoding="utf-8"))
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            results = root / "results"
+            results.mkdir()
+            (root / "VERSION").write_text(version + "\n", encoding="utf-8")
+            (results / f"pack-validation-{version}.json").write_text(json.dumps(snapshot), encoding="utf-8")
+            (results / "pack-validation-1.4.9.json").write_text("{}", encoding="utf-8")
+            with mock.patch.object(check_evals, "RESULTS", results), mock.patch.object(check_evals, "VERSION_FILE", root / "VERSION"):
+                self.assertEqual(check_evals.validate_snapshot(cases=self.data), [])
+                self.assertEqual(check_evals.legacy_snapshots(), ["pack-validation-1.4.9.json"])
+                fake = dict(snapshot, evaluated_model="reviewed-model", model_output="answered")
+                (results / f"pack-validation-{version}.json").write_text(json.dumps(fake), encoding="utf-8")
+                errors = check_evals.validate_snapshot(cases=self.data)
+                self.assertTrue(any("evaluated_model must be null" in error for error in errors))
+                self.assertTrue(any("model_output must be not_evaluated" in error for error in errors))
+                malformed = dict(snapshot, cases=15, coverage=[], record_type="behavior_run")
+                (results / f"pack-validation-{version}.json").write_text(json.dumps(malformed), encoding="utf-8")
+                errors = check_evals.validate_snapshot(cases=self.data)
+                self.assertTrue(any("record_type must be pack_validation" in error for error in errors))
+                self.assertTrue(any("cases is 15" in error for error in errors))
+                self.assertTrue(any("coverage must list" in error for error in errors))
+                (results / f"pack-validation-{version}.json").write_text("[]", encoding="utf-8")
+                errors = check_evals.validate_snapshot(cases=self.data)
+                self.assertTrue(any("must be a JSON object" in error for error in errors))
+
+    def test_snapshot_requires_current_and_rejects_newer(self):
+        version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            results = root / "results"
+            results.mkdir()
+            (root / "VERSION").write_text(version + "\n", encoding="utf-8")
+            (results / "pack-validation-1.4.9.json").write_text("{}", encoding="utf-8")
+            (results / "pack-validation-9.9.9.json").write_text("{}", encoding="utf-8")
+            with mock.patch.object(check_evals, "RESULTS", results), mock.patch.object(check_evals, "VERSION_FILE", root / "VERSION"):
+                errors = check_evals.validate_snapshot(version=version, cases=self.data)
+        self.assertTrue(any("must contain" in error for error in errors))
+        self.assertTrue(any("newer than VERSION" in error for error in errors))
 
     def behavior_run(self) -> dict:
         version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
@@ -171,6 +218,18 @@ class EvaluationPack(unittest.TestCase):
         payload["model"] = ""
         errors = check_evals.validate_behavior_run(payload, self.data)
         self.assertTrue(any("model is required" in error for error in errors))
+
+    def test_behavior_run_rejects_invalid_date_and_malformed_types(self):
+        payload = self.behavior_run()
+        payload["date"] = "2026-99-99"
+        errors = check_evals.validate_behavior_run(payload, self.data)
+        self.assertTrue(any("real YYYY-MM-DD" in error for error in errors))
+        self.assertEqual(check_evals.validate_behavior_run([], self.data), ["behavior run must be a JSON object"])
+        payload = self.behavior_run()
+        payload["blocking_failures"] = 3
+        payload["release_ok"] = False
+        errors = check_evals.validate_behavior_run(payload, self.data)
+        self.assertTrue(any("array of case ids" in error for error in errors))
 
     def test_archived_pack_validation_matches_current_pack(self):
         snapshots = sorted((ROOT / "evals" / "results").glob("pack-validation-*.json"))

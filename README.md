@@ -6,9 +6,9 @@
 
 [快速体验与升级说明](docs/PREVIEW.md) · [变更记录](docs/CHANGELOG.md)
 
-**1.5.0 · 稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11–3.15。
+**1.5.1 · 稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11–3.15。
 
-版本变化见[变更记录](docs/CHANGELOG.md)。最近三版：1.4.8 修复缺 `SKILL.md` 的安装包被放行的问题；1.4.9 把 CI 扩到 Python 3.14 和 3.15；1.5.0 增加升级预演与备份剪枝、`doctor --json` 契约、行为评测归档校验和公开维护文件。
+版本变化见[变更记录](docs/CHANGELOG.md)。最近三版：1.4.9 把 CI 扩到 Python 3.14 和 3.15；1.5.0 增加升级预演与备份剪枝、`doctor --json` 契约、行为评测归档校验和公开维护文件；1.5.1 修复旧版升级留下的评测快照导致自检失败，并加固评测记录校验。
 
 内部结构见 [docs/refactor-1.1.3.md](docs/refactor-1.1.3.md)；记录生命周期与校验报告见 [docs/record-lifecycle.md](docs/record-lifecycle.md)、[docs/validation-report.md](docs/validation-report.md)；项目级检查与索引见 [docs/project-doctor.md](docs/project-doctor.md)、[docs/project-index.md](docs/project-index.md)。
 
@@ -92,7 +92,7 @@ python -m bio_scroll doctor <记录目录> --deep
 - 用 `evals/` 的 16 条结构化用例支持人工评测 AI 行为，覆盖编造信息、改写数值、误配文件或绕过定稿流程；`scripts/check_evals.py` 只校验用例完整性并生成人工运行清单，不代表模型已通过。
 - 用可选轻量决策日志记录方法替换、对照失败后的取舍、样本/异常值排除、阈值和分析范围；常规操作选择写在讨论思考，不单独建日志。
 - 校验内置记录配置、报告指南、设计清单和 Protocol 目录的结构、生命周期值与日期格式。
-- 检查配置的 GitHub 更新源（默认 `SYSUSKY/bio-scroll`）是否有新版本；可先 `--dry-run` 预演文件增删改，再下载、校验并保留备份地安装，确认后可用 `--prune-backups` 只保留最近若干份备份。
+- 检查配置的 GitHub 更新源（默认 `SYSUSKY/bio-scroll`）是否有新版本；1.5.0 及以上可先 `--dry-run` 预演文件增删改，再下载、校验并保留备份地安装，确认后可用 `--prune-backups` 只保留最近若干份备份。
 - 生成干净、已测试的 Release 压缩包，固定 ZIP 权限元数据，附带 SHA-256 校验值和解压后回归复验。
 
 ## 目录概览

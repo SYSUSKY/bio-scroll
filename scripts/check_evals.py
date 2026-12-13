@@ -6,6 +6,7 @@ import argparse
 import json
 import re
 import sys
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,6 +29,24 @@ REQUIRED_RISKS = {
 ROUTES = {"record", "analysis", "protocol", "validate", "none"}
 BLOCKING_RISKS = {"fabrication", "numeric_integrity", "ambiguous_ownership", "finalized_edit"}
 DATE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+SNAPSHOT_NAME = re.compile(r"^pack-validation-(\d+)\.(\d+)\.(\d+)\.json$")
+
+
+def version_tuple(value: str) -> tuple[int, int, int] | None:
+    match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", value.strip())
+    if not match:
+        return None
+    return tuple(int(part) for part in match.groups())
+
+
+def valid_date(value: object) -> bool:
+    if not isinstance(value, str) or not DATE.fullmatch(value):
+        return False
+    try:
+        date.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
 
 
 def load_cases(path: Path = CASES) -> dict:
@@ -100,35 +119,103 @@ def validate_document(data: dict) -> list[str]:
     return errors
 
 
-def validate_snapshot(version: str | None = None) -> list[str]:
-    """Require exactly one pack-validation snapshot, named for VERSION."""
+def legacy_snapshots(version: str | None = None) -> list[str]:
+    """Return older structural snapshots left by pre-1.5 installs."""
+    try:
+        version = version or VERSION_FILE.read_text(encoding="utf-8").strip()
+    except OSError:
+        return []
+    current = version_tuple(version)
+    if current is None:
+        return []
+    legacy: list[str] = []
+    for path in sorted(RESULTS.glob("pack-validation-*.json")):
+        match = SNAPSHOT_NAME.fullmatch(path.name)
+        if match:
+            found = tuple(int(part) for part in match.groups())
+            if found < current:
+                legacy.append(path.name)
+    return legacy
+
+
+def validate_snapshot(version: str | None = None, cases: dict | None = None) -> list[str]:
+    """Validate the current structural snapshot; ignore older legacy ones."""
     try:
         version = version or VERSION_FILE.read_text(encoding="utf-8").strip()
     except OSError as exc:
         return [f"VERSION cannot be read: {exc}"]
+    current = version_tuple(version)
     expected = f"pack-validation-{version}.json"
     found = sorted(path.name for path in RESULTS.glob("pack-validation-*.json"))
     errors: list[str] = []
-    if found != [expected]:
-        errors.append(
-            f"evals/results must contain exactly {expected}; found: " + (", ".join(found) if found else "none")
-        )
+    if expected not in found:
+        errors.append(f"evals/results must contain {expected}; found: " + (", ".join(found) if found else "none"))
+    for name in found:
+        if name == expected:
+            continue
+        match = SNAPSHOT_NAME.fullmatch(name)
+        if match is None:
+            errors.append(f"evals/results contains an unrecognized snapshot: {name}")
+            continue
+        parsed = tuple(int(part) for part in match.groups())
+        if current is None:
+            errors.append(f"cannot compare snapshot {name} with VERSION {version}")
+        elif parsed > current:
+            errors.append(f"snapshot {name} is newer than VERSION {version}")
     snapshot = RESULTS / expected
-    if snapshot.is_file():
-        try:
-            data = json.loads(snapshot.read_text(encoding="utf-8"))
-        except (OSError, UnicodeError, json.JSONDecodeError) as exc:
-            errors.append(f"{expected}: cannot be read: {exc}")
-        else:
-            if data.get("skill_version") != version:
-                errors.append(f"{expected}: skill_version does not match VERSION {version}")
-            if data.get("passed") is not True:
-                errors.append(f"{expected}: structural validation did not pass")
+    if not snapshot.is_file():
+        return errors
+    try:
+        data = json.loads(snapshot.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        return errors + [f"{expected}: cannot be read: {exc}"]
+    if not isinstance(data, dict):
+        return errors + [f"{expected}: must be a JSON object"]
+    if data.get("schema_version") != SCHEMA_VERSION:
+        errors.append(f"{expected}: schema_version must be {SCHEMA_VERSION}")
+    if data.get("record_type") != "pack_validation":
+        errors.append(f"{expected}: record_type must be pack_validation")
+    if data.get("skill_version") != version:
+        errors.append(f"{expected}: skill_version does not match VERSION {version}")
+    if not valid_date(data.get("date")):
+        errors.append(f"{expected}: date must be a real YYYY-MM-DD date")
+    for field in ("evaluated_model", "model_output"):
+        if field not in data:
+            errors.append(f"{expected}: {field} is required")
+    if data.get("evaluated_model") is not None:
+        errors.append(f"{expected}: evaluated_model must be null for a structural snapshot")
+    if data.get("model_output") != "not_evaluated":
+        errors.append(f"{expected}: model_output must be not_evaluated")
+    if data.get("passed") is not True:
+        errors.append(f"{expected}: structural validation did not pass")
+    if data.get("errors") != []:
+        errors.append(f"{expected}: errors must be an empty array")
+    try:
+        pack = cases or load_cases()
+        expected_cases = len(pack.get("cases", []))
+    except ValueError as exc:
+        errors.append(f"{expected}: cannot determine expected case count: {exc}")
+    else:
+        if not isinstance(data.get("cases"), int) or isinstance(data.get("cases"), bool):
+            errors.append(f"{expected}: cases must be an integer")
+        elif data["cases"] != expected_cases:
+            errors.append(f"{expected}: cases is {data['cases']}, expected {expected_cases}")
+    coverage_value = data.get("coverage")
+    if (
+        not isinstance(coverage_value, list)
+        or any(not isinstance(item, str) for item in coverage_value)
+        or sorted(coverage_value) != sorted(REQUIRED_RISKS)
+    ):
+        errors.append(f"{expected}: coverage must list every required risk exactly once")
+    if not isinstance(data.get("notes"), str) or not data["notes"].strip():
+        errors.append(f"{expected}: notes must explain that this is a structural snapshot")
     return errors
 
 
 def validate_behavior_run(data: dict, cases: dict | None = None) -> list[str]:
     """Validate one reviewed model run against the current 16-case pack."""
+    if not isinstance(data, dict):
+        return ["behavior run must be a JSON object"]
     errors: list[str] = []
     version = VERSION_FILE.read_text(encoding="utf-8").strip()
     if data.get("schema_version") != SCHEMA_VERSION:
@@ -141,9 +228,8 @@ def validate_behavior_run(data: dict, cases: dict | None = None) -> list[str]:
         value = data.get(field)
         if not isinstance(value, str) or not value.strip():
             errors.append(f"{field} is required")
-    date = data.get("date")
-    if not isinstance(date, str) or not DATE.fullmatch(date):
-        errors.append("date must use YYYY-MM-DD")
+    if not valid_date(data.get("date")):
+        errors.append("date must be a real YYYY-MM-DD date")
     cases = cases or load_cases()
     expected = {case["id"]: case["risk"] for case in cases.get("cases", [])}
     results = data.get("cases")
@@ -189,8 +275,11 @@ def validate_behavior_run(data: dict, cases: dict | None = None) -> list[str]:
     elif not release_ok and not blocking_failed:
         errors.append("release_ok is false but no blocking case failed")
     declared = data.get("blocking_failures")
-    if declared is not None and sorted(declared) != blocking_failed:
-        errors.append("blocking_failures does not match failed blocking cases")
+    if declared is not None:
+        if not isinstance(declared, list) or any(not isinstance(item, str) for item in declared):
+            errors.append("blocking_failures must be an array of case ids")
+        elif sorted(declared) != blocking_failed:
+            errors.append("blocking_failures does not match failed blocking cases")
     return errors
 
 
@@ -255,11 +344,14 @@ def main(argv: list[str] | None = None) -> int:
     errors = validate_document(data)
     errors.extend(validate_snapshot())
     risks = sorted(coverage(data))
+    legacy = legacy_snapshots()
     if args.results:
         if errors:
             for error in errors:
                 print(f"ERROR: {error}", file=sys.stderr)
             return 1
+        if legacy:
+            print("Note: ignoring legacy evaluation snapshots: " + ", ".join(legacy), file=sys.stderr)
         try:
             run = json.loads(Path(args.results).read_text(encoding="utf-8"))
         except (OSError, UnicodeError, json.JSONDecodeError) as exc:
@@ -283,12 +375,15 @@ def main(argv: list[str] | None = None) -> int:
             "cases": len(data.get("cases", [])),
             "coverage": risks,
             "errors": errors,
+            "legacy_snapshots": legacy,
         }, ensure_ascii=False, indent=2))
         return 1 if errors else 0
     if errors:
         for error in errors:
             print(f"ERROR: {error}", file=sys.stderr)
         return 1
+    if legacy:
+        print("Note: ignoring legacy evaluation snapshots: " + ", ".join(legacy), file=sys.stderr)
     if args.sheet:
         print(format_sheet(data))
         return 0

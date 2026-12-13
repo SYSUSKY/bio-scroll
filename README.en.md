@@ -6,9 +6,9 @@
 
 [Quick start](#three-minute-quickstart) · [Changelog](docs/CHANGELOG.md)
 
-**1.5.0 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11–3.15.
+**1.5.1 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11–3.15.
 
-See the [changelog](docs/CHANGELOG.md) for version history. The last three releases: 1.4.8 refuses installs whose staged release lacks `SKILL.md`; 1.4.9 extends CI to Python 3.14 and 3.15; 1.5.0 adds update dry-run and backup pruning, a `doctor --json` contract, behavior-run archiving checks, and public maintenance files.
+See the [changelog](docs/CHANGELOG.md) for version history. The last three releases: 1.4.9 extends CI to Python 3.14 and 3.15; 1.5.0 adds update dry-run and backup pruning, a `doctor --json` contract, behavior-run archiving checks, and public maintenance files; 1.5.1 fixes a stale evaluation snapshot left by older updaters and hardens behavior-run validation.
 
 Layout notes live in [docs/refactor-1.1.3.md](docs/refactor-1.1.3.md); record lifecycle and validation reports are in [docs/record-lifecycle.md](docs/record-lifecycle.md) and [docs/validation-report.md](docs/validation-report.md); project-level checks and indexing are in [docs/project-doctor.md](docs/project-doctor.md) and [docs/project-index.md](docs/project-index.md).
 
@@ -81,7 +81,7 @@ You can also start from [docs/PREVIEW.md](docs/PREVIEW.md); keep every record pr
 - Use 16 structured `evals/` cases to support human review of AI behavior, covering fabrication, numeric changes, file ownership, finalization, and routing; `scripts/check_evals.py` validates the pack and prints a manual run sheet. It does not assert that any model passed.
 - Record method substitutions, invalid-control outcomes, excluded samples, thresholds, and analysis-scope decisions in an optional lightweight decision log; ordinary routine choices stay in the discussion. The log captures rationale, evidence, and follow-up review.
 - Validate bundled profiles, reporting guidelines, design checklist, and protocol catalog schema, lifecycle values, and date formats.
-- Check the configured GitHub update source (default `SYSUSKY/bio-scroll`) for a newer release; preview added, removed, and changed files with `--dry-run`, then install with a verified backup, and optionally keep only the newest backups with `--prune-backups`.
+- Check the configured GitHub update source (default `SYSUSKY/bio-scroll`) for a newer release; on 1.5.0 or newer, preview added, removed, and changed files with `--dry-run`, then install with a verified backup, and optionally keep only the newest backups with `--prune-backups`.
 - Build a clean, tested release archive with fixed ZIP permission metadata, a SHA-256 checksum, and extracted-package regression verification.
 
 ## Repository layout
