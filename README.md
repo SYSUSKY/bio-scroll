@@ -6,9 +6,9 @@
 
 [快速体验与升级说明](docs/PREVIEW.md) · [变更记录](docs/CHANGELOG.md)
 
-**1.4.0 · 稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11+。
+**1.4.1 · 稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11+。
 
-内部结构见 [docs/refactor-1.1.3.md](docs/refactor-1.1.3.md)。1.2.0 新增 [结构化校验报告](docs/validation-report.md) 与 [记录生命周期](docs/record-lifecycle.md)；1.2.3 新增 [项目级 doctor](docs/project-doctor.md)、历史快照校验和[带清单的备份恢复](docs/backup-verification.md)；1.3.0 新增 `quickstart` 首次体验和更清楚的下一步提示；1.3.1 优化 `doctor` 可读报告与提示、`init` 空台账和 `quickstart` 失败清理；1.4.0 新增[项目索引 JSON](docs/project-index.md)、结构化搜索和 [AI 行为评测包](evals/README.md)。原有命令、人类可读输出和退出码保持兼容，JSON 只新增字段并稳定错误码。
+内部结构见 [docs/refactor-1.1.3.md](docs/refactor-1.1.3.md)。1.2.0 新增 [结构化校验报告](docs/validation-report.md) 与 [记录生命周期](docs/record-lifecycle.md)；1.2.3 新增 [项目级 doctor](docs/project-doctor.md)、历史快照校验和[带清单的备份恢复](docs/backup-verification.md)；1.3.0 新增 `quickstart` 首次体验和更清楚的下一步提示；1.3.1 优化 `doctor` 可读报告与提示、`init` 空台账和 `quickstart` 失败清理；1.4.0 新增[项目索引 JSON](docs/project-index.md)、结构化搜索和 [AI 行为评测包](evals/README.md)；1.4.1 加固 AI 评测校验器并修正兼容性说明：常规 `list`/`search` 输出保持兼容，空搜索词现在明确返回 `SEARCH_QUERY_EMPTY`（退出码 1），JSON 只新增字段并稳定错误码。
 
 ## 3 分钟体验
 

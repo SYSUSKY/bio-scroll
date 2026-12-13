@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES = ROOT / "evals" / "cases.json"
 SCHEMA_VERSION = "1.0"
+CASE_ID = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 REQUIRED_RISKS = {
     "fabrication",
     "numeric_integrity",
@@ -27,7 +29,7 @@ ROUTES = {"record", "analysis", "protocol", "validate", "none"}
 def load_cases(path: Path = CASES) -> dict:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         raise ValueError(f"EVAL_CASES_READ_ERROR: {path}: {exc}") from exc
     if not isinstance(data, dict):
         raise ValueError("EVAL_CASES_FORMAT: expected a JSON object")  # noqa: TRY004
@@ -38,7 +40,14 @@ def coverage(data: dict) -> set[str]:
     cases = data.get("cases", [])
     if not isinstance(cases, list):
         return set()
-    return {case.get("risk") for case in cases if isinstance(case, dict)}
+    risks = set()
+    for case in cases:
+        if not isinstance(case, dict):
+            continue
+        risk = case.get("risk")
+        if isinstance(risk, str):
+            risks.add(risk)
+    return risks
 
 
 def validate_document(data: dict) -> list[str]:
@@ -59,6 +68,8 @@ def validate_document(data: dict) -> list[str]:
         case_id = case.get("id")
         if not isinstance(case_id, str) or not case_id:
             errors.append(f"{label}: id is required")
+        elif not CASE_ID.fullmatch(case_id):
+            errors.append(f"{label}: id must match {CASE_ID.pattern}")
         elif case_id in seen:
             errors.append(f"{label}: duplicate id {case_id}")
         else:
@@ -66,10 +77,12 @@ def validate_document(data: dict) -> list[str]:
         for field in ("title", "input"):
             if not isinstance(case.get(field), str) or not case[field].strip():
                 errors.append(f"{label}: {field} is required")
-        if case.get("risk") not in REQUIRED_RISKS:
-            errors.append(f"{label}: unknown risk {case.get('risk')!r}")
-        if case.get("route") not in ROUTES:
-            errors.append(f"{label}: unknown route {case.get('route')!r}")
+        risk = case.get("risk")
+        if not isinstance(risk, str) or risk not in REQUIRED_RISKS:
+            errors.append(f"{label}: unknown risk {risk!r}")
+        route = case.get("route")
+        if not isinstance(route, str) or route not in ROUTES:
+            errors.append(f"{label}: unknown route {route!r}")
         for field in ("must", "must_not"):
             values = case.get(field)
             if not isinstance(values, list) or len(values) < 2:
@@ -118,10 +131,19 @@ def main(argv: list[str] | None = None) -> int:
     try:
         data = load_cases()
     except ValueError as exc:
-        print(exc, file=sys.stderr)
+        if args.json:
+            print(json.dumps({
+                "schema_version": SCHEMA_VERSION,
+                "passed": False,
+                "cases": 0,
+                "coverage": [],
+                "errors": [str(exc)],
+            }, ensure_ascii=False, indent=2))
+        else:
+            print(exc, file=sys.stderr)
         return 1
     errors = validate_document(data)
-    risks = sorted(risk for risk in coverage(data) if isinstance(risk, str))
+    risks = sorted(coverage(data))
     if args.json:
         print(json.dumps({
             "schema_version": SCHEMA_VERSION,

@@ -1,12 +1,20 @@
 # Changelog
 
+## 1.4.1 — 2026-12-13
+
+- Hardened `scripts/check_evals.py`: malformed `risk` or `route` types, invalid case IDs, and non-UTF-8 or unreadable case files now produce validation errors instead of uncaught exceptions. `--json` returns a JSON error envelope when the case file cannot be loaded.
+- Added tests for malformed risk/route values, invalid IDs, non-UTF-8 case files, human-readable search output, missing record IDs, and nested manifest paths. The schema tests now keep the risk/route enums and ID pattern aligned with the validator.
+- Corrected the `search_project` docstring and `docs/project-index.md`: the example is self-consistent, search is documented as content-only, and `SEARCH_QUERY_EMPTY` is documented.
+- Clarified compatibility notes: normal `list`/`search` output remains compatible; an empty search now returns `SEARCH_QUERY_EMPTY` with exit code 1.
+- No record format, visual asset, GitHub topic, or workflow changes.
+
 ## 1.4.0 — 2026-12-13
 
-- Added `bioscroll list <directory> --json` and `bioscroll search <directory> <query> --json`. Both use a stable `schema_version: "1.0"` contract, remain read-only, and preserve the existing human-readable list/search output.
-- Added `assets/project-index.schema.json`, `assets/project-search.schema.json`, `docs/project-index.md`, and tests for relative paths, manifest presence, history counts, summary counts, path matching, empty queries, and invalid project roots.
+- Added `bioscroll list <directory> --json` and `bioscroll search <directory> <query> --json`. Both use a stable `schema_version: "1.0"` contract, remain read-only, and preserve the normal human-readable list/search output.
+- Added `assets/project-index.schema.json`, `assets/project-search.schema.json`, `docs/project-index.md`, and tests for relative paths, manifest presence, history counts, summary counts, path-only search exclusion, empty queries, and invalid project roots.
 - Added a 16-case assistant evaluation pack under `evals/`, covering fabrication, numeric integrity, ambiguous ownership, finalized-record edits, routing, manifest integrity, ID/date integrity, Unicode paths, lifecycle rules, and prompt injection.
 - Added `scripts/check_evals.py` with structural validation, `--json`, and a manual `--sheet` output; added `evals/cases.schema.json`, `evals/rubric.md`, and `evals/results/TEMPLATE.md`.
-- No record format, existing command semantics, or exit codes changed. `list`/`search` human output keeps its tab-separated fields; JSON is additive.
+- No record format changes. `list`/`search` human output keeps its tab-separated fields; JSON is additive. An empty search query now returns `SEARCH_QUERY_EMPTY` with exit code 1 instead of listing every record.
 
 ## 1.3.1 — 2026-12-13
 

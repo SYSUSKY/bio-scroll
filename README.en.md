@@ -6,9 +6,9 @@
 
 [Quick start](#three-minute-quickstart) · [Changelog](docs/CHANGELOG.md)
 
-**1.4.0 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11+.
+**1.4.1 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11+.
 
-A dual-module wet-lab biology skill for experimental records, result analysis, protocol lookup, and experiment planning, with a shared knowledge base, foundational theory notes, writing-theory guide, key-resource and specialized operation tables, reporting-guideline mapping, raw-data manifest, protocol lifecycle, and design checklist. 1.2.3 adds a project-level `doctor`, history verification, and backups with a verifiable file manifest; 1.3.0 adds a one-command `quickstart` and clearer next-step hints; 1.3.1 improves `doctor` human-readable hints, the `init` ledger, and `quickstart` failure cleanup; 1.4.0 adds a [project index JSON](docs/project-index.md), structured search, and an [AI behavior evaluation pack](evals/README.md).
+A dual-module wet-lab biology skill for experimental records, result analysis, protocol lookup, and experiment planning, with a shared knowledge base, foundational theory notes, writing-theory guide, key-resource and specialized operation tables, reporting-guideline mapping, raw-data manifest, protocol lifecycle, and design checklist. 1.2.3 adds a project-level `doctor`, history verification, and backups with a verifiable file manifest; 1.3.0 adds a one-command `quickstart` and clearer next-step hints; 1.3.1 improves `doctor` human-readable hints, the `init` ledger, and `quickstart` failure cleanup; 1.4.0 adds a [project index JSON](docs/project-index.md), structured search, and an [AI behavior evaluation pack](evals/README.md); 1.4.1 hardens the AI evaluation validator and clarifies compatibility: normal `list`/`search` output remains compatible, while an empty search now returns `SEARCH_QUERY_EMPTY` (exit code 1); JSON is additive with stable error codes.
 
 ## Three-minute quickstart
 

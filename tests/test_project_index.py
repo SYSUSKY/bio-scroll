@@ -105,6 +105,46 @@ class ProjectIndex(unittest.TestCase):
         self.assertIn(str(self.record_a), text)
         self.assertIn("LAB-20260103-01", text)
 
+    def test_search_human_output_keeps_paths(self):
+        output = io.StringIO()
+        with redirect_stdout(output):
+            status = bioscroll.run(["search", str(self.root), "曝光"])
+        self.assertEqual(status, 0)
+        text = output.getvalue()
+        self.assertIn("LAB-20260103-01", text)
+        self.assertIn(str(self.record_b), text)
+        self.assertNotIn("LAB-20260102-01", text)
+
+    def test_missing_record_id_is_tolerated(self):
+        path = self.experiments / "no-id.md"
+        path.write_text(
+            "---\nexperiment_type: Western blot\nstatus: 草稿\n---\n# Without ID\n",
+            encoding="utf-8",
+        )
+        index = build_index(self.root)
+        entry = next(item for item in index["records"] if item["path"] == "experiments/no-id.md")
+        self.assertEqual(entry["record_id"], "")
+        self.assertEqual(entry["history_count"], 0)
+
+    def test_nested_manifest_path_is_project_relative(self):
+        nested = self.experiments / "nested"
+        nested.mkdir()
+        data_dir = self.root / "data"
+        data_dir.mkdir()
+        (data_dir / "manifest.json").write_text(
+            json.dumps({"record_id": "LAB-20260104-01", "entries": []}),
+            encoding="utf-8",
+        )
+        (nested / "nested.md").write_text(
+            "---\nrecord_id: LAB-20260104-01\nexperiment_type: Western blot\n"
+            "manifest: ../../data/manifest.json\n---\n# Nested\n",
+            encoding="utf-8",
+        )
+        index = build_index(self.root)
+        entry = next(item for item in index["records"] if item["path"] == "experiments/nested/nested.md")
+        self.assertEqual(entry["manifest"], "data/manifest.json")
+        self.assertTrue(entry["manifest_exists"])
+
     def test_search_json_and_no_path_match(self):
         result = search_project(self.root, "曝光")
         self.assertEqual(result["query"], "曝光")

@@ -1,6 +1,6 @@
-# BioScroll 1.4.0 Quick Start and Upgrade Notes
+# BioScroll 1.4.1 Quick Start and Upgrade Notes
 
-Copy a project before upgrading from 1.3.x. Run all commands from the skill root. BioScroll never starts a network update on its own.
+Copy a project before upgrading from 1.4.x. Run all commands from the skill root. BioScroll never starts a network update on its own. 1.4.1 is a small patch: normal `list` and `search` output is unchanged; an empty search query now returns `SEARCH_QUERY_EMPTY` with exit code 1.
 
 ## First run
 

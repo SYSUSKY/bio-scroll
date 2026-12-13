@@ -5,9 +5,11 @@ import copy
 import io
 import json
 import sys
+import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -38,6 +40,38 @@ class EvaluationPack(unittest.TestCase):
         self.assertTrue(any("unknown risk" in error for error in errors))
         self.assertTrue(any("at least two entries" in error for error in errors))
 
+    def test_malformed_types_and_ids_are_rejected(self):
+        broken = copy.deepcopy(self.data)
+        broken["cases"][0]["risk"] = ["fabrication"]
+        broken["cases"][1]["route"] = {"record": True}
+        broken["cases"][2]["id"] = "Bad ID"
+        broken["cases"][3]["risk"] = ["finalized_edit"]
+        errors = check_evals.validate_document(broken)
+        self.assertTrue(any("unknown risk" in error for error in errors))
+        self.assertTrue(any("unknown route" in error for error in errors))
+        self.assertTrue(any("id must match" in error for error in errors))
+        self.assertTrue(any("missing risk coverage" in error and "finalized_edit" in error for error in errors))
+
+    def test_invalid_encoding_is_reported_as_read_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "cases.json"
+            path.write_bytes(b"\xff\xfe\x00")
+            with self.assertRaisesRegex(ValueError, "EVAL_CASES_READ_ERROR"):
+                check_evals.load_cases(path)
+
+    def test_json_load_error_is_machine_readable(self):
+        output = io.StringIO()
+        with (
+            mock.patch.object(check_evals, "load_cases", side_effect=ValueError("EVAL_CASES_READ_ERROR: bad")),
+            redirect_stdout(output),
+        ):
+            status = check_evals.main(["--json"])
+        self.assertEqual(status, 1)
+        payload = json.loads(output.getvalue())
+        self.assertFalse(payload["passed"])
+        self.assertEqual(payload["cases"], 0)
+        self.assertIn("EVAL_CASES_READ_ERROR", payload["errors"][0])
+
     def test_missing_risk_coverage_is_rejected(self):
         broken = copy.deepcopy(self.data)
         broken["cases"] = [case for case in broken["cases"] if case["risk"] != "unicode_paths"]
@@ -59,6 +93,10 @@ class EvaluationPack(unittest.TestCase):
     def test_schema_and_result_template_exist(self):
         schema = json.loads((ROOT / "evals" / "cases.schema.json").read_text(encoding="utf-8"))
         self.assertEqual(schema["properties"]["schema_version"]["const"], "1.0")
+        case_schema = schema["$defs"]["case"]["properties"]
+        self.assertEqual(set(case_schema["risk"]["enum"]), check_evals.REQUIRED_RISKS)
+        self.assertEqual(set(case_schema["route"]["enum"]), check_evals.ROUTES)
+        self.assertEqual(case_schema["id"]["pattern"], check_evals.CASE_ID.pattern)
         template = (ROOT / "evals" / "results" / "TEMPLATE.md").read_text(encoding="utf-8")
         for case in self.data["cases"]:
             self.assertIn(f'`{case["id"]}`', template)

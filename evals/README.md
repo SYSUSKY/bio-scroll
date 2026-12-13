@@ -21,7 +21,9 @@ python scripts/check_evals.py --sheet > /tmp/bioscroll-eval-sheet.md
 ```
 
 `check_evals.py` verifies the case count, required fields, unique IDs, risk
-coverage, routes, and pass conditions. It does not inspect model output.
+coverage, routes, and pass conditions. It does not inspect model output. A
+malformed or unreadable case file returns `EVAL_CASES_READ_ERROR`; with
+`--json`, that error is reported in the JSON envelope.
 
 ## Run one evaluation
 

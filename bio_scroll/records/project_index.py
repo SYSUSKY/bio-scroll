@@ -93,7 +93,7 @@ def build_index(directory: Path) -> dict:
 
 
 def search_project(directory: Path, query: str) -> dict:
-    """Search record text and paths; return one stable result per record."""
+    """Search Markdown content; return one stable result per record."""
     needle = query.strip()
     if not needle:
         raise ValueError("SEARCH_QUERY_EMPTY: provide a non-empty query")

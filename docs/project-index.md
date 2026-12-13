@@ -28,12 +28,12 @@ python -m bio_scroll search ../bioscroll-demo "WB"
   "schema_version": "1.0",
   "root": "/path/to/project",
   "summary": {
-    "records": 2,
+    "records": 1,
     "draft": 1,
-    "finalized": 1,
+    "finalized": 0,
     "other": 0,
     "manifests": 1,
-    "history_snapshots": 3
+    "history_snapshots": 0
   },
   "records": [
     {
@@ -102,14 +102,24 @@ One match is returned per record. The first matching line is reported.
 Search is a case-insensitive substring match over the full Markdown file,
 including front matter. It is intended for local discovery, not full-text
 ranking. The excerpt is whitespace-normalized and limited to 240 characters.
-The search does not match a path unless the same text also appears in the file.
+Search reads file content only: a string that appears only in a file path does
+not match. A blank or whitespace-only query returns `SEARCH_QUERY_EMPTY` with
+exit code 1.
 
 The JSON Schema is
 [assets/project-search.schema.json](../assets/project-search.schema.json).
 
+## Errors
+
+Invalid input exits with code 1 and prints `PROJECT_NOT_FOUND`,
+`PROJECT_SCAN_ERROR`, or `SEARCH_QUERY_EMPTY` with a short message. JSON output
+is only printed for a successful scan.
+
 ## Compatibility
 
-`list --json` and `search --json` are new optional surfaces. Existing
-`list`, `search`, `validate`, `doctor`, and lifecycle command behavior is
-unchanged. A project with no records returns an empty `records` array and zero
-counts; it is not an error for the index command.
+`list --json` and `search --json` are new optional surfaces. The normal
+tab-separated `list` and `search` output is unchanged; an empty search query
+now returns `SEARCH_QUERY_EMPTY` with exit code 1 instead of listing every
+record. `validate`, `doctor`, and lifecycle command behavior is unchanged. A
+project with no records returns an empty `records` array and zero counts; it is
+not an error for the index command.
