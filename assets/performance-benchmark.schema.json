@@ -28,9 +28,11 @@
   "$defs": {
     "scale": {
       "type": "object",
-      "required": ["records", "runs", "commands"],
+      "required": ["records", "manifests", "snapshots", "runs", "commands"],
       "properties": {
         "records": {"type": "integer", "minimum": 0},
+        "manifests": {"type": "integer", "minimum": 0},
+        "snapshots": {"type": "integer", "minimum": 0},
         "runs": {"type": "integer", "minimum": 1},
         "commands": {
           "type": "array",

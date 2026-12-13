@@ -237,6 +237,17 @@ def is_stale_pack_snapshot(rel: Path) -> bool:
     return len(rel.parts) == 3 and rel.parts[:2] == ("evals", "results") and bool(PACK_SNAPSHOT.match(rel.parts[2]))
 
 
+def prune_stale_pack_snapshots(stage: Path, version: str) -> None:
+    """Keep only the current pack-validation snapshot in an install stage."""
+    results = stage / "evals" / "results"
+    if not results.is_dir():
+        return
+    current = f"pack-validation-{version}.json"
+    for path in results.glob("pack-validation-*.json"):
+        if path.name != current:
+            path.unlink()
+
+
 def preserve_local_files(target: Path, stage: Path, copy: bool = True) -> list[str]:
     """Copy local-only files into the stage and return what was preserved.
 
@@ -511,6 +522,7 @@ def install_skill(
         # Check the release itself before merging local files, so a broken
         # release cannot be masked by leftover copies in the live directory.
         verify_stage(stage)
+        prune_stale_pack_snapshots(stage, version)
         diff = release_diff(stage, target) if target.exists() else None
         if target.exists():
             preserved = preserve_local_files(target, stage, copy=not dry_run)

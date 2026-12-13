@@ -66,7 +66,7 @@ python -m bio_scroll restore ../bioscroll-demo-backup.zip ../bioscroll-demo-rest
 
 `doctor` checks IDs and dates, duplicate IDs, final markers, history snapshots, manifest association, and the ledger. `--deep` also verifies manifest file sizes and SHA-256; `--strict` treats warnings as failures. `validate` still checks record content; the two commands are complementary.
 
-For a machine-readable inventory, use `list --json`; for structured search, use `search --json`. Both are read-only and return `schema_version: "1.0"`. The index includes `record_id`, `date`, `experiment_type`, `status`, `path`, manifest presence, finalization state, and snapshot count. `search` returns one match per record, with the first matching line and a short excerpt.
+For a machine-readable inventory, use `list --json`; for structured search, use `search --json`. Both are read-only and return `schema_version: "1.0"`. The index includes `record_id`, `date`, `experiment_type`, `status`, `path`, manifest presence, finalization state, and snapshot count. Each search match reports match count, matched text, offsets, and one-line context before and after the match. `search` supports `--context N`, `--limit N`, and `--case-sensitive`; one matching record is returned per record.
 
 ```sh
 python -m bio_scroll list ../bioscroll-demo --json > ../project-index.json
@@ -74,6 +74,8 @@ python -m bio_scroll search ../bioscroll-demo "WB" --json > ../project-search.js
 ```
 
 The contracts are documented in [docs/project-index.md](project-index.md) and in `assets/project-index.schema.json` plus `assets/project-search.schema.json`. These commands do not replace `doctor`: `manifest_exists` only checks presence, not ownership, hashes, or sizes.
+
+The local benchmark script `scripts/benchmark_project.py` generates anonymous synthetic records and measures read-only list, search, doctor, history-chain, and handoff scans. Its report records elapsed time, allocation peak, RSS when available, read counts, cache hits, manifest count, and history-snapshot count. It runs entirely on local files; BioScroll does not write a persistent search index or database.
 
 New backups contain `backup-manifest.json`. Restore verifies every member's size and SHA-256 before copying; a missing member, tampering, or an unsafe path is rejected. Older backups without a manifest still use the compatibility path. Archives are not encrypted; protect them like the source data.
 

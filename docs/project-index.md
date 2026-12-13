@@ -134,10 +134,10 @@ The JSON Schema is
 `scripts/benchmark_project.py` generates anonymous synthetic records and measures
 the read-only list, search, doctor, history chain, and handoff scans. It records
 median elapsed time, Python allocation peak, RSS when available, text/byte
-reads, and cache hits.
+reads, cache hits, declared manifest count, and committed history-snapshot count.
 
 ```bash
-python scripts/benchmark_project.py --records 100,1000,10000 --runs 3 --out evals/results/performance-1.7.0.json
+python scripts/benchmark_project.py --records 100,1000,10000 --runs 3 --out evals/results/performance-1.7.1.json
 ```
 
 The benchmark runs entirely on local files and does not call the network. The

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.7.1 — 2026-12-14
+
+- Directory-level `validate` and ledger `rebuild` reuse the shared read-only project snapshot. `rebuild` uses the cached record title instead of rereading record Markdown, while the historical `(path, front_matter)` tuple input remains accepted.
+- Benchmark reports now record `manifests` and `snapshots` for each record scale, alongside records, runs, command timings, memory, RSS, read counts, and cache hits.
+- Documentation clarifies that local scans release their in-memory cache after the process exits: no persistent search index, inverted index, database, service configuration, or account data is written.
+- `PREVIEW.md` documents the current match context fields, search options, and local benchmark; `project-layout.md` records the local read-only scan boundary; `project-index.md` describes manifest and snapshot benchmark counts.
+- The install stage keeps only the current pack-validation snapshot and prunes archived structural eval snapshots from the staged copy.
+- Added 1.7.1 rebuild/legacy compatibility and benchmark-count contract tests. The release continues to keep the local, lightweight, pure-CLI boundary.
+
 ## 1.7.0 — 2026-12-14
 
 - Added a read-only project snapshot shared by one CLI command. Discovery, front matter, title, history entries, decoded text, and raw bytes are lazily cached; `list`, `search`, `doctor`, project history chain, ledger reconcile, manifest association, and handoff reuse the same pass instead of repeatedly scanning and rereading Markdown files.
