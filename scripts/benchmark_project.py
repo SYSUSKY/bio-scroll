@@ -122,8 +122,12 @@ def _measure(command: str, root: Path, runs: int) -> dict:
 
 def _benchmark_scale(root: Path, records: int, runs: int) -> dict:
     commands = ["list", "search", "doctor", "history", "handoff"]
+    snapshot = load_snapshot(root)
+    index = build_index(root, snapshot=snapshot, body_policy="metadata")
     return {
         "records": records,
+        "manifests": index["summary"]["manifests"],
+        "snapshots": index["summary"]["history_snapshots"],
         "runs": runs,
         "commands": [_measure(command, root, runs) for command in commands],
     }

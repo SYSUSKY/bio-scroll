@@ -322,6 +322,10 @@ class JsonContracts(unittest.TestCase):
         payload = json.loads(out.read_text(encoding="utf-8"))
         schema = self.load("performance-benchmark")
         self.assertEqual(check(payload, schema, schema), [])
+        scale = payload["scales"][0]
+        self.assertEqual(scale["records"], 3)
+        self.assertGreaterEqual(scale["manifests"], 0)
+        self.assertGreaterEqual(scale["snapshots"], 0)
 
 
 if __name__ == "__main__":

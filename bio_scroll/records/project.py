@@ -273,19 +273,24 @@ def rebuild(directory: Path, records: list, output: Path) -> None:
     """Rebuild the ledger CSV from discovered records."""
     seen, rows = set(), []
     base = output.parent if directory.resolve().is_relative_to(output.parent.resolve()) else directory
-    for path, fm in records:
+    for record in records:
+        if hasattr(record, "title"):
+            path, fm = record.path, record.fm
+            title = record.title()
+        else:
+            path, fm = record
+            title = next(
+                (
+                    line[2:].strip().split("——", 1)[-1]
+                    for line in path.read_text(encoding="utf-8").splitlines()
+                    if line.startswith("# ")
+                ),
+                "",
+            )
         rid = fm.get("record_id", "")
         if not RECORD_ID.fullmatch(rid) or rid in seen:
             raise ValueError(f"Invalid or duplicate record_id at {path}")
         seen.add(rid)
-        title = next(
-            (
-                line[2:].strip().split("——", 1)[-1]
-                for line in path.read_text(encoding="utf-8").splitlines()
-                if line.startswith("# ")
-            ),
-            "",
-        )
         rows.append(
             [
                 rid,

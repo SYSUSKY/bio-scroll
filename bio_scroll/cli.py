@@ -19,7 +19,6 @@ from bio_scroll.records import ledger_reconcile, transactions
 from bio_scroll.records import manifest as manifest_tool
 from bio_scroll.records import quickstart as quickstart_project
 from bio_scroll.records import validate as validate_record
-from bio_scroll.records.discovery import discover_records
 from bio_scroll.records.doctor_output import format_report, quote_path
 from bio_scroll.records.history import snapshot, verification_failures, verify_history
 from bio_scroll.records.history_chain import project_chain, record_chain
@@ -31,6 +30,7 @@ from bio_scroll.records.lifecycle import (
 )
 from bio_scroll.records.project import backup, init_project, rebuild, restore
 from bio_scroll.records.project_index import build_index, search_project
+from bio_scroll.records.project_snapshot import load_snapshot
 
 
 def _call(entry, argv: list[str]) -> int:
@@ -337,7 +337,8 @@ def run(argv: list[str]) -> int:
             return _call(validate_record.main, [*flags, str(args.directory)])
         if not args.directory.is_dir():
             raise ValueError("Missing record directory")
-        discovery = discover_records(args.directory)
+        project_snapshot = load_snapshot(args.directory)
+        discovery = project_snapshot.discovery_dict()
         records = discovery["records"]
         if discovery["errors"] and args.json:
             print(json.dumps({
@@ -354,7 +355,8 @@ def run(argv: list[str]) -> int:
                 print('{"schema_version":"1.0","passed":false,"summary":{"records":0,"errors":0,"warnings":0,"suggestions":0},"records":[],"error":"NO_RECORDS"}' if args.json else "No records")
                 return 1
             flags = ["--strict"] + (["--json"] if args.json else [])
-            return _call(validate_record.main, [*flags, *(str(path) for path, _ in records)])
+            record_paths = [record.path for record in records]
+            return _call(validate_record.main, [*flags, *map(str, record_paths)])
         rebuild(args.directory, records, args.out)
     return 0
 

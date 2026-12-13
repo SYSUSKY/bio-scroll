@@ -6,9 +6,9 @@
 
 [Quick start](#three-minute-quickstart) · [Changelog](docs/CHANGELOG.md)
 
-**1.7.0 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11–3.15.
+**1.7.1 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11–3.15.
 
-Version 1.7.0 improves local scan and search performance: one read-only project snapshot is shared by list, search, doctor, history chain, ledger, manifest association, and handoff, removing repeated discovery and rereading. Search reports match positions, matched text, and context lines, and a local benchmark covers 100 / 1,000 / 10,000-record projects. The release stays pure CLI with lightweight dependencies; no database, server, account system, or GUI is introduced. See the [changelog](docs/CHANGELOG.md).
+Version 1.7.1 closes the remaining local scan-reuse paths from 1.7.0: directory validation and ledger rebuilding share the same snapshot title cache, and benchmark reports record manifest and history-snapshot counts. The release stays pure CLI with lightweight dependencies; no database, persistent search index, server, account system, or GUI is introduced. See the [changelog](docs/CHANGELOG.md).
 
 Single-section CSV exports default to `<record>.metadata.<section>.csv`. Pick a new output path for repeat exports. For projects with multiple old ledgers, back up the project and reconcile notes and cancelled IDs before consolidating the ledgers.
 
