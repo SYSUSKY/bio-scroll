@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.9 — 2026-12-13
+
+- CI now covers Python 3.14 and 3.15 on Ubuntu and Windows. A compatibility branch ran all ten jobs green before the matrix change merged, and the README states the tested range (3.11–3.15).
+- CI cancels superseded runs on the same branch and caches pip downloads, so repeated pushes no longer queue redundant matrices.
+- Added a regression test that plants `.DS_Store` inside a whitelisted directory and asserts the release copy skips it.
+- `docs/PREVIEW.md` no longer says a new version "does not take over an old folder"; it states that the updater acts only on `--install-dir`, never searches for other copies, and that old `bio-scroll.backup-*` folders are removed by the user.
+
 ## 1.4.8 — 2026-12-13
 
 - Fixed `verify_stage` returning early when a staged release lacked `SKILL.md`, which let an install without the skill entry point proceed and report success. The check now rejects any missing required file and leaves the existing installation untouched; a regression test covers the case.

@@ -6,9 +6,9 @@
 
 [快速体验与升级说明](docs/PREVIEW.md) · [变更记录](docs/CHANGELOG.md)
 
-**1.4.8 · 稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11+。
+**1.4.9 · 稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11–3.15。
 
-版本变化见[变更记录](docs/CHANGELOG.md)。最近三版：1.4.6 修复自动升级删除 README 的缺陷，并把 JSON 输出纳入契约测试；1.4.7 封住发布白名单的目录递归与符号链接绕过；1.4.8 修复缺 `SKILL.md` 的安装包被放行的问题，并把 CI 扩到 Python 3.12。
+版本变化见[变更记录](docs/CHANGELOG.md)。最近三版：1.4.7 封住发布白名单的目录递归与符号链接绕过；1.4.8 修复缺 `SKILL.md` 的安装包被放行的问题；1.4.9 把 CI 扩到 Python 3.14 和 3.15，并补上 `.DS_Store` 过滤的回归测试。
 
 内部结构见 [docs/refactor-1.1.3.md](docs/refactor-1.1.3.md)；记录生命周期与校验报告见 [docs/record-lifecycle.md](docs/record-lifecycle.md)、[docs/validation-report.md](docs/validation-report.md)；项目级检查与索引见 [docs/project-doctor.md](docs/project-doctor.md)、[docs/project-index.md](docs/project-index.md)。
 
@@ -103,7 +103,7 @@ python -m bio_scroll doctor <记录目录> --deep
 - `assets/`：实验类型配置、历史方法文本、报告指南映射、元数据 Schema、Protocol 目录与开放材料。
 - `references/`：记录规则、复现性清单、结果分析、Protocol 计划说明、关键资源表、数据清单、决策日志、项目目录规则、通用匿名设备/试剂清单（可加本地覆盖文件）、匿名示例、`references/knowledge/` 知识库、`references/foundations/` 基础理论笔记和 `references/writing/` 写作辅助。
 - `tests/`：回归夹具和运行脚本；`evals/`：AI 行为评测用例、评分规则和结果模板。
-- `.github/workflows/ci.yml`：GitHub Actions 工作流，在 Ubuntu 与 Windows 的 Python 3.11、3.12 和 3.13 上运行 Ruff、配置/评测包/链接/JSON 校验、编译、单元测试和回归测试。
+- `.github/workflows/ci.yml`：GitHub Actions 工作流，在 Ubuntu 与 Windows 的 Python 3.11、3.12、3.13、3.14 和 3.15 上运行 Ruff、配置/评测包/链接/JSON 校验、编译、单元测试和回归测试；同一分支的新推送会取消旧运行，并缓存 pip 下载。
 - `agents/`：Agent 元数据配置，以及 `agents/roles/` 下的可选角色卡（记录撰写、方案设计、统计与图表审阅、写作理论顾问）。
 
 根目录只保留技能入口、README、许可证、版本号和依赖文件；次级文档收在 `docs/`，发布清单收在 `scripts/`。

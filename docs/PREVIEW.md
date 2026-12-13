@@ -49,7 +49,7 @@ A validation report with `passed: true` means every file in that check passed. R
 3. For file names with spaces, use backticks or Markdown links. Assign multi-sample membership item by item. Create separate entries when one file belongs to several samples. Automatic extraction is a draft and needs a completeness check.
 4. When a manifest exists, the record front matter is authoritative. Explicit paths must agree. Missing, damaged, mismatched, empty, unconfirmed, or locally changed entries block metadata export. Remote links are references only; their content is not verified.
 5. Back up old records and ledgers first. `rebuild` writes a new file; carry over manual notes and cancelled records from the old ledger by hand.
-6. The updater is for a standalone installation. Use version control for a Git worktree. A new version does not take over an old folder automatically. Close programs using the directory before upgrading, and move records to an external project.
+6. The updater is for a standalone installation. Use version control for a Git worktree. It updates the directory passed as `--install-dir` and does not search for or replace other copies on disk. Close programs using that directory before upgrading, move records to an external project, and delete old `bio-scroll.backup-*` folders yourself once the new version has been checked.
 7. The public `references/institution/lab-inventory.md` is replaced on upgrade. Keep local equipment, catalog numbers, or recipes in `references/institution/lab-inventory.local.md`. That file is excluded from release archives, preserved across updates, and read before the public inventory.
 
 ## Project commands

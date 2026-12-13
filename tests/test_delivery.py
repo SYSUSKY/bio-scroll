@@ -96,6 +96,18 @@ class Delivery(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "private file"):
             build_release.clean_copy(source, self.root / "stage")
 
+    def test_release_skips_finder_metadata(self):
+        source = self.root / "src"
+        (source / "scripts").mkdir(parents=True)
+        (source / "scripts" / "release-files.txt").write_text("bio_scroll/\n", encoding="utf-8")
+        (source / "bio_scroll").mkdir()
+        (source / "bio_scroll/__init__.py").write_text("x", encoding="utf-8")
+        (source / "bio_scroll/.DS_Store").write_bytes(b"junk")
+        stage = self.root / "stage"
+        build_release.clean_copy(source, stage)
+        self.assertFalse((stage / "bio_scroll/.DS_Store").exists())
+        self.assertTrue((stage / "bio_scroll/__init__.py").exists())
+
     def test_release_rejects_symlinks(self):
         source = self.root / "src"
         (source / "scripts").mkdir(parents=True)
