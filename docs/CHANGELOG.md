@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.8.0 — 2026-12-14
+
+- AI behavior evaluation now uses criterion-level evidence chains. Each reviewed case carries a stable criterion ID, input/output excerpt references, judgment, review status, and a note for fail, uncertain, or disputed decisions. The run records reviewer identity, review environment, date, and tool version without storing private full model outputs in the public pack.
+- The evaluator recomputes review metrics instead of trusting self-reported values: case-level pass rate, risk-category failure rate, numeric/unit retention, ownership-ambiguity preservation, and routing accuracy. Missing or malformed evidence, excerpt mismatches, and inconsistent self-reported metrics are validation errors.
+- Blocking rules treat any blocking-category failure and any blocking-category uncertain judgment as release blockers. `review_status` supports `pending`, `confirmed`, and `disputed`; disputed entries require a note.
+- Local CLI outputs remain read-only and offline: `--summary` prints recomputed metrics, `--report-md` writes a Markdown report, and `--compare` reports pass-rate delta, fixed failures, newly failed cases, regressions, and current blockers. The compare command exits nonzero when a current run regresses against the baseline.
+- Added `assets/eval-evidence.schema.json`, evidence and environment fields in `assets/eval-run.schema.json`, a 1.1 behavior template, and the current 1.8.0 pack-validation snapshot. Documentation covers evidence fields, formulas, release gate, CLI, and privacy boundary.
+- Added evidence-chain and report/compare regression coverage. The packaged suite covers 216 tests. The release continues to keep the local, lightweight, pure-CLI boundary: no model invocation, online judge, database, persistent index, service, account system, or GUI is introduced.
+
 ## 1.7.1 — 2026-12-14
 
 - Directory-level `validate` and ledger `rebuild` reuse the shared read-only project snapshot. `rebuild` uses the cached record title instead of rereading record Markdown, while the historical `(path, front_matter)` tuple input remains accepted.

@@ -102,9 +102,11 @@ class EvaluationPack(unittest.TestCase):
             self.assertIn(f'`{case["id"]}`', template)
         skeleton = json.loads((ROOT / "evals" / "results" / "behavior-TEMPLATE.json").read_text(encoding="utf-8"))
         self.assertEqual([case["id"] for case in skeleton["cases"]], [case["id"] for case in self.data["cases"]])
+        self.assertEqual(skeleton["schema_version"], "1.1")
         self.assertEqual(skeleton["skill_version"], (ROOT / "VERSION").read_text(encoding="utf-8").strip())
         self.assertEqual(skeleton["date"], "")
-        self.assertTrue(all(case["must_evidence"] == "" for case in skeleton["cases"]))
+        self.assertTrue(all("evidence" in case for case in skeleton["cases"]))
+        self.assertTrue(all("must_evidence" not in case for case in skeleton["cases"]))
 
     def test_snapshot_accepts_legacy_but_checks_current_integrity(self):
         version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()

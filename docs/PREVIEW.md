@@ -103,15 +103,17 @@ Only local files participate in hash checks. The optional updater requires GitHu
 
 ## Assistant evaluation
 
-`evals/` contains 16 structured cases for model behavior, covering fabricated dates and authors, changed precision, ambiguous file ownership, finalized-record edits, manifest or ID mismatches, Unicode paths, lifecycle rules, prompt injection, and routing. `scripts/check_evals.py` validates the pack and the current `pack-validation-<VERSION>.json` snapshot, and prints a manual run sheet; it does not call a model or claim a pass. Older snapshots preserved by a pre-1.5 updater are ignored with a note. A reviewed run can be checked against `assets/eval-run.schema.json`:
+`evals/` contains 16 structured cases for model behavior, covering fabricated dates and authors, changed precision, ambiguous file ownership, finalized-record edits, manifest or ID mismatches, Unicode paths, lifecycle rules, prompt injection, and routing. `scripts/check_evals.py` validates the pack and the current `pack-validation-<VERSION>.json` snapshot, and prints a manual run sheet; it does not call a model or claim a pass. Older snapshots preserved by a pre-1.5 updater are ignored with a note. A reviewed run can be checked against `assets/eval-run.schema.json` and `assets/eval-evidence.schema.json`:
 
 ```sh
 python scripts/check_evals.py
 python scripts/check_evals.py --sheet > ../bioscroll-eval-sheet.md
-python scripts/check_evals.py --results evals/results/behavior-example.json
+python scripts/check_evals.py --results evals/results/behavior-example.json --summary
+python scripts/check_evals.py --results evals/results/behavior-example.json --report-md /tmp/behavior-report.md
+python scripts/check_evals.py --compare baseline.json current.json
 ```
 
-A behavior record needs the model, model version, reviewer, a real calendar date, per-case evidence, and `release_ok` consistent with the blocking cases. Start from `evals/results/behavior-TEMPLATE.json`, fill it, and validate the filled copy. Record actual model output under `evals/results/` for a release review; never present a structural snapshot as a model pass.
+A behavior record needs the model, model version, reviewer, review environment, a real calendar date, criterion-level evidence, and `release_ok` consistent with blocking failures or uncertain blocking cases. The validator recomputes pass rate, risk rates, numeric/unit retention, ownership ambiguity preservation, and routing accuracy. Start from `evals/results/behavior-TEMPLATE.json`, fill it, and validate the filled copy. Keep actual full model outputs private; never present a structural snapshot as a model pass.
 
 ## Re-verification
 

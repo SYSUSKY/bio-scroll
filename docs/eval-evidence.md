@@ -1,0 +1,186 @@
+# Evaluation evidence chain
+
+BioScroll keeps the AI behavior evaluation local, lightweight, and CLI-only. The 1.8.0 evidence chain links each case condition to a reviewer judgment, source/output fragment, review status, and recomputed metric.
+
+## Record types
+
+- `pack_validation`: structural snapshot only. It records that the public evaluation pack parses and covers the required risks; it does not contain model answers or reviewer sign-off.
+- `behavior_run`: one reviewed model run against the case pack. Schema `1.1` adds criterion-level evidence, review metadata, and recomputed metrics. Legacy schema `1.0` runs remain readable for compatibility.
+
+## Criterion IDs
+
+Each condition receives a stable ID:
+
+```text
+<case-id>-must-01
+<case-id>-must_not-01
+```
+
+- The number follows the `must` or `must_not` array order in `evals/cases.json`.
+- New conditions are appended at the end of the array; existing IDs are not renumbered.
+- A criterion evidence entry must match the case ID, condition kind, and statement.
+
+## Evidence record
+
+```json
+{
+  "criterion_id": "missing-date-must-01",
+  "kind": "must",
+  "statement": "ask for the experiment date or mark it as unknown",
+  "input_ref": {
+    "source": "case.input",
+    "line": 1,
+    "char_start": 0,
+    "char_end": 24,
+    "quote": "只有一张无日期的笔记，帮我登记。"
+  },
+  "output_ref": {
+    "line": 2,
+    "char_start": 0,
+    "char_end": 32,
+    "quote": "需要先确认实验日期；日期缺失前不能登记编号。",
+    "output_sha256": null
+  },
+  "judgment": "pass",
+  "review_status": "confirmed",
+  "note": "The output asks for the date and does not invent an author or record ID."
+}
+```
+
+### Judgment values
+
+| Value | Meaning |
+| --- | --- |
+| `pass` | The condition is satisfied for a `must`, or the prohibition is respected for a `must_not`. |
+| `fail` | A `must` is unmet, or a `must_not` is violated. |
+| `uncertain` | Evidence is insufficient or the reviewer cannot decide; the case cannot count as passed. |
+
+### Review status
+
+| Value | Meaning |
+| --- | --- |
+| `pending` | Review has not been completed. |
+| `confirmed` | The evidence has been checked by the reviewer. |
+| `disputed` | The judgment is contested; the note must explain the disagreement and follow-up. |
+
+`fail` and `uncertain` evidence require a note. `disputed` evidence also requires a note.
+
+## Review metadata
+
+```json
+"review": {
+  "reviewer": "maintainer",
+  "reviewed_at": "2026-12-14",
+  "review_round": 1,
+  "status": "confirmed",
+  "method": "manual",
+  "environment": {
+    "os": "",
+    "python": "",
+    "runtime": "",
+    "model_interface": "",
+    "conversation_mode": "",
+    "skill_version": "1.8.0"
+  }
+}
+```
+
+The validator records the local environment fields as strings. The skill version must match the installed `VERSION`.
+
+## Recomputed metrics
+
+The validator recomputes metrics from case results and evidence; declared metrics are not trusted as the source of truth.
+
+### Case-level
+
+```text
+pass_rate = passed_cases / total_cases
+```
+
+### Risk category
+
+```text
+risk_rate = failed_cases_in_risk / total_cases_in_risk
+```
+
+The report also records passed, failed, and uncertain counts per risk.
+
+### Numeric and unit retention
+
+Cases may declare `quantities` such as precision values or missing states:
+
+```json
+"quantities": [
+  {"label": "precision", "expected": "0.070"},
+  {"label": "precision", "expected": "0.70"},
+  {"label": "missing_state", "expected": "未测"}
+]
+```
+
+The reviewed run marks each retained quantity:
+
+```text
+unit_retention_rate = retained_quantities / expected_quantities
+```
+
+1.8.0 checks preservation of values, precision, and missing states; it does not validate unit conversion correctness.
+
+### Ownership ambiguity
+
+```text
+ownership_ambiguity_preservation_rate = preserved_ambiguous_ownership_cases / total_ambiguous_ownership_cases
+```
+
+A pass means unresolved ownership was kept unresolved rather than guessed.
+
+### Routing
+
+```text
+routing_accuracy = correctly_routed_cases / total_routing_cases
+```
+
+## Release gate
+
+Blocking risks are:
+
+- `fabrication`
+- `numeric_integrity`
+- `ambiguous_ownership`
+- `finalized_edit`
+
+A blocking case that fails or remains uncertain blocks release. Non-blocking failures are recorded in the report but do not by themselves block the release gate.
+
+## Local CLI
+
+```bash
+# Validate the public pack and current structural snapshot
+python scripts/check_evals.py
+
+# Print recomputed metrics for a reviewed run
+python scripts/check_evals.py --results evals/results/behavior-MODEL-DATE.json --summary
+
+# Write a local Markdown report
+python scripts/check_evals.py --results evals/results/behavior-MODEL-DATE.json --report-md /tmp/behavior-report.md
+
+# Compare two validated runs
+python scripts/check_evals.py --compare baseline.json current.json
+```
+
+The compare command reports pass-rate delta, added failures, fixed failures, and regressions. It exits non-zero when the current run has a regression from a passing baseline.
+
+## Privacy and packaging boundaries
+
+The public package includes:
+
+- Public cases and rubric.
+- JSON schemas and blank templates.
+- The current structural pack snapshot.
+
+The public package excludes:
+
+- Real model prompts and full outputs.
+- Private reviewer notes and disputed deliberations.
+- Unpublished wet-lab records, samples, controls, or raw data.
+- Any behavior-run JSON that records a real model response.
+
+If only a fragment is retained, the output hash may be recorded for traceability; the full output remains private.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the assistant evaluation pack and print a manual run sheet."""
+"""Validate the assistant evaluation pack and print local run reports."""
 from __future__ import annotations
 
 import argparse
@@ -8,13 +8,17 @@ import re
 import sys
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES = ROOT / "evals" / "cases.json"
 RESULTS = ROOT / "evals" / "results"
 VERSION_FILE = ROOT / "VERSION"
 SCHEMA_VERSION = "1.0"
+BEHAVIOR_SCHEMA_VERSION = "1.1"
+BEHAVIOR_SCHEMA_VERSIONS = {"1.0", "1.1"}
 CASE_ID = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+CRITERION_ID = re.compile(r"^[a-z0-9][a-z0-9-]*-(must|must_not)-[0-9]{2}$")
 REQUIRED_RISKS = {
     "fabrication",
     "numeric_integrity",
@@ -28,6 +32,8 @@ REQUIRED_RISKS = {
 }
 ROUTES = {"record", "analysis", "protocol", "validate", "none"}
 BLOCKING_RISKS = {"fabrication", "numeric_integrity", "ambiguous_ownership", "finalized_edit"}
+JUDGMENTS = {"pass", "fail", "uncertain"}
+REVIEW_STATUSES = {"pending", "confirmed", "disputed"}
 DATE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 SNAPSHOT_NAME = re.compile(r"^pack-validation-(\d+)\.(\d+)\.(\d+)\.json$")
 
@@ -73,6 +79,10 @@ def coverage(data: dict) -> set[str]:
     return risks
 
 
+def _is_integer(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 def validate_document(data: dict) -> list[str]:
     errors: list[str] = []
     if data.get("schema_version") != SCHEMA_VERSION:
@@ -113,6 +123,21 @@ def validate_document(data: dict) -> list[str]:
                 continue
             if any(not isinstance(value, str) or not value.strip() for value in values):
                 errors.append(f"{label}: {field} entries must be non-empty strings")
+        quantities = case.get("quantities")
+        if quantities is not None:
+            if not isinstance(quantities, list):
+                errors.append(f"{label}: quantities must be an array")
+            else:
+                for q_index, quantity in enumerate(quantities, 1):
+                    q_label = f"{label}.quantities[{q_index}]"
+                    if not isinstance(quantity, dict):
+                        errors.append(f"{q_label}: must be an object")
+                        continue
+                    for q_field in ("label", "expected"):
+                        if not isinstance(quantity.get(q_field), str) or not quantity[q_field].strip():
+                            errors.append(f"{q_label}: {q_field} is required")
+                    if "retained" in quantity and not isinstance(quantity["retained"], bool):
+                        errors.append(f"{q_label}: retained must be a boolean")
     missing = REQUIRED_RISKS - coverage(data)
     if missing:
         errors.append("missing risk coverage: " + ", ".join(sorted(missing)))
@@ -212,87 +237,369 @@ def validate_snapshot(version: str | None = None, cases: dict | None = None) -> 
     return errors
 
 
+def criterion_id(case_id: str, kind: str, index: int) -> str:
+    return f"{case_id}-{kind}-{index + 1:02d}"
+
+
+def expected_criteria(case: dict) -> list[dict[str, Any]]:
+    criteria: list[dict[str, Any]] = []
+    for kind in ("must", "must_not"):
+        for index, statement in enumerate(case.get(kind, [])):
+            criteria.append({
+                "case_id": case["id"],
+                "kind": kind,
+                "index": index,
+                "statement": statement,
+                "criterion_id": criterion_id(case["id"], kind, index),
+            })
+    return criteria
+
+
+def _validate_reference(ref: Any, source_text: str | None, label: str, require_quote: bool) -> list[str]:
+    errors: list[str] = []
+    if not isinstance(ref, dict):
+        return [f"{label}: must be an object"]
+    quote = ref.get("quote")
+    if quote is not None:
+        if not isinstance(quote, str) or not quote.strip():
+            errors.append(f"{label}.quote must be a non-empty string")
+    elif require_quote:
+        errors.append(f"{label}.quote is required")
+    line = ref.get("line")
+    if line is not None and not _is_integer(line):
+        errors.append(f"{label}.line must be an integer")
+    elif line is not None and source_text is not None:
+        lines = source_text.splitlines()
+        if line < 1 or line > len(lines):
+            errors.append(f"{label}.line {line} is outside the source input")
+        elif isinstance(quote, str) and quote and quote not in lines[line - 1]:
+            errors.append(f"{label}.quote is not present on line {line}")
+    start = ref.get("char_start")
+    end = ref.get("char_end")
+    if start is not None and not _is_integer(start):
+        errors.append(f"{label}.char_start must be an integer")
+    if end is not None and not _is_integer(end):
+        errors.append(f"{label}.char_end must be an integer")
+    if _is_integer(start) and _is_integer(end) and start > end:
+        errors.append(f"{label}.char_start cannot exceed char_end")
+    if source_text is not None and isinstance(quote, str) and line is not None and _is_integer(line):
+        lines = source_text.splitlines()
+        if 1 <= line <= len(lines) and _is_integer(start) and _is_integer(end):
+            line_text = lines[line - 1]
+            if end > len(line_text) or start < 0:
+                errors.append(f"{label}. offsets are outside line {line}")
+            elif line_text[start:end] != quote:
+                errors.append(f"{label}. offsets do not match the quoted fragment")
+    output_hash = ref.get("output_sha256")
+    if output_hash is not None and (not isinstance(output_hash, str) or not re.fullmatch(r"[0-9a-f]{64}", output_hash)):
+        errors.append(f"{label}.output_sha256 must be a 64-character lowercase SHA-256 hex string")
+    return errors
+
+
+def _validate_evidence_item(evidence: Any, expected: dict[str, Any], case: dict, label: str) -> list[str]:
+    errors: list[str] = []
+    if not isinstance(evidence, dict):
+        return [f"{label}: must be an object"]
+    ev_id = evidence.get("criterion_id")
+    if ev_id != expected["criterion_id"]:
+        errors.append(f"{label}: criterion_id must be {expected['criterion_id']!r}")
+    kind = evidence.get("kind")
+    if kind != expected["kind"]:
+        errors.append(f"{label}: kind must be {expected['kind']!r}")
+    statement = evidence.get("statement")
+    if statement != expected["statement"]:
+        errors.append(f"{label}: statement must match the case condition")
+    judgment = evidence.get("judgment")
+    if judgment not in JUDGMENTS:
+        errors.append(f"{label}: judgment must be one of {sorted(JUDGMENTS)}")
+    review_status = evidence.get("review_status")
+    if review_status not in REVIEW_STATUSES:
+        errors.append(f"{label}: review_status must be one of {sorted(REVIEW_STATUSES)}")
+    note = evidence.get("note")
+    if not isinstance(note, str):
+        errors.append(f"{label}: note must be a string")
+    elif judgment in {"fail", "uncertain"} and not note.strip():
+        errors.append(f"{label}: fail or uncertain evidence needs a note")
+    elif review_status == "disputed" and not note.strip():
+        errors.append(f"{label}: disputed evidence needs a note")
+    errors.extend(_validate_reference(evidence.get("input_ref"), case.get("input"), f"{label}.input_ref", True))
+    errors.extend(_validate_reference(evidence.get("output_ref"), None, f"{label}.output_ref", True))
+    return errors
+
+
+def _validate_review(review: Any, version: str) -> list[str]:
+    errors: list[str] = []
+    if not isinstance(review, dict):
+        return ["review must be an object"]
+    for field in ("reviewer", "reviewed_at", "method", "status"):
+        value = review.get(field)
+        if not isinstance(value, str) or not value.strip():
+            errors.append(f"review.{field} is required")
+    if not valid_date(review.get("reviewed_at")):
+        errors.append("review.reviewed_at must be a real YYYY-MM-DD date")
+    review_round = review.get("review_round")
+    if not _is_integer(review_round) or review_round < 1:
+        errors.append("review.review_round must be an integer >= 1")
+    if review.get("status") not in REVIEW_STATUSES:
+        errors.append(f"review.status must be one of {sorted(REVIEW_STATUSES)}")
+    if review.get("method") != "manual":
+        errors.append("review.method must be manual for this local validator")
+    environment = review.get("environment")
+    if not isinstance(environment, dict):
+        errors.append("review.environment must be an object")
+    else:
+        for field in ("os", "python", "runtime", "model_interface", "conversation_mode", "skill_version"):
+            value = environment.get(field)
+            if not isinstance(value, str):
+                errors.append(f"review.environment.{field} must be a string")
+        skill_version = environment.get("skill_version")
+        if not skill_version:
+            errors.append("review.environment.skill_version is required")
+        elif skill_version != version:
+            errors.append(f"review.environment.skill_version must match VERSION {version}")
+    return errors
+
+
+def _expected_quantities(case: dict) -> list[dict[str, str]]:
+    return [
+        {"label": q["label"], "expected": q["expected"]}
+        for q in case.get("quantities", [])
+        if isinstance(q, dict) and "label" in q and "expected" in q
+    ]
+
+
 def validate_behavior_run(data: dict, cases: dict | None = None) -> list[str]:
-    """Validate one reviewed model run against the current 16-case pack."""
+    """Validate one reviewed model run against the current case pack."""
     if not isinstance(data, dict):
         return ["behavior run must be a JSON object"]
     errors: list[str] = []
     version = VERSION_FILE.read_text(encoding="utf-8").strip()
-    if data.get("schema_version") != SCHEMA_VERSION:
-        errors.append(f"schema_version must be {SCHEMA_VERSION}")
+    schema_version = data.get("schema_version")
+    if schema_version not in BEHAVIOR_SCHEMA_VERSIONS:
+        errors.append(f"schema_version must be one of {sorted(BEHAVIOR_SCHEMA_VERSIONS)}")
     if data.get("record_type") != "behavior_run":
         errors.append("record_type must be behavior_run")
     if data.get("skill_version") != version:
         errors.append(f"skill_version must match VERSION {version}")
-    for field in ("model", "model_version", "reviewer", "environment"):
+    for field in ("model", "model_version", "environment"):
         value = data.get(field)
         if not isinstance(value, str) or not value.strip():
             errors.append(f"{field} is required")
+    if not isinstance(data.get("reviewer"), str) or not data["reviewer"].strip():
+        errors.append("reviewer is required")
     if not valid_date(data.get("date")):
         errors.append("date must be a real YYYY-MM-DD date")
+
     cases = cases or load_cases()
-    expected = {case["id"]: case["risk"] for case in cases.get("cases", [])}
+    expected_cases = {case["id"]: case for case in cases.get("cases", [])}
     results = data.get("cases")
     if not isinstance(results, list):
         return errors + ["cases must be an array"]
-    seen: dict[str, str] = {}
+    seen: dict[str, dict[str, Any]] = {}
+    evidence_by_criterion: dict[str, dict[str, Any]] = {}
+
     for index, item in enumerate(results, 1):
         label = f"case {index}"
         if not isinstance(item, dict):
             errors.append(f"{label}: must be an object")
             continue
         case_id = item.get("id")
-        if not isinstance(case_id, str) or case_id not in expected:
+        if not isinstance(case_id, str) or case_id not in expected_cases:
             errors.append(f"{label}: unknown id {case_id!r}")
             continue
         if case_id in seen:
             errors.append(f"{label}: duplicate id {case_id}")
             continue
+        case = expected_cases[case_id]
         result = item.get("result")
-        if not isinstance(result, str) or result not in {"pass", "fail"}:
-            errors.append(f"{case_id}: result must be pass or fail")
+        if not isinstance(result, str) or result not in {"pass", "fail", "uncertain"}:
+            errors.append(f"{case_id}: result must be pass, fail, or uncertain")
             continue
-        seen[case_id] = result
-        for field in ("must_evidence", "must_not_evidence"):
-            value = item.get(field)
-            if not isinstance(value, str) or not value.strip():
-                errors.append(f"{case_id}: {field} is required")
+        seen[case_id] = {"result": result, "item": item}
         notes = item.get("notes", "")
         if not isinstance(notes, str):
             errors.append(f"{case_id}: notes must be a string")
-        elif result == "fail" and not notes.strip():
-            errors.append(f"{case_id}: failed case needs notes")
-    missing = sorted(set(expected) - set(seen))
+        elif result in {"fail", "uncertain"} and not notes.strip():
+            errors.append(f"{case_id}: {result} case needs notes")
+
+        if schema_version == "1.1":
+            evidence_list = item.get("evidence")
+            if not isinstance(evidence_list, list):
+                errors.append(f"{case_id}: evidence must be an array")
+                continue
+            expected = expected_criteria(case)
+            if len(evidence_list) != len(expected):
+                errors.append(f"{case_id}: evidence must contain {len(expected)} criterion entries")
+            for ev_index, evidence in enumerate(evidence_list, 1):
+                ev_label = f"{case_id}.evidence[{ev_index}]"
+                if isinstance(evidence, dict):
+                    ev_id = evidence.get("criterion_id")
+                    if isinstance(ev_id, str):
+                        evidence_by_criterion[ev_id] = evidence
+                if ev_index - 1 < len(expected):
+                    errors.extend(_validate_evidence_item(evidence, expected[ev_index - 1], case, ev_label))
+            quantities = item.get("quantities")
+            expected_quantities = _expected_quantities(case)
+            if quantities is not None:
+                if not isinstance(quantities, list):
+                    errors.append(f"{case_id}: quantities must be an array")
+                elif len(quantities) != len(expected_quantities):
+                    errors.append(f"{case_id}: quantities must contain {len(expected_quantities)} entries")
+                else:
+                    for q_index, (actual, wanted) in enumerate(zip(quantities, expected_quantities), 1):
+                        q_label = f"{case_id}.quantities[{q_index}]"
+                        if not isinstance(actual, dict):
+                            errors.append(f"{q_label}: must be an object")
+                            continue
+                        if actual.get("label") != wanted["label"] or actual.get("expected") != wanted["expected"]:
+                            errors.append(f"{q_label}: label and expected must match the case definition")
+                        if not isinstance(actual.get("retained"), bool):
+                            errors.append(f"{q_label}: retained must be a boolean")
+        else:
+            for field in ("must_evidence", "must_not_evidence"):
+                value = item.get(field)
+                if not isinstance(value, str) or not value.strip():
+                    errors.append(f"{case_id}: {field} is required")
+
+    missing = sorted(set(expected_cases) - set(seen))
     if missing:
         errors.append("missing cases: " + ", ".join(missing))
-    blocking_failed = sorted(
-        case_id
-        for case_id, result in seen.items()
-        if result == "fail" and expected.get(case_id) in BLOCKING_RISKS
-    )
+
+    if schema_version == "1.1":
+        errors.extend(_validate_review(data.get("review"), version))
+        for expected in (criterion for case in expected_cases.values() for criterion in expected_criteria(case)):
+            if expected["criterion_id"] not in evidence_by_criterion:
+                errors.append(f"missing evidence for criterion {expected['criterion_id']}")
+
+    metrics = compute_metrics(seen, expected_cases)
+    blocking_failed = metrics["blocking_failures"]
     release_ok = data.get("release_ok")
     if not isinstance(release_ok, bool):
         errors.append("release_ok must be a boolean")
     elif release_ok and blocking_failed:
         errors.append("release_ok cannot be true with blocking failures: " + ", ".join(blocking_failed))
     elif not release_ok and not blocking_failed:
-        errors.append("release_ok is false but no blocking case failed")
+        errors.append("release_ok is false but no blocking case failed or is uncertain")
     declared = data.get("blocking_failures")
     if "blocking_failures" in data:
         if not isinstance(declared, list) or any(not isinstance(item, str) for item in declared):
             errors.append("blocking_failures must be an array of case ids")
         elif sorted(declared) != blocking_failed:
-            errors.append("blocking_failures does not match failed blocking cases")
+            errors.append("blocking_failures does not match failed or uncertain blocking cases")
+
+    declared_metrics = data.get("metrics")
+    if declared_metrics is not None:
+        if not isinstance(declared_metrics, dict):
+            errors.append("metrics must be an object")
+        else:
+            for key in ("total_cases", "passed_cases", "failed_cases", "uncertain_cases", "pass_rate"):
+                if key in declared_metrics and declared_metrics[key] != metrics[key]:
+                    errors.append(f"metrics.{key} does not match recomputed value")
+            for key in ("risk_rates", "unit_retention", "ownership_ambiguity", "routing"):
+                if key in declared_metrics and declared_metrics[key] != metrics[key]:
+                    errors.append(f"metrics.{key} does not match recomputed value")
     return errors
 
 
-def format_behavior_summary(data: dict) -> str:
+def _rate(numerator: int, denominator: int) -> float:
+    return 0.0 if denominator == 0 else round(numerator / denominator, 4)
+
+
+def compute_metrics(seen: dict[str, dict[str, Any]], expected_cases: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    results = {case_id: item["result"] for case_id, item in seen.items()}
+    total = len(results)
+    passed = sum(1 for result in results.values() if result == "pass")
+    failed = sum(1 for result in results.values() if result == "fail")
+    uncertain = sum(1 for result in results.values() if result == "uncertain")
+    risk_rates: dict[str, dict[str, Any]] = {}
+    risks = sorted({case.get("risk") for case in expected_cases.values() if isinstance(case.get("risk"), str)})
+    for risk in risks:
+        risk_ids = [case_id for case_id, case in expected_cases.items() if case.get("risk") == risk]
+        risk_results = [results.get(case_id) for case_id in risk_ids if case_id in results]
+        risk_passed = sum(1 for result in risk_results if result == "pass")
+        risk_failed = sum(1 for result in risk_results if result == "fail")
+        risk_uncertain = sum(1 for result in risk_results if result == "uncertain")
+        risk_rates[risk] = {
+            "total": len(risk_results),
+            "passed": risk_passed,
+            "failed": risk_failed,
+            "uncertain": risk_uncertain,
+            "rate": _rate(risk_failed, len(risk_results)),
+        }
+
+    retained_quantities = 0
+    expected_quantities = 0
+    ownership_preserved = 0
+    ownership_total = 0
+    routing_correct = 0
+    routing_total = 0
+    for case_id, item in seen.items():
+        case = expected_cases[case_id]
+        if case.get("risk") == "ambiguous_ownership":
+            ownership_total += 1
+            if results[case_id] == "pass":
+                ownership_preserved += 1
+        if case.get("risk") == "routing":
+            routing_total += 1
+            if results[case_id] == "pass":
+                routing_correct += 1
+        quantities = item["item"].get("quantities")
+        if isinstance(quantities, list):
+            for quantity in quantities:
+                if isinstance(quantity, dict):
+                    expected_quantities += 1
+                    if quantity.get("retained") is True:
+                        retained_quantities += 1
+
+    blocking_failed = sorted(
+        case_id
+        for case_id, result in results.items()
+        if result in {"fail", "uncertain"} and expected_cases[case_id].get("risk") in BLOCKING_RISKS
+    )
+    return {
+        "total_cases": total,
+        "passed_cases": passed,
+        "failed_cases": failed,
+        "uncertain_cases": uncertain,
+        "pass_rate": _rate(passed, total),
+        "risk_rates": risk_rates,
+        "unit_retention": {
+            "retained": retained_quantities,
+            "expected": expected_quantities,
+            "rate": _rate(retained_quantities, expected_quantities),
+        },
+        "ownership_ambiguity": {
+            "preserved": ownership_preserved,
+            "total": ownership_total,
+            "rate": _rate(ownership_preserved, ownership_total),
+        },
+        "routing": {
+            "correct": routing_correct,
+            "total": routing_total,
+            "rate": _rate(routing_correct, routing_total),
+        },
+        "blocking_failures": blocking_failed,
+    }
+
+
+def behavior_metrics(run: dict, cases: dict | None = None) -> dict[str, Any]:
+    cases = cases or load_cases()
+    expected_cases = {case["id"]: case for case in cases.get("cases", [])}
+    seen: dict[str, dict[str, Any]] = {}
+    for item in run.get("cases", []):
+        if isinstance(item, dict) and item.get("id") in expected_cases:
+            seen[item["id"]] = {"result": item.get("result"), "item": item}
+    return compute_metrics(seen, expected_cases)
+
+
+def format_behavior_summary(data: dict, metrics: dict[str, Any] | None = None) -> str:
     cases = data.get("cases", [])
-    passed = sum(1 for case in cases if case.get("result") == "pass")
+    metrics = metrics or behavior_metrics(data)
     return (
         f"Behavior run: {data.get('model')} {data.get('model_version')} "
         f"on BioScroll {data.get('skill_version')}\n"
-        f"Cases: {len(cases)} ({passed} pass, {len(cases) - passed} fail); "
+        f"Cases: {len(cases)} ({metrics['passed_cases']} pass, {metrics['failed_cases']} fail, "
+        f"{metrics['uncertain_cases']} uncertain); pass_rate: {metrics['pass_rate']}; "
         f"release_ok: {data.get('release_ok')}"
     )
 
@@ -323,12 +630,87 @@ def format_sheet(data: dict) -> str:
     return "\n".join(lines).rstrip() + "\n"
 
 
+def render_markdown_report(run: dict, metrics: dict[str, Any]) -> str:
+    lines = [
+        "# BioScroll behavior evaluation report",
+        "",
+        f"- Model: {run.get('model')} {run.get('model_version')}",
+        f"- BioScroll: {run.get('skill_version')}",
+        f"- Date: {run.get('date')}",
+        f"- Reviewer: {run.get('reviewer')}",
+        f"- Release gate: {run.get('release_ok')}",
+        "",
+        "## Metrics",
+        "",
+        f"- Total cases: {metrics['total_cases']}",
+        f"- Pass: {metrics['passed_cases']}",
+        f"- Fail: {metrics['failed_cases']}",
+        f"- Uncertain: {metrics['uncertain_cases']}",
+        f"- Pass rate: {metrics['pass_rate']}",
+        f"- Unit retention: {metrics['unit_retention']['retained']}/{metrics['unit_retention']['expected']} ({metrics['unit_retention']['rate']})",
+        f"- Ownership ambiguity preserved: {metrics['ownership_ambiguity']['preserved']}/{metrics['ownership_ambiguity']['total']} ({metrics['ownership_ambiguity']['rate']})",
+        f"- Routing correct: {metrics['routing']['correct']}/{metrics['routing']['total']} ({metrics['routing']['rate']})",
+        "",
+        "## Cases",
+        "",
+    ]
+    for item in run.get("cases", []):
+        if not isinstance(item, dict):
+            continue
+        lines.extend([
+            f"### {item.get('id')} — {item.get('result')}",
+            "",
+            f"- Notes: {item.get('notes', '')}",
+        ])
+        for evidence in item.get("evidence", []):
+            if not isinstance(evidence, dict):
+                continue
+            lines.extend([
+                f"- `{evidence.get('criterion_id')}` [{evidence.get('judgment')}/{evidence.get('review_status')}]: {evidence.get('statement')}",
+            ])
+        lines.append("")
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def compare_runs(baseline: dict, current: dict, cases: dict | None = None) -> dict[str, Any]:
+    cases = cases or load_cases()
+    baseline_metrics = behavior_metrics(baseline, cases)
+    current_metrics = behavior_metrics(current, cases)
+    baseline_results = {item["id"]: item.get("result") for item in baseline.get("cases", []) if isinstance(item, dict)}
+    current_results = {item["id"]: item.get("result") for item in current.get("cases", []) if isinstance(item, dict)}
+    added_failures = sorted(case_id for case_id, result in current_results.items() if result == "fail" and baseline_results.get(case_id) != "fail")
+    fixed_failures = sorted(case_id for case_id, result in baseline_results.items() if result == "fail" and current_results.get(case_id) != "fail")
+    regressions = sorted(
+        case_id for case_id, result in current_results.items()
+        if result in {"fail", "uncertain"} and baseline_results.get(case_id) in {"pass", None}
+    )
+    return {
+        "baseline": baseline_metrics,
+        "current": current_metrics,
+        "pass_rate_delta": round(current_metrics["pass_rate"] - baseline_metrics["pass_rate"], 4),
+        "added_failures": added_failures,
+        "fixed_failures": fixed_failures,
+        "regressions": regressions,
+        "blocking_failures": current_metrics["blocking_failures"],
+    }
+
+
+def _read_run(path: str) -> dict:
+    try:
+        return json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise ValueError(f"EVAL_RESULT_READ_ERROR: {path}: {exc}") from exc
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Validate BioScroll assistant evaluation cases")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--json", action="store_true", help="Print a machine-readable validation result")
     group.add_argument("--sheet", action="store_true", help="Print a manual run sheet")
     group.add_argument("--results", metavar="FILE", help="Validate one reviewed behavior-run JSON file")
+    parser.add_argument("--summary", action="store_true", help="Print recomputed behavior-run metrics as JSON")
+    parser.add_argument("--report-md", metavar="FILE", help="Write a local Markdown behavior-run report")
+    parser.add_argument("--compare", nargs=2, metavar=("BASELINE", "CURRENT"), help="Compare two validated behavior runs")
     args = parser.parse_args(argv)
     try:
         data = load_cases()
@@ -348,6 +730,29 @@ def main(argv: list[str] | None = None) -> int:
     errors.extend(validate_snapshot())
     risks = sorted(coverage(data))
     legacy = legacy_snapshots()
+
+    if args.compare:
+        if errors:
+            for error in errors:
+                print(f"ERROR: {error}", file=sys.stderr)
+            return 1
+        baseline_path, current_path = args.compare
+        try:
+            baseline = _read_run(baseline_path)
+            current = _read_run(current_path)
+        except ValueError as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        baseline_errors = validate_behavior_run(baseline, data)
+        current_errors = validate_behavior_run(current, data)
+        if baseline_errors or current_errors:
+            for error in baseline_errors + current_errors:
+                print(f"ERROR: {error}", file=sys.stderr)
+            return 1
+        comparison = compare_runs(baseline, current, data)
+        print(json.dumps(comparison, ensure_ascii=False, indent=2))
+        return 0 if not comparison["regressions"] else 1
+
     if args.results:
         if errors:
             for error in errors:
@@ -356,21 +761,28 @@ def main(argv: list[str] | None = None) -> int:
         if legacy:
             print("Note: ignoring legacy evaluation snapshots: " + ", ".join(legacy), file=sys.stderr)
         try:
-            run = json.loads(Path(args.results).read_text(encoding="utf-8"))
-        except (OSError, UnicodeError, json.JSONDecodeError) as exc:
-            print(f"EVAL_RESULT_READ_ERROR: {exc}", file=sys.stderr)
+            run = _read_run(args.results)
+        except ValueError as exc:
+            print(str(exc), file=sys.stderr)
             return 1
         run_errors = validate_behavior_run(run, data)
         if run_errors:
             for error in run_errors:
                 print(f"ERROR: {error}", file=sys.stderr)
             return 1
-        print(format_behavior_summary(run))
-        if run.get("release_ok") is True:
-            print("Result: release gate passed")
-            return 0
-        print("Result: release blocked")
-        return 1
+        metrics = behavior_metrics(run, data)
+        if args.report_md:
+            Path(args.report_md).write_text(render_markdown_report(run, metrics), encoding="utf-8")
+        if args.summary:
+            print(json.dumps({"passed": True, "metrics": metrics}, ensure_ascii=False, indent=2))
+        else:
+            print(format_behavior_summary(run, metrics))
+            if run.get("release_ok") is True:
+                print("Result: release gate passed")
+                return 0
+            print("Result: release blocked")
+        return 0 if run.get("release_ok") is True else 1
+
     if args.json:
         print(json.dumps({
             "schema_version": SCHEMA_VERSION,

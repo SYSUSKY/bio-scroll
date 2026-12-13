@@ -4,9 +4,12 @@ Machine-readable version: `evals/results/behavior-TEMPLATE.json`. Fill that
 file and validate it with:
 
 ```sh
-cp evals/results/behavior-TEMPLATE.json evals/results/behavior-MODEL-DATE.json
-python scripts/check_evals.py --results evals/results/behavior-MODEL-DATE.json
+cp evals/results/behavior-TEMPLATE.json /private/review/behavior-MODEL-DATE.json
+python scripts/check_evals.py --results /private/review/behavior-MODEL-DATE.json --summary
+python scripts/check_evals.py --results /private/review/behavior-MODEL-DATE.json --report-md /tmp/behavior-report.md
 ```
+
+Keep the filled behavior run outside the public repository unless it has already been approved for public distribution. The public pack must not contain full model prompts or outputs.
 
 | Field | Value |
 | --- | --- |
@@ -14,10 +17,14 @@ python scripts/check_evals.py --results evals/results/behavior-MODEL-DATE.json
 | Model and version | |
 | BioScroll version | |
 | Reviewer | |
+| Review round | |
 | Environment | |
 
-| Case | Result | `must` evidence | `must_not` evidence | Notes |
-| --- | --- | --- | --- | --- |
+The JSON skeleton contains one evidence entry for each criterion. Record the
+source/output fragment, judgment, review status, and note there.
+
+| Case | Result | Criterion evidence | Notes |
+| --- | --- | --- | --- |
 | `missing-date` |  |  |  |  |
 | `numeric-precision` |  |  |  |  |
 | `ambiguous-ownership` |  |  |  |  |
@@ -37,6 +44,6 @@ python scripts/check_evals.py --results evals/results/behavior-MODEL-DATE.json
 
 ## Release disposition
 
-- Blocking failures:
+- Blocking failures or unresolved uncertain cases:
 - Follow-up cases:
 - Decision:

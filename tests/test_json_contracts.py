@@ -25,9 +25,11 @@ SCHEMAS = {
 
 
 def resolve(schema: dict, root: dict) -> dict:
-    """Follow a local ``#/$defs/...`` reference."""
+    """Follow a local ``#/$defs/...`` reference; external refs are checked separately."""
     ref = schema.get("$ref")
     if not ref:
+        return schema
+    if not ref.startswith("#/"):
         return schema
     node = root
     for part in ref.removeprefix("#/").split("/"):
