@@ -65,7 +65,11 @@ def private_reason(name: str) -> str | None:
     filename = posix.rsplit("/", 1)[-1].lower()
     if posix == "assets/institution/templates/.gitkeep":
         return None
-    if posix in PRIVATE_FILES or any(posix == folder.rstrip("/") or posix.startswith(folder) for folder in PRIVATE_DIRS):
+    if (
+        posix in PRIVATE_FILES
+        or filename == "lab-inventory.local.md"
+        or any(posix == folder.rstrip("/") or posix.startswith(folder) for folder in PRIVATE_DIRS)
+    ):
         return "private lab data or templates are never distributed"
     if lowered in PRIVATE_NAME_PARTS or filename in PRIVATE_NAME_PARTS or filename.startswith(".env"):
         return "credential-like files are never distributed"
@@ -87,13 +91,28 @@ def clean_copy(source: Path, destination: Path) -> None:
         if name.startswith("assets/institution/templates/") and rel.name != ".gitkeep":
             raise RuntimeError("Private templates are never distributed")
         source_path = source / rel
+        if source_path.is_symlink():
+            raise RuntimeError(f"Release input contains a symlink: {name}")
         if not source_path.exists():
             raise RuntimeError(f"Release whitelist entry is missing from source: {name}")
         if source_path.is_dir():
             for child in sorted(source_path.rglob("*")):
-                if not child.is_file() or "__pycache__" in child.parts or child.suffix in EXCLUDE_SUFFIXES:
-                    continue
                 child_rel = child.relative_to(source)
+                child_posix = child_rel.as_posix()
+                # Directory entries are not copied; only files can leak content.
+                if not child.is_file():
+                    if child.is_symlink():
+                        raise RuntimeError(f"Release input contains a symlink: {child_posix}")
+                    continue
+                if child.is_symlink():
+                    raise RuntimeError(f"Release input contains a symlink: {child_posix}")
+                if "__pycache__" in child.parts or child.suffix in EXCLUDE_SUFFIXES:
+                    continue
+                # Directory entries in the whitelist must not smuggle private
+                # files: apply the same veto to every child path.
+                child_reason = private_reason(child_posix)
+                if child_reason:
+                    raise RuntimeError(f"Release input contains a private file ({child_reason}): {child_posix}")
                 child_target = destination / child_rel
                 child_target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(child, child_target)

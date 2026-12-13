@@ -1,6 +1,7 @@
 """Checks generated Word structure, release boundaries and upgrade behavior."""
 import hashlib
 import json
+import os
 import sys
 import tempfile
 import unittest
@@ -83,6 +84,32 @@ class Delivery(unittest.TestCase):
                 target.write_text("private", encoding="utf-8")
                 with self.assertRaisesRegex(RuntimeError, "is private"):
                     build_release.clean_copy(source, source / "stage")
+
+    def test_release_rejects_private_files_inside_whitelisted_directory(self):
+        source = self.root / "src"
+        (source / "scripts").mkdir(parents=True)
+        (source / "scripts" / "release-files.txt").write_text("bio_scroll/\n", encoding="utf-8")
+        (source / "bio_scroll").mkdir()
+        (source / "bio_scroll/__init__.py").write_text("x", encoding="utf-8")
+        (source / "bio_scroll/notes").mkdir()
+        (source / "bio_scroll/notes/lab-inventory.local.md").write_text("private", encoding="utf-8")
+        with self.assertRaisesRegex(RuntimeError, "private file"):
+            build_release.clean_copy(source, self.root / "stage")
+
+    def test_release_rejects_symlinks(self):
+        source = self.root / "src"
+        (source / "scripts").mkdir(parents=True)
+        (source / "scripts" / "release-files.txt").write_text("bio_scroll/\n", encoding="utf-8")
+        (source / "bio_scroll").mkdir()
+        (source / "bio_scroll/__init__.py").write_text("x", encoding="utf-8")
+        outside = self.root / "outside.txt"
+        outside.write_text("secret", encoding="utf-8")
+        try:
+            os.symlink(outside, source / "bio_scroll/link.txt")
+        except (OSError, NotImplementedError):
+            self.skipTest("symlinks are not available in this environment")
+        with self.assertRaisesRegex(RuntimeError, "symlink"):
+            build_release.clean_copy(source, self.root / "stage")
 
     def test_release_archive_is_deterministic(self):
         source = self.root / "src"

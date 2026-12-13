@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.7 — 2026-12-13
+
+- Closed two release-boundary bypasses in `build.py`: files nested under a whitelisted directory now go through the same private-data veto as the directory entry, and symlinks at any depth are rejected instead of being followed. A local inventory copied to another path is treated as private by filename.
+- Added negative tests that plant a private file and a symlink inside a whitelisted directory and assert the build refuses to stage them.
+- `docs/PREVIEW.md` no longer names a specific patch version or repeats per-release notes; `README.md` and `README.en.md` state the dual license once, in the license section.
+
 ## 1.4.6 — 2026-12-13
 
 - Fixed an auto-update defect that deleted root `README.md` and `README.en.md`: packaging exclusions and local-file preservation are now separate rules, so shipped documentation moves forward with the release.

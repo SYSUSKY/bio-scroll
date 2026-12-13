@@ -6,13 +6,11 @@
 
 [Quick start](#three-minute-quickstart) · [Changelog](docs/CHANGELOG.md)
 
-**1.4.6 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11+.
+**1.4.7 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11+.
 
-See the [changelog](docs/CHANGELOG.md) for version history. The last three releases: 1.4.4 normalized release ZIP permissions and documented Windows UTF-8 setup; 1.4.5 added evaluation-pack, Markdown link, and JSON validation; 1.4.6 fixes an auto-update defect that deleted the README and turns JSON output into contract tests.
+See the [changelog](docs/CHANGELOG.md) for version history. The last three releases: 1.4.5 added evaluation-pack, Markdown link, and JSON validation; 1.4.6 fixed an auto-update defect that deleted the README and turned JSON output into contract tests; 1.4.7 closes whitelist bypasses through directory recursion and symlinks and makes the quick-start notes version-neutral.
 
 Layout notes live in [docs/refactor-1.1.3.md](docs/refactor-1.1.3.md); record lifecycle and validation reports are in [docs/record-lifecycle.md](docs/record-lifecycle.md) and [docs/validation-report.md](docs/validation-report.md); project-level checks and indexing are in [docs/project-doctor.md](docs/project-doctor.md) and [docs/project-index.md](docs/project-index.md).
-
-Code is Apache-2.0 and original documentation is CC BY 4.0; third-party protocol corpora keep their own licenses, see [docs/NOTICE.md](docs/NOTICE.md).
 
 A dual-module wet-lab skill: experimental records and result analysis, protocol lookup and experiment planning, with a shared knowledge base, foundational theory notes, writing-theory guide, resource and operation tables, reporting-guideline mapping, raw-data manifests, protocol lifecycle, and design checklists.
 

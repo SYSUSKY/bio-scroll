@@ -1,6 +1,6 @@
-# BioScroll 1.4.4 Quick Start and Upgrade Notes
+# BioScroll Quick Start and Upgrade Notes
 
-Copy a project before upgrading from 1.4.x. Run all commands from the skill root. BioScroll never starts a network update on its own. 1.4.4 is a small patch: Windows UTF-8 terminal guidance is documented, release ZIP permission metadata is normalized, and official Release checksums are distinguished from local-build checks.
+Run all commands from the skill root. BioScroll never starts a network update on its own. An update ships bundled documentation with the new version and preserves local configuration, private templates, and personal files; the installer verifies required files before swapping directories and restores the previous install if its post-install check fails. Keep any project copy outside the skill directory before upgrading.
 
 If GitHub CLI, authentication, or network access is unavailable, do not retry the automatic updater. Download the release archive from the public repository in a browser, or manage the checkout through Git; compare `VERSION` and `docs/CHANGELOG.md`, and back up local records and institution settings before replacing the installation.
 

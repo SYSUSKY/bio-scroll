@@ -6,13 +6,11 @@
 
 [快速体验与升级说明](docs/PREVIEW.md) · [变更记录](docs/CHANGELOG.md)
 
-**1.4.6 · 稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11+。
+**1.4.7 · 稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11+。
 
-版本变化见[变更记录](docs/CHANGELOG.md)。最近三版：1.4.4 规范发布包权限元数据并补充 Windows UTF-8 说明；1.4.5 增加评测包、Markdown 链接和 JSON 校验；1.4.6 修复自动升级删除 README 的缺陷，并把 JSON 输出纳入契约测试。
+版本变化见[变更记录](docs/CHANGELOG.md)。最近三版：1.4.5 增加评测包、Markdown 链接和 JSON 校验；1.4.6 修复自动升级删除 README 的缺陷，并把 JSON 输出纳入契约测试；1.4.7 封住发布白名单的目录递归与符号链接绕过，并把快速开始文档改为版本中立。
 
 内部结构见 [docs/refactor-1.1.3.md](docs/refactor-1.1.3.md)；记录生命周期与校验报告见 [docs/record-lifecycle.md](docs/record-lifecycle.md)、[docs/validation-report.md](docs/validation-report.md)；项目级检查与索引见 [docs/project-doctor.md](docs/project-doctor.md)、[docs/project-index.md](docs/project-index.md)。
-
-代码以 Apache-2.0 发布，原创文档以 CC BY 4.0 发布；第三方 Protocol 语料沿用各自许可证，见 [docs/NOTICE.md](docs/NOTICE.md)。
 
 ## 3 分钟体验
 
