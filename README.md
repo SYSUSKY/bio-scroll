@@ -4,9 +4,9 @@
 
 [中文快速体验与升级说明](PREVIEW.md) · [Quick start](PREVIEW.md#quick-start) · [变更记录](CHANGELOG.md)
 
-**1.1.3 · 稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11+。
+**1.2.0 · 稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11+。
 
-内部结构见 [docs/refactor-1.1.3.md](docs/refactor-1.1.3.md)；1.1.3 只做架构整理，命令与输出保持 1.1.2 的契约。
+内部结构见 [docs/refactor-1.1.3.md](docs/refactor-1.1.3.md)。1.2.0 新增 [结构化校验报告](docs/validation-report.md) 与 [记录生命周期](docs/record-lifecycle.md)；原有命令、人类可读输出和退出码保持兼容，JSON 只新增字段并稳定错误码。
 
 ```sh
 python -m pip install -r requirements.txt
@@ -15,6 +15,16 @@ python scripts/bioscroll.py word references/examples/compliant-record.md -o ../d
 ```
 
 这三条命令只读仓库示例：先校验匿名记录，再导出 Word。第一次使用请从 `PREVIEW.md` 的“第一次使用”开始；记录项目放在程序目录外。
+
+记录定稿与修订：
+
+```sh
+python -m bio_scroll finalize <记录.md> --author <定稿人> --reason <原因>
+python -m bio_scroll amend <记录.md> --author <修订人> --reason <原因>
+python -m bio_scroll history <记录.md>
+```
+
+`finalize` 会再次严格校验、保存不可覆盖快照并写入 SHA-256 标记；`amend` 保留定稿版本后把记录解锁为待复核。详见 [docs/record-lifecycle.md](docs/record-lifecycle.md)。
 
 
 <details>

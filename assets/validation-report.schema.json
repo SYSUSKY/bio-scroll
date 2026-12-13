@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/SYSUSKY/bio-scroll/assets/validation-report.schema.json",
+  "title": "BioScroll validation report",
+  "description": "Machine-readable output of check_record.py --json. New optional fields may be added in minor releases; existing fields keep their meaning.",
+  "type": "object",
+  "required": ["schema_version", "passed", "records"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "passed": {"type": "boolean"},
+    "summary": {
+      "type": "object",
+      "required": ["records", "errors", "warnings", "suggestions"],
+      "properties": {
+        "records": {"type": "integer", "minimum": 0},
+        "errors": {"type": "integer", "minimum": 0},
+        "warnings": {"type": "integer", "minimum": 0},
+        "suggestions": {"type": "integer", "minimum": 0}
+      },
+      "additionalProperties": true
+    },
+    "error": {
+      "type": "string",
+      "description": "Set when no record could be validated, for example NO_RECORDS."
+    },
+    "records": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/record"}
+    }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "record": {
+      "type": "object",
+      "required": ["path", "record_id", "passed", "errors", "warnings", "suggestions"],
+      "properties": {
+        "path": {"type": "string"},
+        "record_id": {"type": "string"},
+        "passed": {"type": "boolean"},
+        "summary": {
+          "type": "object",
+          "required": ["errors", "warnings", "suggestions"],
+          "properties": {
+            "errors": {"type": "integer", "minimum": 0},
+            "warnings": {"type": "integer", "minimum": 0},
+            "suggestions": {"type": "integer", "minimum": 0}
+          },
+          "additionalProperties": true
+        },
+        "errors": {"type": "array", "items": {"$ref": "#/$defs/issue"}},
+        "warnings": {"type": "array", "items": {"$ref": "#/$defs/issue"}},
+        "suggestions": {"type": "array", "items": {"type": "string"}}
+      },
+      "additionalProperties": true
+    },
+    "issue": {
+      "type": "object",
+      "required": ["code", "severity", "field", "message"],
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]*$",
+          "description": "Stable machine-readable issue code."
+        },
+        "severity": {"enum": ["error", "warning", "info"]},
+        "field": {
+          "type": "string",
+          "description": "Front-matter key, Markdown section, or logical field; empty when not localizable."
+        },
+        "message": {"type": "string"},
+        "location": {
+          "type": "string",
+          "description": "Optional human-readable location such as a line or table cell."
+        },
+        "hint": {
+          "type": "string",
+          "description": "Optional remediation hint."
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

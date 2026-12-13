@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0 — 2026-12-13
+
+- Added structured validation reports. Every issue now carries a stable `code`, `severity`, `field`, `message`, and optional `location`/`hint`; `--json` also exposes `schema_version` and a top-level summary. Human-readable output and exit codes are unchanged.
+- Added `assets/validation-report.schema.json` and `docs/validation-report.md` as the machine-readable contract for automation.
+- Added record lifecycle commands: `finalize`, `amend`, `history`, and `restore-record`. Finalization requires strict validation, writes an immutable snapshot, and records a SHA-256 marker so edits after finalization are detected.
+- `amend` preserves the finalized version, unlocks the live record as `待复核`, and requires a new finalization after editing. Historical snapshots can be restored to a new path without overwriting the live record.
+- Added lifecycle and structured-report regression tests, including marker tampering and restore behavior.
+- Bumped `VERSION`, `SKILL.md`, README, and PREVIEW to 1.2.0.
+
 ## 1.1.3 — 2026-12-13
 
 - Refactored the implementation into the `bio_scroll` package: shared parsing lives in `core`, record services in `records`, exporters in `exporters`, protocol lookup in `protocols`, and release tooling in `release`.
@@ -106,87 +115,4 @@
 - Packaged the license and metadata cleanup: BioScroll attribution in `LICENSE-CODE`, `LICENSE-DOCS`, and `NOTICE.md`; `requirements.txt` identifies the BioScroll runtime dependency; the frontmatter validator accepts the standard `compatibility` key.
 - Bumped the metadata schema to 1.3. New exports use `bio-scroll-metadata` only, and `legacy_metadata_types` is removed.
 - Removed the legacy `bio-record-*` asset lookup from the updater. Release assets use `bio-scroll-*` only.
-- Removed pre-1.0.0 releases and tags. Changelog entries start at 0.9.0.
-
-## 0.9.9 — 2026-12-12
-
-- Renamed the project to **BioScroll / 生物卷轴**; the skill name and default repository are now `bio-scroll`. Display labels use `BioScroll` on OpenAI-facing metadata and `生物卷轴` on Doubao-facing metadata.
-- Updated the skill title, README titles, prompts, documentation, protocol-rubric references, and release archive layout to the new name. Release archives now extract to `bio-scroll/`.
-- Bumped the metadata schema to 1.2; all new exports use `bio-scroll-metadata`.
-- Updated the updater for `SYSUSKY/bio-scroll` and `bio-scroll-*` release assets. Fresh installations use the new asset names only; the `bio-record-*` compatibility asset was removed from the release.
-- Removed the pre-BioScroll releases and changelog entries before 0.9.0; older notes remain in Git history.
-
-## 0.9.8 — 2026-12-12
-
-- Moved the Chinese display name out of `SKILL.md`; `agents/openai.yaml` and `agents/doubao.yaml` remain the source for UI labels. `SKILL.md` now uses only generic frontmatter keys.
-- Tightened the skill description: wet-lab records, result analysis, Protocol work, and experiment planning lead; writing-theory and de-AI-editing guidance are scoped as internal support for those tasks. The description is now under 600 characters.
-- Renumbered the workflow map continuously from A to K: A new record, B rewrite/revision, C ledger and metadata, D institutional Word template, E result analysis, F Protocol lookup, G experiment planning, H teaching SOP, I knowledge lookup, J writing-theory check, K version check. Routing table, headings, and role-card references follow the new letters.
-- Added `SKILL.md` frontmatter validation to `validate_configs.py`: allowed keys, hyphen-case name, description length, and angle-bracket checks. A regression test rejects `display_name` and other unexpected keys.
-- Changed `update_skill.py` failure handling: a failed network, authentication, CLI, or release-asset check now prints the current version, states that a newer version may exist, and exits with status 1. It no longer reports a failed check as the latest version, and a local build ahead of the newest release is labeled separately.
-- Added regression coverage for the failed update-check path and frontmatter validation.
-
-## 0.9.7 — 2026-12-12
-
-- Locked Word fonts for institutional-template output as well as built-in layouts: Chinese text uses 宋体, Latin text and digits use Times New Roman, and theme font attributes are removed from styles, runs, tables, headers, and footers while the template's layout is preserved.
-- Added a regression fixture that fills a copied template and verifies every text run carries the explicit fonts.
-- Activated the GitHub Actions workflow at `.github/workflows/ci.yml`; it runs configuration validation, compilation, and the regression suite on Python 3.11 and 3.13.
-- Added protocol-map coverage for myeloid culture and multiplex IHC; the coverage matrix now tracks 29 specialized profiles and its gap list is numbered continuously.
-- Documented metadata export `specialized_tables` and the long-format `*.tables.csv`; corrected table header shading and wide-table font-size documentation.
-- Tightened record checks: flow-panel antibody tables require the species column only when clone and usage/test columns define a panel, and the procedure-section fallback no longer mistakes results, summaries, discussion, cautions, or anomaly sections for a procedure.
-
-## 0.9.6 — 2026-12-12
-
-- Restored Co-IP specialized operation tables: buffer/inhibitor recipe, transfection plasmids and reagents, IP antibody/beads, and wash/elution record.
-- Split multiplex IHC into its own profile with sample matrix, antibody panel, reagent mix, per-round staining, and stripping tables; it no longer routes through the IHC/IF profile.
-- Split myeloid culture into its own profile with donor plating, group/stimulation matrix, inhibitor dilution, plate layout, and multi-day morphology tables; fibroblast culture stays on the general cell-culture profile.
-- Added a cell count/density column to the cell-culture status table.
-- B and T cell profiles now include a material section, so their skeletons carry the standard resource table.
-- Final-state records must fill each profile's specialized tables; an all-blank table is an error, while draft records get a warning.
-- Metadata export schema 1.1 adds `specialized_tables` (id, title, section, columns, filled rows) and a long-format tables CSV; tables are matched by header and fall back to the bold table title for older records with custom columns.
-- Resource extraction now recognizes only standard resource tables; Panel, recipe, and other operation tables are no longer duplicated as resource entries during validation and metadata export.
-- Added regression coverage for Co-IP, multiplex IHC, and myeloid strict fixtures, plus a Word-export check that every declared specialized table reaches the generated document across all table-bearing profiles; updated the template index, field dictionary, and profile counts.
-
-## 0.9.5 — 2026-12-12
-
-- Restored original-lab-template specialized operation tables for supported wet-lab types: donor/sample recovery, treatment matrix, reagent dilution, antibody/flow panel, tissue extraction, plate/well layout, staining round, longitudinal observation, EM grid, and cloning/packaging recipe tables.
-- Generated record skeletons now include the standard 11-column resource table in material sections; specialized tables remain attached to the section where the actual operation belongs.
-- Extended the profile schema and validator to check table IDs, referenced sections, columns, and row widths; regression guards cover representative original-template profiles and malformed table configurations.
-- Antibody recipe tables are no longer misread as antibody-panel tables: supplier, catalog, species, and dilution warnings apply to panel-style tables only.
-- Updated shipped cell-culture fixtures and the compliant example for the new design-section layout and state log table.
-
-## 0.9.3 — 2026-12-12
-
-- Clarified the decision-log boundary: ordinary routine choices stay in the discussion section; the optional log records only method substitutions, invalid-control outcomes, excluded samples, thresholds, or analysis-scope decisions. The compliant example no longer opens a decision-log section for a routine continuation choice.
-- WB loading layout follows the original lab template: a two-row table with a 1–15 well-position row and a sample-name row; per-well loading amount and condition remain in the steps or notes.
-- Refined the WB profile: result figure and white-light/total-protein control are required; Marker dilution/usage and band naming are recorded every time; multi-membrane layout, crop area, sample volume + LB volume, and Strip tables are optional. First-run records keep detailed gel recipes and buffers; later repeats record only deviations from the first protocol.
-- Audited the skill outside the knowledge base and fixed the issues found: both shipped example records now pass `check_record.py --strict` (manifest reference, title format, discussion order, statistics fields); `search_protocols.py` returns matches for the default query instead of zero and prints `limitations`; section numbering, line spacing, unit and style rules now agree across documents; the coverage matrix includes the microscopy profile; a regression guard keeps the shipped examples strict-clean; `manifest.py init` refuses to overwrite without `--force`, release extraction rejects unsafe archive paths, and a knockdown/knockout terminology slip is corrected.
-- Added `references/knowledge/restriction-flanking-bases.md`: the NEB end-protection table distilled into a design rule (6 bp default, 6–8 bp for Golden Gate), a per-enzyme lookup from the current NEB chart, primer write-ups, failure triage, and the full legacy 2 h/20 h cleavage table (109 oligonucleotides, cross-checked 1:1 against the NEB source).
-- Corrected facts found during a source check: transformation now follows the NEB 5-alpha protocol (30 s heat shock for 50 µl, 5 min ice, 950 µl SOC, 60 min outgrowth); chloramphenicol listed as 25–34 µg/ml; end-protection guidance in `molecular-cloning.md` and `pcr-variants.md` now points to the new note.
-- Full knowledge-base fact check against manufacturer and safety sources: MTT read at 570 nm with 630 nm reference (was 490/570); centrifuge g-force limits quoted per tube type in `cell-culture.md` and `lab-safety.md`; gel-filtration column aspect ratio written as length:diameter 25:1–100:1 and G-75 range as 3–80 kDa; macrophage phenotype corrected to CD14⁺; bleach dilution restated as 1:10–1:5 of 5% stock; chemical-burn first aid now irrigates only, without neutralizers.
-- Propagated the corrected values to the rest of the skill: the primer table in `molecular-cloning.md` now defaults to 6 bp, `lab-protocols.md` quotes the same heat-shock/outgrowth standard as the knowledge note, and a broken relative link in `protocol-planning.md` now points to `../analysis/result-analysis.md`.
-- Regression tests cover the new note and its Golden Gate lookup.
-- Generated Markdown record filenames use a slugged experiment type, so spaces do not appear in the output file name.
-
-## 0.9.2 — 2026-12-12
-
-- Rewrote unnecessary defensive negations as direct positive statements: scope disclaimers such as “does not replace the SOP / manual” now state the governing source instead; capability denials in the knowledge notes are phrased as limits or positive actions. Safety and integrity red lines are kept intact.
-- Added three optional role cards under `agents/roles/`: record-writer, protocol-planner, and stats-figure-reviewer, each wired into flows A, G, and I in `SKILL.md`.
-- Regression README simplification checks skip installed packages, where READMEs are excluded from the update copy.
-
-## 0.9.1 — 2026-12-12
-
-- Editorial pass: removed the identical “generic summary, not a single source, no original text copied” caveat from all 13 knowledge notes. The rule now lives once in `references/knowledge/index.md`.
-- Renamed knowledge-note footers from “依据与边界” to “依据”; kept sources and file-specific limits only.
-- Trimmed repeated hedging in `SKILL.md`, `theory.md`, `plain-language.md`, and `experiment-strategy.md`.
-
-## 0.9.0 — 2026-12-12
-
-- Added four molecular-biology knowledge notes distilled from anonymized course materials and public methods: nucleic acid preparation and quality assessment, electrophoresis and blotting, PCR variants and quantification, and library construction and screening.
-- Extended the plasmid and protein-purification notes with end-protection bases for restriction digestion, DEAE cycling and gel-filtration practice.
-- Added `references/writing/plain-language.md`, an operational guide to removing formulaic AI phrasing from Chinese records without changing numbers, units, sample sizes, significance, or conclusions.
-- Added `references/writing/experiment-strategy.md` for question choice, risk levels, gate experiments, parameter fixing, and stop rules, linked to the decision log.
-- Extended `references/writing/theory.md` with the five-stage working cycle, six design principles, and a five-category failure-attribution table.
-- Simplified the writing-guidance section in both READMEs: framework names are no longer enumerated, pointers live in the reference files.
-- Kept the knowledge-base quality gate: course slides contribute principles and parameters only, with instructors, institutions, course codes, and student lists removed.
-
-Earlier release notes are kept in Git history.
+- Removed pre-1.0.0 releases and tags. Changelog entries start at 1.0.0; older notes remain in Git history.

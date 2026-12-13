@@ -19,7 +19,13 @@ def snapshot(path: Path, author: str, reason: str) -> Path:
     if not RECORD_ID.fullmatch(rid):
         raise ValueError("Valid record_id required")
     now = dt.datetime.now(dt.timezone.utc)
-    folder = path.parent / ".bioscroll" / "history" / rid / now.strftime("%Y%m%dT%H%M%S%fZ")
+    history_root = path.parent / ".bioscroll" / "history" / rid
+    stamp = now.strftime("%Y%m%dT%H%M%S%fZ")
+    folder = history_root / stamp
+    collision = 1
+    while folder.exists():
+        collision += 1
+        folder = history_root / f"{stamp}-{collision}"
     folder.mkdir(parents=True, exist_ok=False)
     (folder / "record.md").write_bytes(data)
     info = {

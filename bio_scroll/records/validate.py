@@ -18,6 +18,8 @@ from bio_scroll.core.paths import SKILL_DIR
 from bio_scroll.records.manifest import checked_manifest, file_issues
 
 from bio_scroll.core.frontmatter import RECORD_ID, parse_frontmatter, split_sections
+from bio_scroll.core.lifecycle import file_sha256, read_final_marker
+from bio_scroll.core.validation import ValidationIssue, make_issue, promote_warnings
 from bio_scroll.core.profiles import resolve_profile
 from bio_scroll.core.tables import parse_tables
 from bio_scroll.core.resources import (
@@ -127,53 +129,89 @@ def parse_resource_table(headers: list[str], rows: list[list[str]]) -> list[dict
 
 
 class Report:
+    """Collect structured issues while preserving the old string-list reads."""
+
     def __init__(self) -> None:
-        self.errors: list[str] = []
-        self.warnings: list[str] = []
-        self.infos: list[str] = []
+        self._errors: list[ValidationIssue] = []
+        self._warnings: list[ValidationIssue] = []
+        self._infos: list[ValidationIssue] = []
 
-    def err(self, msg: str) -> None:
-        self.errors.append(msg)
+    @property
+    def errors(self) -> list[str]:
+        return [str(issue) for issue in self._errors]
 
-    def warn(self, msg: str) -> None:
-        self.warnings.append(msg)
+    @property
+    def warnings(self) -> list[str]:
+        return [str(issue) for issue in self._warnings]
 
-    def info(self, msg: str) -> None:
-        self.infos.append(msg)
+    @property
+    def infos(self) -> list[str]:
+        return [str(issue) for issue in self._infos]
+
+    @property
+    def error_issues(self) -> list[ValidationIssue]:
+        return self._errors
+
+    @property
+    def warning_issues(self) -> list[ValidationIssue]:
+        return self._warnings
+
+    @property
+    def info_issues(self) -> list[ValidationIssue]:
+        return self._infos
+
+    def err(self, msg: str, *, code: str | None = None, field: str | None = None,
+            location: str = "", hint: str = "") -> None:
+        self._errors.append(make_issue(msg, "error", code=code, field=field,
+                                       location=location, hint=hint))
+
+    def warn(self, msg: str, *, code: str | None = None, field: str | None = None,
+             location: str = "", hint: str = "") -> None:
+        self._warnings.append(make_issue(msg, "warning", code=code, field=field,
+                                         location=location, hint=hint))
+
+    def info(self, msg: str, *, code: str | None = None, field: str | None = None,
+             location: str = "", hint: str = "") -> None:
+        self._infos.append(make_issue(msg, "info", code=code, field=field,
+                                      location=location, hint=hint))
+
+    def strict(self) -> None:
+        self._errors.extend(promote_warnings(self._warnings))
+        self._warnings.clear()
 
 
 def check_file(path: Path, profiles: dict, strict: bool) -> Report:
     rep = Report()
     if not path.exists():
-        rep.err(f"File not found: {path}")
+        rep.err(f"File not found: {path}", code="FILE_NOT_FOUND")
         return rep
 
     text = path.read_text(encoding="utf-8")
     fm, body = parse_frontmatter(text)
     if not fm:
-        rep.err("Missing record front matter (opening --- ... ---)")
+        rep.err("Missing record front matter (opening --- ... ---)", code="FRONTMATTER_MISSING")
 
     date_str = fm.get("date", "").strip()
     date_obj = None
     if not date_str:
-        rep.err("Front matter is missing the experiment date: date")
+        rep.err("Front matter is missing the experiment date: date", code="DATE_MISSING")
     else:
         try:
             date_obj = dt.date.fromisoformat(date_str)
         except ValueError:
-            rep.err(f"Invalid experiment date: {date_str}; expected YYYY-MM-DD")
+            rep.err(f"Invalid experiment date: {date_str}; expected YYYY-MM-DD", code="DATE_INVALID")
         else:
             if date_obj > dt.date.today():
-                rep.err(f"Experiment date is later than today: {date_str}")
+                rep.err(f"Experiment date is later than today: {date_str}", code="DATE_FUTURE")
 
     if not fm.get("experiment_type", "").strip():
-        rep.err("Front matter is missing the experiment type: experiment_type")
+        rep.err("Front matter is missing the experiment type: experiment_type", code="EXPERIMENT_TYPE_MISSING")
     if not fm.get("recorder", "").strip():
-        rep.err("Front matter is missing the recorder: recorder")
+        rep.err("Front matter is missing the recorder: recorder", code="RECORDER_MISSING")
 
     status = fm.get("status", "").strip()
     if status and status not in STATUSES:
-        rep.warn(f"Record status '{status}' is not one of: {'/'.join(STATUSES)}")
+        rep.warn(f"Record status '{status}' is not one of: {'/'.join(STATUSES)}", code="STATUS_INVALID")
 
     record_id = fm.get("record_id", "").strip()
     match = RECORD_ID.fullmatch(record_id)
@@ -186,6 +224,25 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
         rep.warn(f"RECORD_ID_FORMAT: expected LAB-YYYYMMDD-NN, got {record_id}")
     elif date_obj and match[1] != date_obj.strftime("%Y%m%d"):
         rep.err("RECORD_DATE_MISMATCH: date in record ID differs from experiment date")
+
+    if RECORD_ID.fullmatch(record_id):
+        try:
+            marker = read_final_marker(path, record_id)
+        except ValueError as exc:
+            rep.err(str(exc))
+        else:
+            if marker is not None and status != "定稿":
+                rep.err("A final marker exists but status is not 定稿",
+                        code="FINAL_STATUS_MISMATCH", field="status")
+            elif marker is not None:
+                expected = str(marker.get("sha256", ""))
+                if not expected:
+                    rep.err("Final marker has no sha256", code="FINAL_MARKER_INVALID",
+                            field="status")
+                elif expected != file_sha256(path):
+                    rep.err("Record was modified after finalization; run 'bioscroll amend'",
+                            code="FINAL_HASH_MISMATCH", field="status",
+                            hint="Use bioscroll amend before editing; use --accept-drift after reviewing external changes")
 
     exp_type = fm.get("experiment_type", "").strip()
     profile_key, prof = resolve_profile(profiles, exp_type) if exp_type else ("default", profiles.get("default", {}))
@@ -217,27 +274,27 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
     title_match = re.search(r"^#\s+(.+)$", body, flags=re.M)
     title = title_match.group(1).strip() if title_match else ""
     if not title:
-        rep.err("Missing level-one title")
+        rep.err("Missing level-one title", code="TITLE_MISSING")
     else:
         if not re.match(r"^\d{8}\s*——", title):
-            rep.warn("Title should follow YYYYMMDD——record name")
+            rep.warn("Title should follow YYYYMMDD——record name", code="TITLE_FORMAT")
         if date_obj and re.match(r"^\d{8}", title) and title[:8] != date_obj.strftime("%Y%m%d"):
             rep.err("TITLE_DATE_MISMATCH: title date differs from experiment date")
         name_part = re.sub(r"^\d{8}\s*——\s*", "", title)
         if len(name_part) > 40:
-            rep.warn(f"Record name exceeds 40 characters ({len(name_part)}); keep it concise")
+            rep.warn(f"Record name exceeds 40 characters ({len(name_part)}); keep it concise", code="TITLE_TOO_LONG")
 
     info_line = re.search(r"^.*实验人[：:].*$", body, flags=re.M)
     if info_line is None:
         if status == "定稿":
-            rep.err("Final record is missing the info line with recorder, date, and location")
+            rep.err("Final record is missing the info line with recorder, date, and location", code="INFO_LINE_MISSING")
         else:
-            rep.warn("Missing the recorder/date info line under the title")
+            rep.warn("Missing the recorder/date info line under the title", code="INFO_LINE_MISSING")
     else:
         line = info_line.group(0)
         m_recorder = re.search(r"实验人[：:]\s*(.+?)(?=\s*(?:记录时间|实验地点)[：:]|$)", line)
         if m_recorder and fm.get("recorder") and m_recorder.group(1).strip() != fm["recorder"]:
-            rep.err(f"Info-line recorder '{m_recorder.group(1)}' does not match front-matter recorder '{fm['recorder']}'")
+            rep.err(f"Info-line recorder '{m_recorder.group(1)}' does not match front-matter recorder '{fm['recorder']}'", code="INFO_RECORDER_MISMATCH")
         m_time = re.search(r"记录时间[：:]\s*(\d{4}[-./]\d{1,2}[-./]\d{1,2})", line)
         if m_time and date_str:
             info_date = norm_date_token(m_time.group(1))
@@ -245,15 +302,16 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
             is_backfill = status == "补记" or "补记" in title
             if is_backfill:
                 if info_date < date_str:
-                    rep.err(f"Backfill date '{info_date}' is earlier than experiment date '{date_str}'")
+                    rep.err(f"Backfill date '{info_date}' is earlier than experiment date '{date_str}'", code="INFO_DATE_EARLIER")
             elif info_date != expected_date:
                 rep.err(
                     f"Info-line date '{m_time.group(1)}' does not match front matter date/record_time "
-                    f"'{fm.get('record_time', date_str)}'"
+                    f"'{fm.get('record_time', date_str)}'",
+                    code="INFO_DATE_INVALID",
                 )
         m_loc = re.search(r"实验地点[：:]\s*(.+?)\s*$", line)
         if m_loc and fm.get("location", "").strip() and m_loc.group(1) != fm["location"].strip():
-            rep.warn(f"Info-line location '{m_loc.group(1)}' does not match front-matter location '{fm['location']}'")
+            rep.warn(f"Info-line location '{m_loc.group(1)}' does not match front-matter location '{fm['location']}'", code="INFO_LOCATION_MISMATCH")
 
     sections = split_sections(body)
     found: dict[str, dict[str, str]] = {}
@@ -269,14 +327,14 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
                 continue
             missing = missing_resource_fields(item, cat)
             if missing:
-                rep.warn(f"Resource '{item.get('name', 'unnamed')}' is missing: " + ", ".join(missing))
+                rep.warn(f"Resource '{item.get('name', 'unnamed')}' is missing: " + ", ".join(missing), code="RESOURCE_FIELDS_MISSING")
     elif profile_key in {"敲低/过表达", "免疫共沉淀", "分子克隆", "Western blot", "流式细胞术"}:
         rep.info("Consider adding a key resource table per references/record/resource-table.md")
 
     for name in required_sections:
         sec = find_section(sections, name)
         if sec is None:
-            rep.err(f"Missing section: {name}")
+            rep.err(f"Missing section: {name}", code="SECTION_MISSING")
         else:
             found[name] = sec
 
@@ -289,32 +347,32 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
         try:
             day = dt.date(y, mo, d)
         except ValueError:
-            rep.err(f"Invalid date in multi-day heading: {token}")
+            rep.err(f"Invalid date in multi-day heading: {token}", code="MULTIDAY_DATE_INVALID")
             continue
         day_dates.append(day)
     if day_dates != sorted(day_dates):
-        rep.err("Multi-day ### date headings are not in chronological order")
+        rep.err("Multi-day ### date headings are not in chronological order", code="MULTIDAY_DATE_ORDER")
     if date_obj:
         earlier = [d for d in day_dates if d < date_obj]
         if earlier:
-            rep.err(f"Multi-day heading date is earlier than record start date: {earlier[0].isoformat()}")
+            rep.err(f"Multi-day heading date is earlier than record start date: {earlier[0].isoformat()}", code="MULTIDAY_DATE_EARLY")
 
     # Purpose
     purpose = find_first(sections, ["目的"]) or find_section(sections, "实验基本信息")
     if purpose is None:
-        rep.err("Purpose section not found")
+        rep.err("Purpose section not found", code="PURPOSE_MISSING")
     else:
         content = purpose["content"].strip()
         if not content:
-            rep.err("Purpose is empty")
+            rep.err("Purpose is empty", code="PURPOSE_EMPTY")
         elif "基本信息" in norm_heading(purpose["heading"]) and "实验目的" not in content:
-            rep.warn("Basic information section does not state the experiment purpose")
+            rep.warn("Basic information section does not state the experiment purpose", code="PURPOSE_MISSING")
 
     # Materials
     material = find_first(sections, ["材料", "试剂准备"])
     if material is not None:
         if not material["content"].strip():
-            rep.warn("Materials section is empty")
+            rep.warn("Materials section is empty", code="MATERIALS_EMPTY")
         else:
             tables = parse_tables(material["content"])
             for header, _ in tables:
@@ -328,14 +386,14 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
                 if ("批号" not in joined) and ("Lot" not in joined) and ("货号" in joined):
                     rep.info("Material table has no lot/clone column; add lot for traceability")
                 if not is_recipe and not flow_panel and (("试剂" in joined or "抗体" in joined or "材料" in joined) and "货号" not in joined):
-                    rep.warn("Material/antibody table is missing the catalog number column")
+                    rep.warn("Material/antibody table is missing the catalog number column", code="RESOURCE_COLUMN_MISSING")
                 if "抗体" in joined and is_panel:
                     needs = ("种属",) if flow_panel else ("公司", "货号", "种属")
                     for need in needs:
                         if need not in joined:
-                            rep.warn(f"Antibody table is missing the '{need}' column")
+                            rep.warn(f"Antibody table is missing the '{need}' column", code="RESOURCE_COLUMN_MISSING")
                     if "比例" not in joined and "稀释" not in joined:
-                        rep.warn("Antibody table is missing the dilution/working-condition column")
+                        rep.warn("Antibody table is missing the dilution/working-condition column", code="RESOURCE_COLUMN_MISSING")
 
     # Key information table: required rows must exist and be filled for knockdown/overexpression, Co-IP, etc.
     key_rows = prof.get("key_table") or []
@@ -361,16 +419,16 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
             elif not collected[hit]:
                 empty_rows.append(label)
         if missing_rows:
-            rep.warn("Key table missing rows: " + ", ".join(missing_rows))
+            rep.warn("Key table missing rows: " + ", ".join(missing_rows), code="KEY_TABLE_ROWS_MISSING")
         if empty_rows:
-            rep.err("Key table still has empty values: " + ", ".join(empty_rows))
+            rep.err("Key table still has empty values: " + ", ".join(empty_rows), code="KEY_TABLE_EMPTY")
 
     for spec in prof.get("tables") or []:
         title = str(spec.get("title", "")).strip()
         if not title:
             continue
         if title not in body:
-            rep.warn(f"Profile specialized table missing: {title}")
+            rep.warn(f"Profile specialized table missing: {title}", code="SPECIALIZED_TABLE_MISSING")
             continue
         expected = [norm_table_cell(str(c)) for c in spec.get("columns", [])]
         matched = None
@@ -391,9 +449,9 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
             filled += 1
         if filled == 0:
             if status == "定稿":
-                rep.err(f"Specialized table '{title}' has no filled rows; fill it or write 不适用")
+                rep.err(f"Specialized table '{title}' has no filled rows; fill it or write 不适用", code="SPECIALIZED_TABLE_EMPTY")
             else:
-                rep.warn(f"Specialized table '{title}' has no filled rows yet")
+                rep.warn(f"Specialized table '{title}' has no filled rows yet", code="SPECIALIZED_TABLE_EMPTY")
 
     # Procedure
     steps_sec = find_first(sections, ["步骤", "流程", "染色流程", "具体步骤"])
@@ -411,20 +469,20 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
         if numbered and numbered[0][0] >= 3:
             steps_sec = numbered[0][1]
     if steps_sec is None:
-        rep.err("Procedure section not found")
+        rep.err("Procedure section not found", code="PROCEDURE_MISSING")
     else:
         steps = [
             ln for ln in steps_sec["content"].splitlines()
             if re.match(r"^\s*(?:\d+\s*[.、．]|（\d+）|\(\d+\)|①|②|③|[-*]\s)", ln)
         ]
         if len(steps) < 3:
-            rep.err(f"Only {len(steps)} numbered/procedure items; at least 3 are required")
+            rep.err(f"Only {len(steps)} numbered/procedure items; at least 3 are required", code="PROCEDURE_TOO_SHORT")
         vague = [
             ln for ln in steps
             if not re.search(r"\d", ln) and not re.search(r"混匀|静置|弃|加|取|洗|孵育|观察|标记", ln)
         ]
         if vague:
-            rep.warn(f"{len(vague)} steps lack both values and concrete actions: {'; '.join(v.strip()[:18] for v in vague[:3])}")
+            rep.warn(f"{len(vague)} steps lack both values and concrete actions: {'; '.join(v.strip()[:18] for v in vague[:3])}", code="PROCEDURE_VALUES")
         param_steps = [
             ln for ln in steps
             if re.search(
@@ -434,18 +492,19 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
         ]
         if steps and len(param_steps) / len(steps) < 0.5:
             rep.warn(
-                f"Only {len(param_steps)}/{len(steps)} steps include values and units; the record may be hard to reproduce"
+                f"Only {len(param_steps)}/{len(steps)} steps include values and units; the record may be hard to reproduce",
+                code="PROCEDURE_VALUES",
             )
 
     # Abnormal issues
     if any("异常" in s for s in required_sections):
         abnormal = find_first(sections, ["异常"])
         if abnormal is None:
-            rep.err("Anomalies/abnormal-issues section not found")
+            rep.err("Anomalies/abnormal-issues section not found", code="ANOMALIES_MISSING")
         elif not abnormal["content"].strip():
-            rep.err("Anomalies section is empty; if there were none, write a complete negative statement")
+            rep.err("Anomalies section is empty; if there were none, write a complete negative statement", code="ANOMALIES_EMPTY")
         elif re.sub(r"[\s。.;；]", "", abnormal["content"]) in ("无", "没有", "未见异常", "无异常", "无明显异常"):
-            rep.warn("Anomalies section only says 'none'; write a complete statement and the basis for that judgment")
+            rep.warn("Anomalies section only says 'none'; write a complete statement and the basis for that judgment", code="ANOMALIES_WEAK")
 
     # Result: describe observations/values only; causal judgment belongs in the discussion.
     if any("结果" in s for s in required_sections):
@@ -453,11 +512,11 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
         if result is not None:
             content = result["content"].strip()
             if not content:
-                rep.err("Result section is empty")
+                rep.err("Result section is empty", code="RESULT_EMPTY")
             elif not re.search(r"\d", content) and any(w in content for w in EVAL_WORDS):
-                rep.err("Result contains only evaluative wording, no values or image/file name")
+                rep.err("Result contains only evaluative wording, no values or image/file name", code="RESULT_NOT_OBSERVABLE")
             elif re.search(r"说明|证明|表明|因此|由此可见|提示|证实", content):
-                rep.warn("Result contains causal/conclusive wording; keep observations and values in the result section, reasons and conclusions in discussion")
+                rep.warn("Result contains causal/conclusive wording; keep observations and values in the result section, reasons and conclusions in discussion", code="RESULT_CAUSAL")
 
     # Summary: 2-4 factual sentences; do not write causes or conclusions.
     summary = find_section(sections, "结果小结")
@@ -465,11 +524,11 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
         content = summary["content"].strip()
         plain = re.sub(r"[\s。；;，,]", "", content)
         if not content:
-            rep.err("Summary section is empty")
+            rep.err("Summary section is empty", code="SUMMARY_EMPTY")
         elif len(plain) < 20:
-            rep.warn("Summary is too short; use 2-4 factual sentences, including negative or failed outcomes")
+            rep.warn("Summary is too short; use 2-4 factual sentences, including negative or failed outcomes", code="SUMMARY_TOO_SHORT")
         if re.search(r"说明|证明|表明|因此|由此可见|提示|证实", content):
-            rep.warn("Summary contains causal/conclusive wording; keep facts here and analysis in discussion")
+            rep.warn("Summary contains causal/conclusive wording; keep facts here and analysis in discussion", code="SUMMARY_CAUSAL")
 
     # Discussion: analyze failure, anomalies, improvements, and protocol deviations.
     discussion = find_section(sections, "讨论思考")
@@ -477,14 +536,14 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
         content = discussion["content"].strip()
         plain = re.sub(r"[\s。；;，,]", "", content)
         if not content:
-            rep.err("Discussion section is empty")
+            rep.err("Discussion section is empty", code="DISCUSSION_EMPTY")
         else:
             if len(plain) < 60:
-                rep.warn("Discussion is too short; state whether expected, likely causes, protocol differences/missed steps, and next action")
+                rep.warn("Discussion is too short; state whether expected, likely causes, protocol differences/missed steps, and next action", code="DISCUSSION_TOO_SHORT")
             if not re.search(r"原因|可能|失败|异常|改进|优化|漏|未|差异|偏离|下一步|不足|问题|排除|支持", content):
-                rep.warn("Discussion lacks analysis; do not write only 'as expected' or 'no anomaly'")
+                rep.warn("Discussion lacks analysis; do not write only 'as expected' or 'no anomaly'", code="DISCUSSION_NO_ANALYSIS")
             if not re.search(r"Protocol|常规|步骤|漏|未做|省略|差异|偏离|按常规", content, re.I):
-                rep.warn("Discussion does not compare with the protocol; write whether steps were standard, which step differed, and the possible impact")
+                rep.warn("Discussion does not compare with the protocol; write whether steps were standard, which step differed, and the possible impact", code="DISCUSSION_NO_PROTOCOL")
 
     # Compatibility note for legacy conclusion section.
     legacy = find_section(sections, "实验结论")
@@ -495,29 +554,29 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
     headings = [norm_heading(s["heading"]) for s in sections]
     if "结果小结" in headings and "实验结果" in headings:
         if headings.index("结果小结") < headings.index("实验结果"):
-            rep.err("Summary must follow the result section")
+            rep.err("Summary must follow the result section", code="SECTION_ORDER")
     if "讨论思考" in headings:
         if headings[-1] != "讨论思考" and headings[-2:] != ["讨论思考", "修订历史"]:
-            rep.warn("Discussion should be the final section")
+            rep.warn("Discussion should be the final section", code="SECTION_ORDER")
         if "结果小结" in headings and headings.index("讨论思考") < headings.index("结果小结"):
-            rep.err("Discussion must follow the summary section")
+            rep.err("Discussion must follow the summary section", code="SECTION_ORDER")
 
     # Quantitative grouped records: statistical method must be traceable.
     if re.search(r"n\s*=|生物学重复|技术重复|分组", text) and not re.search(r"统计|检验|效应量|软件版本", text):
-        rep.warn("Groups/replicates are mentioned, but statistical method or software version is missing; complete the design checklist")
+        rep.warn("Groups/replicates are mentioned, but statistical method or software version is missing; complete the design checklist", code="STATS_MISSING")
 
     # Placeholders
     if re.search(r"【待补】", text):
-        rep.err("Use a named placeholder such as 【待补：试剂批号】; 【待补】 alone is not acceptable")
+        rep.err("Use a named placeholder such as 【待补：试剂批号】; 【待补】 alone is not acceptable", code="PLACEHOLDER_UNNAMED")
     for bad in ["待补充", "TBD", "TODO", "XXX", "？？？", "???"]:
         if bad in text:
-            rep.err(f"Non-standard placeholder '{bad}'; replace with a named 【待补：...】 placeholder")
+            rep.err(f"Non-standard placeholder '{bad}'; replace with a named 【待补：...】 placeholder", code="PLACEHOLDER_UNNAMED")
     placeholders = re.findall(r"【待(?:补|确认|辨认)：[^】]*】", text)
     if placeholders:
         if status == "定稿":
-            rep.err(f"Final record still has {len(placeholders)} pending/unconfirmed placeholders")
+            rep.err(f"Final record still has {len(placeholders)} pending/unconfirmed placeholders", code="PLACEHOLDER_PENDING")
         else:
-            rep.warn(f"{len(placeholders)} placeholders remain: {'; '.join(placeholders[:5])}")
+            rep.warn(f"{len(placeholders)} placeholders remain: {'; '.join(placeholders[:5])}", code="PLACEHOLDER_PENDING")
 
     # Raw-data traceability: record file name or storage location.
     if not re.search(
@@ -525,12 +584,12 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
         text,
         re.I,
     ):
-        rep.warn("Raw-data file name or storage location is missing; results are not traceable")
+        rep.warn("Raw-data file name or storage location is missing; results are not traceable", code="RAW_DATA_MISSING")
 
     # Vague amount words
     vague_words = [w for w in ("适量", "少许", "一些", "适当", "若干", "酌情", "必要时") if w in body]
     if vague_words:
-        rep.warn("Vague amount words: " + ", ".join(vague_words) + "; replace with concrete values")
+        rep.warn("Vague amount words: " + ", ".join(vague_words) + "; replace with concrete values", code="VAGUE_AMOUNT")
 
     # Profile-specific required items
     for item in prof.get("repro", []):
@@ -539,7 +598,7 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
             continue
         try:
             if not re.search(pattern, text, re.I):
-                rep.warn(f"Profile-required item missing: {item.get('label', pattern)}")
+                rep.warn(f"Profile-required item missing: {item.get('label', pattern)}", code="PROFILE_ITEM_MISSING")
         except re.error:
             continue
 
@@ -551,34 +610,32 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
         (r"转\s*/\s*分", "×g 或注明 rpm"),
     ]:
         if re.search(bad, text):
-            rep.warn(f"Unit is non-standard; use {good}")
+            rep.warn(f"Unit is non-standard; use {good}", code="UNIT_NONSTANDARD")
     if "℃" in text and "°C" in text:
-        rep.warn("Mixed temperature symbols (℃ and °C); use one convention")
+        rep.warn("Mixed temperature symbols (℃ and °C); use one convention", code="TEMPERATURE_SYMBOLS")
 
     # Backfilled record
     if status == "补记" or "补记" in title:
         if not re.search(r"补记原因", text):
-            rep.warn("Backfilled record does not state the backfill reason")
+            rep.warn("Backfilled record does not state the backfill reason", code="BACKFILL_REASON_MISSING")
 
     if strict:
-        rep.errors.extend(rep.warnings)
-        rep.warnings = []
+        rep.strict()
     return rep
 
 
 def report_json(path, rid, rep):
-    def issue(message):
-        code, sep, detail = message.partition(":")
-        if not sep or not re.fullmatch("[A-Z_]+", code):
-            code, detail = "RECORD_VALIDATION", message
-        field = {"MANIFEST_ID_MISMATCH": "manifest.record_id", "ENTRY_ID_MISMATCH": "entries.record_id",
-                 "SAMPLE_MISMATCH": "sample_id", "SAMPLE_UNRESOLVED": "sample_id",
-                 "RECORD_DATE_MISMATCH": "record_id", "DUPLICATE_ID": "record_id",
-                 "RECORD_ID_FORMAT": "record_id", "RECORD_ID_MISSING": "record_id"}.get(code, "")
-        return {"code": code, "field": field, "message": detail.strip()}
-    return {"path": str(path), "record_id": rid, "passed": not rep.errors,
-            "errors": list(map(issue, rep.errors)), "warnings": list(map(issue, rep.warnings)),
-            "suggestions": rep.infos}
+    """Serialize one record report using the stable 1.x field names."""
+    return {
+        "path": str(path),
+        "record_id": rid,
+        "passed": not rep.error_issues,
+        "summary": {"errors": len(rep.error_issues), "warnings": len(rep.warning_issues),
+                    "suggestions": len(rep.info_issues)},
+        "errors": [issue.to_dict() for issue in rep.error_issues],
+        "warnings": [issue.to_dict() for issue in rep.warning_issues],
+        "suggestions": [str(issue) for issue in rep.info_issues],
+    }
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -616,7 +673,14 @@ def main(argv: list[str] | None = None) -> None:
                 print(f"  [{level}] {msg}")
         print(f"  Result: {'failed' if rep.errors else 'passed'} ({len(rep.errors)} errors, {len(rep.warnings)} warnings)")
     if args.json:
-        print(json.dumps({"passed": not total_errors, "records": results}, ensure_ascii=False))
+        summary = {
+            "records": len(results),
+            "errors": sum(len(item["errors"]) for item in results),
+            "warnings": sum(len(item["warnings"]) for item in results),
+            "suggestions": sum(len(item["suggestions"]) for item in results),
+        }
+        print(json.dumps({"schema_version": "1.0", "passed": not total_errors,
+                          "summary": summary, "records": results}, ensure_ascii=False))
     sys.exit(1 if total_errors else 0)
 
 

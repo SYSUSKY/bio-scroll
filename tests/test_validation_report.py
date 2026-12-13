@@ -1,0 +1,44 @@
+"""Regression tests for structured validation reports."""
+from __future__ import annotations
+
+import io
+import json
+from pathlib import Path
+import sys
+from unittest import TestCase, mock
+
+from bio_scroll.records import validate
+
+
+FIXTURES = Path(__file__).parent / "fixtures" / "records"
+
+
+class StructuredReportTests(TestCase):
+    def test_issue_codes_and_fields_are_stable(self):
+        report = validate.check_file(FIXTURES / "missing-resource-wb.md", validate.load_profiles(), True)
+        self.assertTrue(report.error_issues)
+        by_code = {issue.code: issue for issue in report.error_issues}
+        self.assertEqual(by_code["RESOURCE_FIELDS_MISSING"].field, "resources")
+        self.assertEqual(by_code["PROFILE_ITEM_MISSING"].field, "profile")
+        self.assertTrue(all(issue.severity == "error" for issue in report.error_issues))
+        self.assertTrue(all(issue.code != "RECORD_VALIDATION" for issue in report.error_issues))
+
+    def test_json_contract_has_schema_and_summary(self):
+        with mock.patch("sys.stdout", new_callable=io.StringIO) as output:
+            with mock.patch.object(sys, "argv", [
+                "check_record.py", str(FIXTURES / "missing-resource-wb.md"), "--strict", "--json",
+            ]):
+                with self.assertRaises(SystemExit) as caught:
+                    validate.main()
+        self.assertEqual(caught.exception.code, 1)
+        payload = json.loads(output.getvalue())
+        self.assertEqual(payload["schema_version"], "1.0")
+        self.assertEqual(payload["summary"]["records"], 1)
+        self.assertGreater(payload["summary"]["errors"], 0)
+        first = payload["records"][0]
+        self.assertIn("path", first)
+        self.assertIn("record_id", first)
+        self.assertEqual(first["passed"], False)
+        issue = first["errors"][0]
+        self.assertEqual(set(issue), {"code", "severity", "field", "message"})
+        self.assertEqual(issue["severity"], "error")

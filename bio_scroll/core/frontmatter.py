@@ -40,3 +40,42 @@ def split_sections(body: str) -> list[dict[str, str]]:
             "content": parts[i + 1] if i + 1 < len(parts) else "",
         })
     return sections
+
+
+def frontmatter_scalar(value: str) -> str:
+    """Format a single-line scalar without requiring a YAML dependency."""
+    text = str(value).replace("\r", " ").replace("\n", " ").strip()
+    if not text:
+        return '""'
+    needs_quotes = (
+        text != str(value)
+        or any(char in text for char in ':#"\'{}[]&*!|>%@`')
+        or text.lower() in {"true", "false", "null", "yes", "no", "~"}
+        or text[0] in "-?"
+    )
+    if not needs_quotes:
+        return text
+    escaped = text.replace("\\", "\\\\").replace('"', '\\"')
+    return f'"{escaped}"'
+
+
+def set_frontmatter_values(text: str, updates: dict[str, str]) -> str:
+    """Update scalar front-matter keys while leaving the body byte-for-byte intact."""
+    bom = "\ufeff" if text.startswith("\ufeff") else ""
+    source = text[len(bom):]
+    match = re.match(r"^---(\r?\n)(.*?)\r?\n---(?:\r?\n|$)", source, re.S)
+    if not match:
+        raise ValueError("FRONTMATTER_MISSING: cannot update a record without front matter")
+    newline = match.group(1)
+    lines = match.group(2).splitlines()
+    for key, value in updates.items():
+        replacement = f"{key}: {frontmatter_scalar(value)}"
+        pattern = re.compile(rf"^\s*{re.escape(key)}\s*:")
+        for index, line in enumerate(lines):
+            if pattern.match(line):
+                lines[index] = replacement
+                break
+        else:
+            lines.append(replacement)
+    body = source[match.end():]
+    return f"{bom}---{newline}{newline.join(lines)}{newline}---{newline}{body}"

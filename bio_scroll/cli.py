@@ -18,6 +18,7 @@ from bio_scroll.records import validate as validate_record
 from bio_scroll.records.discovery import record_files
 from bio_scroll.records.create import LEDGER_HEADER
 from bio_scroll.records.history import snapshot
+from bio_scroll.records.lifecycle import amend, finalize, history_entries, restore_record
 from bio_scroll.records.project import backup, rebuild, restore
 
 
@@ -55,6 +56,21 @@ def run(argv: list[str]) -> int:
     p.add_argument("record", type=Path)
     p.add_argument("--author", required=True)
     p.add_argument("--reason", required=True)
+    for cmd in ("finalize", "amend"):
+        p = sub.add_parser(cmd)
+        p.add_argument("record", type=Path)
+        p.add_argument("--author", required=True)
+        p.add_argument("--reason", required=True)
+        if cmd == "amend":
+            p.add_argument("--accept-drift", action="store_true",
+                           help="Accept edits made outside the lifecycle after reviewing the diff")
+    p = sub.add_parser("history")
+    p.add_argument("record", type=Path)
+    p.add_argument("--json", action="store_true")
+    p = sub.add_parser("restore-record")
+    p.add_argument("record", type=Path)
+    p.add_argument("--version", required=True)
+    p.add_argument("--out", type=Path, required=True)
     p = sub.add_parser("diff")
     p.add_argument("before", type=Path)
     p.add_argument("after", type=Path)
@@ -67,6 +83,23 @@ def run(argv: list[str]) -> int:
             (args.directory / name).mkdir(parents=True, exist_ok=True)
     elif args.cmd == "snapshot":
         print(snapshot(args.record, args.author, args.reason))
+    elif args.cmd == "finalize":
+        marker = finalize(args.record, args.author, args.reason)
+        print(f"Finalized: {args.record}")
+        print(f"Marker: {marker}")
+    elif args.cmd == "amend":
+        print(f"Opened for amendment: {amend(args.record, args.author, args.reason, args.accept_drift)}")
+    elif args.cmd == "history":
+        entries = history_entries(args.record)
+        if args.json:
+            print(json.dumps(entries, ensure_ascii=False, indent=2))
+        elif not entries:
+            print("No revisions")
+        else:
+            for entry in entries:
+                print(f"{entry['version']}\t{entry['status']}\t{entry['author']}\t{entry['reason']}")
+    elif args.cmd == "restore-record":
+        print(f"Restored: {restore_record(args.record, args.version, args.out)}")
     elif args.cmd == "diff":
         a, b = args.before, args.after
         print("\n".join(difflib.unified_diff(a.read_text(encoding="utf-8").splitlines(),
@@ -81,7 +114,7 @@ def run(argv: list[str]) -> int:
         records = list(record_files(args.directory))
         if args.cmd == "validate":
             if not records:
-                print('{"passed":false,"records":[],"error":"NO_RECORDS"}' if args.json else "No records")
+                print('{"schema_version":"1.0","passed":false,"summary":{"records":0,"errors":0,"warnings":0,"suggestions":0},"records":[],"error":"NO_RECORDS"}' if args.json else "No records")
                 return 1
             flags = ["--strict"] + (["--json"] if args.json else [])
             return _call(validate_record.main, [*flags, *(str(path) for path, _ in records)])
