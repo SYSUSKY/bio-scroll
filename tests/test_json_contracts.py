@@ -269,7 +269,7 @@ class JsonContracts(unittest.TestCase):
         target = self.project()
         header = "记录编号,日期,实验类型,实验名称,实验人,状态,文件路径,备注\n"
         row = "LAB-20261212-01,2026-12-12,细胞培养,标题,匿名记录人,草稿,记录.md,备注\n"
-        (target / "lab-ledger.csv").write_text(header + row, encoding="utf-8")
+        (target / "lab-ledger.csv").write_bytes((header + row).encode("utf-8"))
         plan = run_json("ledger", "check", str(target), "--json")
         schema = self.load("ledger-reconcile")
         self.assertEqual(check(plan, schema, schema), [])
@@ -280,7 +280,7 @@ class JsonContracts(unittest.TestCase):
         target = self.project()
         header = "记录编号,日期,实验类型,实验名称,实验人,状态,文件路径,备注\n"
         row = "LAB-20261212-01,2026-12-12,细胞培养,标题,匿名记录人,定稿,记录.md,备注\n"
-        (target / "lab-ledger.csv").write_text(header + row, encoding="utf-8")
+        (target / "lab-ledger.csv").write_bytes((header + row).encode("utf-8"))
         payload = run_json("handoff", str(target), "--json", expect=1)
         schema = self.load("handoff-report")
         self.assertEqual(check(payload, schema, schema), [])
