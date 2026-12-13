@@ -14,12 +14,15 @@ from bio_scroll.exporters import docx as docx_exporter
 from bio_scroll.exporters import metadata as metadata_exporter
 from bio_scroll.records import create as create_record
 from bio_scroll.records import doctor as project_doctor
+from bio_scroll.records import handoff as handoff_report
+from bio_scroll.records import ledger_reconcile, transactions
 from bio_scroll.records import manifest as manifest_tool
 from bio_scroll.records import quickstart as quickstart_project
 from bio_scroll.records import validate as validate_record
 from bio_scroll.records.discovery import discover_records
 from bio_scroll.records.doctor_output import format_report, quote_path
 from bio_scroll.records.history import snapshot, verification_failures, verify_history
+from bio_scroll.records.history_chain import project_chain, record_chain
 from bio_scroll.records.lifecycle import (
     amend,
     finalize,
@@ -97,6 +100,8 @@ def run(argv: list[str]) -> int:
     p.add_argument("record", type=Path)
     p.add_argument("--json", action="store_true")
     p.add_argument("--verify", action="store_true", help="Verify snapshot hashes")
+    p.add_argument("--index", action="store_true", help="Show the record revision chain")
+    p.add_argument("--project", action="store_true", help="Analyze the project-level revision chain")
     p = sub.add_parser("restore-record")
     p.add_argument("record", type=Path)
     p.add_argument("--version", required=True)
@@ -113,6 +118,25 @@ def run(argv: list[str]) -> int:
         action="store_true",
         help="Accept an older archive without backup-manifest.json after reviewing its contents",
     )
+    p = sub.add_parser("transaction")
+    p.add_argument("action", choices=["status", "inspect", "rollback", "complete"])
+    p.add_argument("target", type=Path)
+    p.add_argument("--transaction-id", default="")
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--apply", action="store_true")
+    p = sub.add_parser("ledger")
+    p.add_argument("action", choices=["check", "reconcile"])
+    p.add_argument("directory", type=Path)
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--strict", action="store_true")
+    p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--apply", action="store_true")
+    p.add_argument("--sync-record-fields", action="store_true")
+    p = sub.add_parser("handoff")
+    p.add_argument("directory", type=Path)
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--strict", action="store_true")
     args = parser.parse_args(argv)
     if args.cmd == "init":
         project = init_project(args.directory)
@@ -142,6 +166,62 @@ def run(argv: list[str]) -> int:
         experiments = target / "experiments"
         print(f"  python -m bio_scroll doctor {quote_path(str(target))} --deep")
         print(f"  python -m bio_scroll validate {quote_path(str(experiments))} --json")
+    elif args.cmd == "transaction":
+        if args.action == "status":
+            report = transactions.list_transactions(args.target)
+            if args.json:
+                print(json.dumps(report, ensure_ascii=False, indent=2))
+            else:
+                print(f"Transactions: {len(report['transactions'])}")
+                for item in report["transactions"]:
+                    print(f"  {item['transaction_id']} [{item['state']}] {item.get('operation', '')}")
+        else:
+            if not args.transaction_id:
+                raise ValueError("TRANSACTION_NOT_FOUND: provide --transaction-id")
+            if args.action == "inspect":
+                report = transactions.inspect_transaction(args.target, args.transaction_id)
+            elif args.action == "rollback":
+                report = transactions.rollback_transaction(args.target, args.transaction_id, apply=args.apply)
+            else:
+                report = transactions.complete_transaction(args.target, args.transaction_id, apply=args.apply)
+            if args.json:
+                print(json.dumps(report, ensure_ascii=False, indent=2))
+            else:
+                print(f"Transaction: {report['transaction_id']} ({report['state']})")
+                for issue in report["issues"]:
+                    print(f"  [{issue['severity'].capitalize()}] {issue['code']}: {issue['message']}")
+                if not args.apply:
+                    print("Dry run: no files were written")
+        return 0
+    elif args.cmd == "ledger":
+        plan = ledger_reconcile.plan_reconcile(args.directory, sync_record_fields=args.sync_record_fields)
+        if args.action == "reconcile" and args.apply:
+            backup_path = ledger_reconcile.apply_reconcile(args.directory, plan)
+            plan["backup"] = str(backup_path) if backup_path else None
+        if args.json:
+            print(json.dumps(plan, ensure_ascii=False, indent=2))
+        else:
+            print(f"Ledger: {plan['ledger']}")
+            print(f"Safe changes: {len(plan['changes'])}; conflicts: {len(plan['conflicts'])}")
+            for conflict in plan["conflicts"]:
+                print(f"  [Error] {conflict['code']}: {conflict['message']}")
+            if args.action == "reconcile" and not args.apply:
+                print("Dry run: no ledger changes were written")
+        return 1 if plan["conflicts"] else 0
+    elif args.cmd == "handoff":
+        report = handoff_report.build_report(args.directory, strict=args.strict)
+        if args.json:
+            print(json.dumps(report, ensure_ascii=False, indent=2))
+        else:
+            summary = report["summary"]
+            print(f"Handoff: {'passed' if report['passed'] else 'needs review'}")
+            print(f"Records: {summary['records']}; finalized: {summary['finalized']}; drafts: {summary['drafts']}")
+            print(f"Issues: {summary['errors']} errors, {summary['warnings']} warnings, {summary['infos']} info")
+            for issue in report["issues"]:
+                print(f"  [{issue['severity'].capitalize()}] {issue['code']}: {issue['message']}")
+            for action in report["actions"]:
+                print(f"next: {action}")
+        return 0 if report["passed"] else 1
     elif args.cmd == "snapshot":
         print(snapshot(args.record, args.author, args.reason))
     elif args.cmd == "finalize":
@@ -150,6 +230,24 @@ def run(argv: list[str]) -> int:
         print(f"Marker: {marker}")
     elif args.cmd == "amend":
         print(f"Opened for amendment: {amend(args.record, args.author, args.reason, args.accept_drift)}")
+    elif args.cmd == "history" and args.project:
+        chain = project_chain(args.record)
+        if args.json:
+            print(json.dumps(chain, ensure_ascii=False, indent=2))
+        else:
+            print(f"Records: {chain['summary']['records']}; snapshots: {chain['summary']['snapshots']}; issues: {chain['summary']['issues']}")
+            for issue in chain["issues"]:
+                print(f"  [{issue['severity'].capitalize()}] {issue['code']}: {issue['message']}")
+        return 1 if any(issue.get("severity") == "error" for issue in chain["issues"]) else 0
+    elif args.cmd == "history" and args.index:
+        chain = record_chain(args.record)
+        if args.json:
+            print(json.dumps(chain, ensure_ascii=False, indent=2))
+        else:
+            print(f"Record: {chain.get('record_id', '-')}; snapshots: {len(chain.get('snapshots', []))}; issues: {len(chain.get('issues', []))}")
+            for issue in chain.get("issues", []):
+                print(f"  [{issue['severity'].capitalize()}] {issue['code']}: {issue['message']}")
+        return 1 if any(issue.get("severity") == "error" for issue in chain.get("issues", [])) else 0
     elif args.cmd == "history":
         entries = history_entries(args.record)
         issues = verify_history(args.record) if args.verify else []

@@ -31,6 +31,9 @@ python scripts/manifest.py export --manifest data-manifest.json --out data-manif
 
 # 把已有清单回填到记录头；--dry-run 只预演，不写文件
 python scripts/manifest.py link --record <记录.md> --manifest data-manifest.json --dry-run
+
+# 安全刷新已有清单；保留人工字段，冲突项阻断，定稿记录需先 amend
+python scripts/manifest.py refresh --record <记录.md> [--out data-manifest.json] --dry-run
 ```
 
 ## 规则

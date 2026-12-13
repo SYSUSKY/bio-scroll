@@ -38,7 +38,8 @@ ledger, and it does not run a network request.
 
 For a read-only project inventory without validation, use
 [project-index.md](project-index.md) and the `list --json` / `search --json`
-commands.
+commands. For handoff-oriented aggregation, see [handoff.md](handoff.md);
+transaction diagnosis and recovery are documented in [transactions.md](transactions.md).
 
 ## Human-readable output
 

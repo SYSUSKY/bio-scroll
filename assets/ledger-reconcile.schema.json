@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/SYSUSKY/bio-scroll/assets/ledger-reconcile.schema.json",
+  "title": "BioScroll ledger reconcile plan",
+  "description": "Machine-readable ledger reconciliation plan. Conflicts block apply unless resolved.",
+  "type": "object",
+  "required": ["root", "ledger", "changes", "conflicts", "unknown_rows"],
+  "properties": {
+    "root": {"type": "string"},
+    "ledger": {"type": "string"},
+    "sync_record_fields": {"type": "boolean"},
+    "changes": {"type": "array", "items": {"type": "object", "additionalProperties": true}},
+    "conflicts": {"type": "array", "items": {"type": "object", "additionalProperties": true}},
+    "unknown_rows": {"type": "array", "items": {"type": "object", "additionalProperties": true}},
+    "custom_columns": {"type": "array", "items": {"type": "string"}},
+    "preserved_notes": {"type": "boolean"},
+    "records": {"type": "array", "items": {"type": "object", "additionalProperties": true}},
+    "backup": {"type": ["string", "null"]}
+  },
+  "additionalProperties": true
+}

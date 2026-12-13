@@ -20,7 +20,7 @@ import sys
 from pathlib import Path
 
 from bio_scroll.core.frontmatter import parse_frontmatter, sample_ids
-from bio_scroll.core.lifecycle import atomic_write_bytes
+from bio_scroll.core.lifecycle import atomic_write_bytes, final_marker_path
 from bio_scroll.core.outputs import check_outputs, new_output
 
 if hasattr(sys.stdout, "reconfigure"):
@@ -276,6 +276,91 @@ def init_manifest(
     return entries
 
 
+MANUAL_PROTECTED_FIELDS = ("sample_id", "role", "processed_from", "software_version", "notes")
+
+
+def refresh_manifest(
+    record: Path,
+    out: Path | None = None,
+    *,
+    dry_run: bool = False,
+    apply: bool = False,
+) -> dict[str, object]:
+    """Safely refresh an existing manifest while preserving manual fields."""
+    record = record.expanduser().resolve()
+    text = record.read_text(encoding="utf-8")
+    fm, _ = parse_frontmatter(text)
+    rid = (fm.get("record_id") or "").strip()
+    if not rid:
+        raise ValueError("RECORD_ID_MISSING: record_id is required before refreshing a manifest")
+
+    marker = final_marker_path(record, rid)
+    if fm.get("status", "").strip() == "定稿" and marker.exists():
+        raise ValueError("MANIFEST_REFRESH_FINALIZED: amend the finalized record before refreshing its manifest")
+
+    declared = (fm.get("manifest") or fm.get("manifest_path") or "").strip()
+    target = out.expanduser().resolve() if out else (record.parent / declared).resolve() if declared else None
+    if target is None:
+        raise ValueError("MANIFEST_REFRESH_TARGET: provide --out or link an existing manifest first")
+
+    candidate = build_manifest(record, target)
+    old: dict[str, object] | None = None
+    diff: dict[str, object] | None = None
+    preserved = 0
+    conflicts: list[dict[str, object]] = []
+
+    if target.is_file():
+        try:
+            old = load_manifest(target)
+        except ValueError:
+            old = None
+        if old is not None:
+            candidate, preserved = _merge_manual_entries(old, candidate)
+            diff = diff_manifests(old, candidate)
+            for changed in diff.get("changed", []):
+                for change in changed.get("changes", []):
+                    if change["field"] in MANUAL_PROTECTED_FIELDS and str(change.get("old", "")).strip() and str(change.get("new", "")).strip():
+                        conflicts.append({
+                            "file_path": changed["file_path"],
+                            "field": change["field"],
+                            "old": change["old"],
+                            "new": change["new"],
+                        })
+
+    unresolved = [row["file_path"] for row in candidate["entries"] if not str(row.get("sample_id", "")).strip()]
+    if conflicts and apply:
+        raise ValueError("MANIFEST_MANUAL_CONFLICT: review manual fields before applying the manifest refresh")
+
+    backup = None
+    if apply:
+        backup = write_manifest(target, candidate)
+        # A draft or review record keeps a revision snapshot when its manifest changes.
+        from bio_scroll.records.history import snapshot
+
+        snapshot(
+            record,
+            "manifest-refresh",
+            "Refresh raw-data manifest",
+            manifest=target.read_bytes() if target.is_file() else None,
+            data=text.encode("utf-8"),
+            operation="manifest_refresh",
+            state="committed",
+        )
+
+    return {
+        "record": record,
+        "target": target,
+        "entries": len(candidate["entries"]),
+        "preserved": preserved,
+        "diff": diff,
+        "conflicts": conflicts,
+        "unresolved_sample_ids": unresolved,
+        "backup": backup,
+        "applied": apply,
+        "dry_run": dry_run,
+    }
+
+
 def load_manifest(path: Path) -> dict[str, object]:
     try:
         data = json.loads(path.read_text(encoding="utf-8-sig"))
@@ -379,6 +464,12 @@ def main(argv: list[str] | None = None) -> None:
     p_export.add_argument("--manifest", required=True, help="Manifest JSON path")
     p_export.add_argument("--out", required=True, help="CSV output path")
 
+    p_refresh = sub.add_parser("refresh", help="Refresh an existing manifest while preserving manual fields")
+    p_refresh.add_argument("--record", required=True, help="Record Markdown file")
+    p_refresh.add_argument("--out", help="Manifest path; defaults to the linked manifest")
+    p_refresh.add_argument("--dry-run", action="store_true", help="Show the refresh plan without writing")
+    p_refresh.add_argument("--apply", action="store_true", help="Apply the safe refresh after reviewing conflicts")
+
     p_link = sub.add_parser("link", help="Link a record to a manifest")
     p_link.add_argument("--record", required=True, help="Record Markdown file")
     p_link.add_argument("--manifest", required=True, help="Manifest JSON path")
@@ -454,6 +545,29 @@ def main(argv: list[str] | None = None) -> None:
         print(f"Created manifest: {out}")
         if any(not row["sample_id"] for row in entries):
             print("[Warning] SAMPLE_UNRESOLVED: assign sample_id manually before verification or export.")
+    if args.command == "refresh":
+        record = Path(args.record).expanduser().resolve()
+        out = Path(args.out).expanduser().resolve() if args.out else None
+        result = refresh_manifest(record, out, dry_run=args.dry_run, apply=args.apply)
+        print(f"Manifest refresh: {result['target']}")
+        print(f"Entries: {result['entries']}; preserved manual fields: {result['preserved']}")
+        if result["diff"] is not None:
+            diff = result["diff"]
+            print(
+                "Diff: "
+                f"added {len(diff['added'])}, removed {len(diff['removed'])}, "
+                f"changed {len(diff['changed'])}, unchanged {diff['unchanged']}"
+            )
+        if result["conflicts"]:
+            print(f"Manual conflicts: {len(result['conflicts'])}")
+            for conflict in result["conflicts"]:
+                print(f"  conflict: {conflict['file_path']} {conflict['field']}")
+        if result["unresolved_sample_ids"]:
+            print(f"Unresolved sample IDs: {len(result['unresolved_sample_ids'])}")
+        if not args.apply:
+            print("Dry run: no files were written")
+        elif result["backup"]:
+            print(f"Previous manifest backed up: {result['backup']}")
     if args.command == "link":
         from bio_scroll.records.association import link_manifest
 

@@ -111,6 +111,8 @@ snapshots as unfinished transactions, not as successful revisions. An
 --verify` report it as info rather than fail, and the project index counts only
 committed snapshots.
 
+Since 1.6.0, finalization and amendment also write a transaction manifest under `.bioscroll/transactions/`. The manifest records pre- and intended-state digests, marker bytes, and snapshot references. Use `transaction inspect`, `transaction rollback`, and `transaction complete` after an interrupted operation; see [transactions.md](transactions.md).
+
 Since 1.5.2, new markers include `manifest_sha256` for a declared manifest.
 The finalized revision stores the exact bytes in `manifest.json`.
 `doctor` and record validation flag a changed live manifest with
