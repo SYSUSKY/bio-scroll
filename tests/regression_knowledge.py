@@ -66,20 +66,25 @@ def check_knowledge(failures: list[str]) -> None:
         if name not in theory_text:
             failures.append(f"theory.md does not link to {name}")
 
-    readme_en_path = SKILL_DIR / "README.md"
-    readme_zh_path = SKILL_DIR / "README.zh-CN.md"
-    if readme_en_path.exists():
-        readme = readme_en_path.read_text(encoding="utf-8")
-        if "Shared writing guidance" not in readme or "FINER" in readme:
+    readme_zh_path = SKILL_DIR / "README.md"
+    readme_en_path = SKILL_DIR / "README.en.md"
+    if not readme_zh_path.exists() or not readme_en_path.exists():
+        failures.append("README.md and README.en.md must both exist")
+    else:
+        readme_zh = readme_zh_path.read_text(encoding="utf-8")
+        readme_en = readme_en_path.read_text(encoding="utf-8")
+        if "Shared writing guidance" not in readme_en or "FINER" in readme_en:
             failures.append("English README writing section is not simplified")
-        if "### 写作辅助" not in readme or "FINER" in readme:
+        if "### 写作辅助" not in readme_zh or "FINER" in readme_zh:
             failures.append("Chinese README writing section is not simplified")
-        if "<summary>中文</summary>" not in readme:
-            failures.append("README must expose the Chinese version through a 中文 toggle")
-        if "简体中文" in readme:
-            failures.append("README must label the Chinese toggle as 中文, not 简体中文")
-    if readme_zh_path.exists():
-        failures.append("README.zh-CN.md must be merged into README.md")
+        if "<summary>中文</summary>" in readme_zh or "<summary>中文</summary>" in readme_en:
+            failures.append("README files must not use a merged Chinese toggle")
+        if "README.en.md" not in readme_zh or "README.md" not in readme_en:
+            failures.append("README language links are missing")
+        if "## Features" in readme_zh or "## 功能" in readme_en:
+            failures.append("README files are not language-separated")
+    if (SKILL_DIR / "README.zh-CN.md").exists():
+        failures.append("README.zh-CN.md is retired; use README.md and README.en.md")
 
     # 19. Local lab inventory is present and pins the corrected DMEM/TEMED/Q5 facts.
     inventory_path = SKILL_DIR / "references" / "institution" / "lab-inventory.md"

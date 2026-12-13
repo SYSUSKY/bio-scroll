@@ -7,6 +7,7 @@ LICENSE
 NOTICE.md
 PREVIEW.md
 README.md
+README.en.md
 SKILL.md
 VERSION
 agents/doubao.yaml

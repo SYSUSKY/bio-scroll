@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.1 — 2026-12-13
+
+- Split the README into separate language files: `README.md` is Simplified Chinese by default and `README.en.md` is English.
+- Removed the single-page `<details>` language toggle and added explicit language links in both files.
+- Added `README.en.md` to the release whitelist and the updater's install excludes.
+- Updated README regression checks to verify the two files stay language-separated.
+- Bumped `VERSION`, `SKILL.md`, and `PREVIEW.md` to 1.2.1.
+
 ## 1.2.0 — 2026-12-13
 
 - Added structured validation reports. Every issue now carries a stable `code`, `severity`, `field`, `message`, and optional `location`/`hint`; `--json` also exposes `schema_version` and a top-level summary. Human-readable output and exit codes are unchanged.

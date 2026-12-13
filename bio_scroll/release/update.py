@@ -37,6 +37,7 @@ UPDATE_CHECK_FAILED = (
 )
 INSTALL_EXCLUDES = {
     "README.md",
+    "README.en.md",
     "CHANGELOG.md",
     ".git",
     ".github",

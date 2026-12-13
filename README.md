@@ -1,10 +1,12 @@
 # BioScroll
 
-**Biology Experiments: Records & Protocols**
+**生物学实验：记录与 Protocol**
 
-[中文快速体验与升级说明](PREVIEW.md) · [Quick start](PREVIEW.md#quick-start) · [变更记录](CHANGELOG.md)
+**简体中文** | [English](README.en.md)
 
-**1.2.0 · 稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11+。
+[中文快速体验与升级说明](PREVIEW.md) · [变更记录](CHANGELOG.md)
+
+**1.2.1 · 稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11+。
 
 内部结构见 [docs/refactor-1.1.3.md](docs/refactor-1.1.3.md)。1.2.0 新增 [结构化校验报告](docs/validation-report.md) 与 [记录生命周期](docs/record-lifecycle.md)；原有命令、人类可读输出和退出码保持兼容，JSON 只新增字段并稳定错误码。
 
@@ -25,10 +27,6 @@ python -m bio_scroll history <记录.md>
 ```
 
 `finalize` 会再次严格校验、保存不可覆盖快照并写入 SHA-256 标记；`amend` 保留定稿版本后把记录解锁为待复核。详见 [docs/record-lifecycle.md](docs/record-lifecycle.md)。
-
-
-<details>
-<summary>中文</summary>
 
 双模块生物学湿实验技能：实验记录与结果分析、Protocol 查询与实验计划，并附通用湿实验知识库、基础理论笔记、写作理论速查、关键资源表、专用操作表、领域报告指南、原始数据清单、Protocol 生命周期和实验设计清单。
 
@@ -136,114 +134,3 @@ python scripts/build_release.py
 ## 版本
 
 当前版本见 `VERSION`。
-
-</details>
-
----
-
-A dual-module wet-lab biology skill for experimental records, result analysis, protocol lookup, and experiment planning, with a shared knowledge base, foundational theory notes, writing-theory guide, key-resource and specialized operation tables, reporting-guideline mapping, raw-data manifest, protocol lifecycle, and design checklist.
-
-## Features
-
-### Module 1: Experimental records and result analysis
-
-- Generate record skeletons from 30 record profiles (including a generic fallback) and validate required fields, reproducibility, and traceability chains.
-- Render records, compiled notebooks, and institutional-template outputs to lab-format Word with Chinese text pinned to SimSun (宋体) and Latin text/digits to Times New Roman at style and run level, so theme or template fonts cannot override the output.
-- Organize observations, measurements, source file names, negative results, anomalies, and rework records.
-- Help analyze missing signals, contamination, abnormal bands, invalid controls, and other issues, then propose verifiable next steps.
-- Cover cell culture, primary cells, molecular cloning, PCR, protein expression and purification, flow cytometry, IHC/IF, microscopy and image analysis, plate-based functional assays, and lab safety.
-
-### Module 2: Protocol lookup and experiment planning
-
-- Search the local compliance catalog for open materials, linked sources, and applicable restrictions.
-- Track Protocol lifecycle status, review dates, superseding sources, and references that should be retained until records are checked.
-- Compare methods, reagents, sample requirements, and risks before drafting experiment plans, pilot studies, or teaching SOPs.
-- Use the design checklist to record experimental units, groups, replicates, controls, randomization, blinding, statistics, and exclusion rules.
-- Use the knowledge base to check key parameters, common omissions, and troubleshooting paths before committing to a plan.
-
-### Shared writing guidance
-
-- A short, task-based guide for framing questions, structuring records, and writing discussions. Frameworks stay as checklists, not templates.
-- A plain-language pass that removes filler, formulaic symmetry, and unsupported claims without touching numbers, units, sample sizes, or conclusions.
-- A decision guide for question choice, risk levels, gate experiments, and stop rules, linked to the decision log.
-
-### Foundational theory
-
-- Six English notes on molecular biology and gene expression, synthetic biology and enzyme engineering, cell metabolism and metabolic engineering, experimental design and statistics, transcriptomics and cell-based assays, and the tumor immune microenvironment.
-- Organized by knowledge type, focused on concepts, mechanisms, quantitative relationships, and decision rules; operational parameters stay in the knowledge base, protocols, and current manuals.
-
-### Shared reproducibility aids
-
-- Standardize antibodies, cells, plasmids, reagents, instruments, and software in a key-resource table with supplier, catalog/lot, clone/version, condition, validation, and optional identifiers.
-- Specialized operation tables preserve donor/sample recovery, treatment matrices, reagent recipes, antibody/flow panels, plate maps, tissue extraction records, staining rounds, longitudinal observations, EM grids, and cloning/packaging recipes.
-- Map experiment types to relevant reporting checklists: MIQE, MIFlowCyt, ARRIVE 2.0, REMBI, and basic MDAR items.
-- Generate and verify a raw-data manifest with file role, path, type, size, SHA-256, and processed-file provenance.
-- Export record, resource, specialized-table, design, and manifest metadata as JSON or CSV for later ledger or analysis use.
-- Keep records, analysis, raw data, protocols, and materials traceable through a lightweight project layout and ID convention.
-- Record method substitutions, invalid-control outcomes, excluded samples, thresholds, and analysis-scope decisions in an optional lightweight decision log; ordinary routine choices stay in the discussion. The log captures rationale, evidence, and follow-up review.
-- Validate bundled profiles, reporting guidelines, design checklist, and protocol catalog schema, lifecycle values, and date formats.
-- Check the configured GitHub update source (default `SYSUSKY/bio-scroll`) for a newer release and install a verified backup-preserving update when requested.
-- Build a clean, tested release archive with a SHA-256 checksum and extracted-package regression verification.
-
-## Repository layout
-
-- `SKILL.md`: main workflow and trigger rules for the skill.
-- `scripts/`: record generation, strict validation, Word compilation, protocol lookup, knowledge search, planning, manifest generation/verification, metadata export, configuration validation, update check, and release packaging.
-- `assets/`: experiment-type profiles, anonymized legacy methods, reporting-guideline mapping, metadata schema, protocol catalog, and open materials.
-- `references/`: recording rules, reproducibility checklist, result analysis, protocol planning, key-resource table, data manifest, decision log, project layout, generic anonymized equipment/reagent inventory with an optional local overlay, anonymized examples, knowledge base, foundational theory notes, and writing guidance.
-- `tests/`: regression fixtures and runner.
-- `.github/workflows/ci.yml`: GitHub Actions workflow that runs configuration validation, compilation, and the regression suite on Python 3.11 and 3.13.
-- `agents/`: agent metadata configuration and optional role cards under `agents/roles/` (record writing, protocol planning, statistics and figure review, writing-theory advisor).
-
-## Requirements and examples
-
-Install the Python dependencies listed in `requirements.txt`, then run the scripts from the skill directory. The record and analysis scripts require these Python packages; update checks additionally require GitHub CLI (`gh`) and a working GitHub authentication state. Examples:
-
-```bash
-python scripts/search_protocols.py --keyword "western blot"
-python scripts/search_knowledge.py --keyword "支原体"
-python scripts/new_record.py --type "Western blot" --title "Record title" --recorder "Recorder" --outdir ./records
-python scripts/manifest.py init --record ./records/<record>.md --out ./records/data-manifest.json
-python scripts/manifest.py verify --manifest ./records/data-manifest.json
-python scripts/export_metadata.py --record ./records/<record>.md --manifest ./records/data-manifest.json --out ./records/metadata.json
-python scripts/export_metadata.py --record ./records/<record>.md --manifest ./records/data-manifest.json --format csv --out ./records/metadata
-```
-
-Strict record validation and configuration validation:
-
-```bash
-python scripts/check_record.py <record.md> --strict
-python scripts/validate_configs.py
-```
-
-Regression tests:
-
-```bash
-python tests/run_regression.py
-```
-
-Update check and release packaging:
-
-```bash
-python scripts/update_skill.py --check
-python scripts/update_skill.py --apply
-python scripts/build_release.py
-```
-
-## Material boundary
-
-- `assets/protocol-library/corpus/open/` contains only redistributable open-license materials.
-- `references/knowledge/` is an original synthesis of public manuals, standards, and anonymized training notes; it does not reproduce the source documents. See `NOTICE.md` for provenance and limits.
-- `references/foundations/` contains English foundational theory notes that reorganize concepts and mechanisms by knowledge type; it includes no paper citations or source files. Verify against textbooks, reviews, and primary literature before formal writing.
-- Copyrighted materials, free-access web pages, and CC BY-NC-ND sources are retained as citations, links, and license judgments only; their text or PDFs are not copied into this repository.
-- Third-party attribution, sources, and licenses are listed in `NOTICE.md` and `assets/protocol-library/LICENSES/`.
-
-## License
-
-- Code, configuration, and JSON: Apache-2.0 (Part A of `LICENSE`).
-- Original Markdown documents and templates: CC BY 4.0 (Part B of `LICENSE`).
-- Third-party open materials retain their original licenses.
-
-## Version
-
-See `VERSION` for the current version.

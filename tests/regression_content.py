@@ -20,8 +20,9 @@ import update_skill as updater
 
 
 def check_content_and_version(failures: list[str]) -> None:
-    readme_en_path = SKILL_DIR / "README.md"
-    # 20. Version metadata is consistent, the merged LICENSE is present, and the README documents the gh dependency in both languages.
+    readme_zh_path = SKILL_DIR / "README.md"
+    readme_en_path = SKILL_DIR / "README.en.md"
+    # 20. Version metadata is consistent, the merged LICENSE is present, and each README documents the gh dependency.
     version = (SKILL_DIR / "VERSION").read_text(encoding="utf-8").strip()
     skill_text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
     if f'version: "{version}"' not in skill_text:
@@ -34,12 +35,19 @@ def check_content_and_version(failures: list[str]) -> None:
     for retired in ("LICENSE-CODE", "LICENSE-DOCS"):
         if (SKILL_DIR / retired).exists():
             failures.append(f"Retired license file still present: {retired}")
-    if readme_en_path.exists():
+    if not readme_zh_path.exists() or not readme_en_path.exists():
+        failures.append("README.md and README.en.md must both exist")
+    else:
+        readme_zh = readme_zh_path.read_text(encoding="utf-8")
         readme_en = readme_en_path.read_text(encoding="utf-8")
         if "GitHub CLI (`gh`)" not in readme_en:
             failures.append("English README does not document the gh dependency")
-        if "GitHub CLI（`gh`）" not in readme_en:
-            failures.append("Chinese README section does not document the gh dependency")
+        if "GitHub CLI（`gh`）" not in readme_zh:
+            failures.append("Chinese README does not document the gh dependency")
+        if "README.en.md" not in readme_zh or "README.md" not in readme_en:
+            failures.append("README language links are missing")
+        if "## Features" in readme_zh or "## 功能" in readme_en:
+            failures.append("README files are not language-separated")
 
     # 21. Foundational theory notes are present, English-only, indexed, and routed.
     foundations_dir = SKILL_DIR / "references" / "foundations"
