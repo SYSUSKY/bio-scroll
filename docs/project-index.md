@@ -29,6 +29,9 @@ python -m bio_scroll search ../bioscroll-demo "WB"
   "root": "/path/to/project",
   "summary": {
     "records": 1,
+    "files_scanned": 1,
+    "files_failed": 0,
+    "scan_complete": true,
     "draft": 1,
     "finalized": 0,
     "other": 0,
@@ -68,6 +71,10 @@ Fields:
   includes `待复核`, `补记`, and missing or unknown status values.
 - `summary.manifests` counts records that declare a manifest.
 - `summary.history_snapshots` is the sum of `history_count`.
+- `files_scanned` counts Markdown candidates visited by discovery;
+  `files_failed` counts files that could not be read or decoded.
+- `scan_complete` is true only when no scanned Markdown file failed. A failed
+  file is omitted from `records`, but the other readable records remain indexed.
 
 The JSON Schema is
 [assets/project-index.schema.json](../assets/project-index.schema.json).
@@ -111,9 +118,10 @@ The JSON Schema is
 
 ## Errors
 
-Invalid input exits with code 1 and prints `PROJECT_NOT_FOUND`,
-`PROJECT_SCAN_ERROR`, or `SEARCH_QUERY_EMPTY` with a short message. JSON output
-is only printed for a successful scan.
+Invalid input exits with code 1 and prints `PROJECT_NOT_FOUND` or
+`SEARCH_QUERY_EMPTY` with a short message. JSON output is only printed for a
+successful scan; unreadable discovery files are counted in the summary rather
+than aborting the whole index.
 
 ## Compatibility
 
@@ -122,4 +130,5 @@ tab-separated `list` and `search` output is unchanged; an empty search query
 now returns `SEARCH_QUERY_EMPTY` with exit code 1 instead of listing every
 record. `validate`, `doctor`, and lifecycle command behavior is unchanged. A
 project with no records returns an empty `records` array and zero counts; it is
-not an error for the index command.
+not an error for the index command. Since 1.5.4, one unreadable Markdown file
+is isolated in the scan summary instead of failing the whole index.

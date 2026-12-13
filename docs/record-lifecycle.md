@@ -80,6 +80,26 @@ standalone copy. A visible Markdown copy inside the project still carries
 the original ID and will be detected as a duplicate. Relative links in a
 comparison copy retain their original spelling.
 
+## Export verification
+
+Metadata JSON/CSV export and Word export run the same finalized-record
+preflight before writing. A finalized record whose marker hash or linked
+manifest no longer verifies cannot be exported as a verified final copy. The
+export reports the marker or manifest issue code; use `amend --accept-drift` only
+after the reviewed change is accepted, or supply `--allow-unverified` when the
+export is intentionally an unverified working copy.
+
+```bash
+# Verified metadata export; stops on a finalized-record drift or manifest mismatch
+python -m bio_scroll export --record records/experiment.md --out metadata.json
+
+# Word notebook; same preflight applies to every input record
+python -m bio_scroll word records/one.md records/two.md --compile --out notebook.docx
+```
+
+`--allow-unverified` changes the export label, but it does not repair the marker,
+manifest, or record bytes.
+
 ## What is protected
 
 Since 1.5.3 each finalization or amendment writes a transaction ID and an

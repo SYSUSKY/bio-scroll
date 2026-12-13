@@ -69,6 +69,9 @@ class ProjectIndex(unittest.TestCase):
         self.assertEqual(index["schema_version"], "1.0")
         self.assertEqual(index["summary"], {
             "records": 2,
+            "files_scanned": 3,
+            "files_failed": 0,
+            "scan_complete": True,
             "draft": 1,
             "finalized": 1,
             "other": 0,
@@ -181,6 +184,9 @@ class ProjectIndex(unittest.TestCase):
         self.assertEqual(index["records"], [])
         self.assertEqual(index["summary"], {
             "records": 0,
+            "files_scanned": 0,
+            "files_failed": 0,
+            "scan_complete": True,
             "draft": 0,
             "finalized": 0,
             "other": 0,

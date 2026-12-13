@@ -18,6 +18,9 @@
       "properties": {
         "records": {"type": "integer", "minimum": 0},
         "history_snapshots": {"type": "integer", "minimum": 0},
+        "files_scanned": {"type": "integer", "minimum": 0},
+        "files_failed": {"type": "integer", "minimum": 0},
+        "scan_complete": {"type": "boolean"},
         "errors": {"type": "integer", "minimum": 0},
         "warnings": {"type": "integer", "minimum": 0},
         "infos": {"type": "integer", "minimum": 0}

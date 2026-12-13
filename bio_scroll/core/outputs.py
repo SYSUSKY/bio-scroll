@@ -1,6 +1,8 @@
-"""Reserve new export destinations without ever truncating an existing file."""
+"""Reserve and commit export destinations without leaving partial outputs."""
 from __future__ import annotations
 
+import os
+import tempfile
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -28,3 +30,25 @@ def new_output(path: Path, *, binary: bool = False, encoding: str = "utf-8-sig")
     except BaseException:
         path.unlink(missing_ok=True)
         raise
+
+
+@contextmanager
+def staged_batch(paths: list[Path], protected: set[Path] | None = None):
+    """Stage all outputs in one temporary directory and commit only after success.
+
+    The context returns a mapping from requested destination to its temporary
+    path. If any writer raises, every staged file is removed and no requested
+    destination is touched.
+    """
+    resolved = [path.expanduser().resolve() for path in paths]
+    check_outputs(resolved, protected or set())
+    stage_root = resolved[0].parent if resolved else Path.cwd()
+    staged: dict[Path, Path] = {}
+    with tempfile.TemporaryDirectory(prefix=".bio-stage-", dir=stage_root) as tmp:
+        tmp_path = Path(tmp)
+        for target in resolved:
+            staged[target] = tmp_path / target.name
+        yield staged
+        for target, temp in staged.items():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            os.replace(temp, target)

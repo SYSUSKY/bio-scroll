@@ -15,7 +15,8 @@ from bio_scroll.core.lifecycle import (
     read_final_marker,
 )
 from bio_scroll.core.validation import ValidationIssue, make_issue
-from bio_scroll.records.discovery import record_files
+from bio_scroll.records.association import scan_manifests
+from bio_scroll.records.discovery import discover_records
 from bio_scroll.records.history import verify_history
 from bio_scroll.records.lifecycle import history_entries
 from bio_scroll.records.manifest import checked_manifest, file_issues
@@ -35,6 +36,7 @@ _DOCTOR_HINTS = {
     "MANIFEST_INVALID": "Repair the manifest JSON, then rerun doctor --deep.",
     "MANIFEST_EMPTY": "Add a raw-data entry or remove the manifest field.",
     "MANIFEST_ID_MISMATCH": "Use a manifest whose record_id matches the record.",
+    "MANIFEST_UNLINKED": "Link the loose manifest with `manifest link --record <record> --manifest <file>`, or remove it after review.",
     "LEDGER_MISSING": "Run bioscroll rebuild <experiments> --out lab-ledger.csv.",
     "LEDGER_INVALID": "Restore the original header or rebuild the ledger from records.",
     "LEDGER_HEADER_INCOMPLETE": "Add the required 记录编号, 状态 and 文件路径 columns, or rebuild the ledger.",
@@ -352,11 +354,17 @@ def scan(directory: Path, deep: bool = False, strict: bool = False) -> dict:
         raise ValueError(f"PROJECT_NOT_FOUND: {root}")
 
     issues: list[ValidationIssue] = []
-    try:
-        records = list(record_files(root))
-    except (OSError, UnicodeError) as exc:
-        records = []
-        issues.append(_issue(root, "RECORD_SCAN_ERROR", str(exc), root))
+    discovery = discover_records(root)
+    records = discovery["records"]
+    for error in discovery["errors"]:
+        issues.append(
+            _issue(
+                root,
+                error["code"],
+                error["message"],
+                Path(error["location"]),
+            )
+        )
 
     ids: dict[str, list[Path]] = {}
     record_info: dict[str, tuple[Path, dict]] = {}
@@ -518,6 +526,17 @@ def scan(directory: Path, deep: bool = False, strict: bool = False) -> dict:
 
     _scan_ledger(root, issues, set(ids), record_info)
 
+    for loose in scan_manifests(root)["loose"]:
+        issues.append(
+            _issue(
+                root,
+                "MANIFEST_UNLINKED",
+                f"Manifest {loose['record_id']} is not linked from a record",
+                Path(loose["path"]),
+                severity="warning",
+            )
+        )
+
     for final_dir in root.rglob(".bioscroll/final"):
         if not final_dir.is_dir():
             continue
@@ -572,6 +591,9 @@ def scan(directory: Path, deep: bool = False, strict: bool = False) -> dict:
         "summary": {
             "records": len(records),
             "history_snapshots": snapshots,
+            "files_scanned": discovery["files_scanned"],
+            "files_failed": discovery["files_failed"],
+            "scan_complete": discovery["scan_complete"],
             "errors": errors,
             "warnings": warnings,
             "infos": infos,

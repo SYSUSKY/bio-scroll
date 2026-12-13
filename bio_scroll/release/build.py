@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import re
 import shutil
 import subprocess
 import sys
@@ -47,6 +48,8 @@ PRIVATE_FILES = {
 }
 PRIVATE_NAME_PARTS = {"id_rsa", "id_dsa", "id_ecdsa", "id_ed25519", ".netrc", ".git-credentials", "credentials.json"}
 PRIVATE_SUFFIXES = {".env", ".key", ".pem", ".p12", ".pfx", ".keystore"}
+PUBLIC_EVAL_RESULTS = {"template.md", "behavior-template.json"}
+PACK_SNAPSHOT = re.compile(r"^pack-validation-(\d+)\.(\d+)\.(\d+)\.json$")
 ARCHIVE_FILE_MODE = 0o644
 PUBLIC_CONFIG = "{\n  \"institution\": \"示例机构\",\n  \"org_line\": \"\",\n  \"font_body\": \"宋体\",\n  \"font_heading\": \"宋体\",\n  \"size_body\": 12,\n  \"size_title\": 16,\n  \"line_spacing\": 1.5,\n  \"margin_cm\": {\n    \"top\": 2.54,\n    \"bottom\": 2.54,\n    \"left\": 3.17,\n    \"right\": 3.17\n  },\n  \"show_header\": false,\n  \"show_page_number\": false,\n  \"footer_text\": \"\",\n  \"templates_dir\": \"templates\",\n  \"extra_fields\": {}\n}\n"
 
@@ -66,6 +69,15 @@ def private_reason(name: str) -> str | None:
     posix = name.replace("\\", "/").strip("/")
     lowered = posix.lower()
     filename = posix.rsplit("/", 1)[-1].lower()
+    version_file = SOURCE_ROOT / "VERSION"
+    current_version = version_file.read_text(encoding="utf-8").strip() if version_file.is_file() else ""
+    if posix.startswith("evals/results/"):
+        match = PACK_SNAPSHOT.match(filename)
+        public = filename in PUBLIC_EVAL_RESULTS or (
+            bool(match) and filename == f"pack-validation-{current_version}.json"
+        )
+        if not public:
+            return "reviewed model results or private evaluation evidence are never distributed"
     if posix == "assets/institution/templates/.gitkeep":
         return None
     if (

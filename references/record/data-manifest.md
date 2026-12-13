@@ -28,6 +28,9 @@ python scripts/manifest.py verify --manifest data-manifest.json
 
 # 导出 CSV 交接表
 python scripts/manifest.py export --manifest data-manifest.json --out data-manifest.csv
+
+# 把已有清单回填到记录头；--dry-run 只预演，不写文件
+python scripts/manifest.py link --record <记录.md> --manifest data-manifest.json --dry-run
 ```
 
 ## 规则
