@@ -44,7 +44,7 @@ class Traceability160Tests(TestCase):
         writer = csv.writer(output)
         writer.writerow(header)
         writer.writerows(rows)
-        (self.project / "lab-ledger.csv").write_text(output.getvalue(), encoding="utf-8")
+        (self.project / "lab-ledger.csv").write_bytes(output.getvalue().encode("utf-8"))
 
     def test_transaction_finalize_completes_and_can_inspect(self):
         lifecycle.finalize(self.record, "Tester", "Complete review")
@@ -97,7 +97,7 @@ class Traceability160Tests(TestCase):
         writer = csv.DictWriter(output, fieldnames=reader.fieldnames)
         writer.writeheader()
         writer.writerows(rows)
-        ledger.write_text(output.getvalue(), encoding="utf-8")
+        ledger.write_bytes(output.getvalue().encode("utf-8"))
 
         plan = ledger_reconcile.plan_reconcile(self.project)
         self.assertEqual(len(plan["changes"]), 1)
@@ -116,7 +116,7 @@ class Traceability160Tests(TestCase):
         rows.append(["LAB-20261212-99", "2026-12-12", "细胞培养", "未知", "匿名", "草稿", "records/missing.md", "", ""])
         output = io.StringIO(newline="")
         csv.writer(output).writerows(rows)
-        ledger.write_text(output.getvalue(), encoding="utf-8")
+        ledger.write_bytes(output.getvalue().encode("utf-8"))
 
         plan = ledger_reconcile.plan_reconcile(self.project)
         self.assertIn("LEDGER_ID_UNKNOWN", {issue["code"] for issue in plan["conflicts"]})
