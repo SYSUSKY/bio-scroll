@@ -15,5 +15,6 @@ release-dist/
 /data-manifest.json
 /assets/institution/templates/*
 !/assets/institution/templates/.gitkeep
+/references/institution/lab-inventory.local.md
 .bioscroll-record.lock/
 .bioscroll/

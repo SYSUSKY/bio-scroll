@@ -119,6 +119,7 @@ scripts/manifest.py
 scripts/new_plan.py
 scripts/new_record.py
 scripts/record_io.py
+scripts/resource_schema.py
 scripts/search_knowledge.py
 scripts/search_protocols.py
 scripts/update_skill.py

@@ -2,7 +2,7 @@
 name: bio-scroll
 license: "Apache-2.0 AND CC-BY-4.0"
 metadata:
-  version: "1.1.2rc1"
+  version: "1.1.2"
 description: 面向生物学湿实验的实验记录、结果分析、Protocol 检索与实验计划。用于把纸质笔记、语音、照片和仪器导出整理成实验记录或记录本，补写和修订记录；校验关键资源、原始数据、manifest 与 SHA-256，导出 JSON/CSV 元数据；分析 Western blot、qPCR、流式、ELISA、ELISpot、IHC/IF、多重组化染色、Co-IP、显微成像、细胞、动物、电镜、克隆、蛋白纯化或细胞功能实验的结果与失败原因；检索和管理 Protocol 版本，设计分组、对照、重复、盲法和统计安排，撰写预实验方案或教学 SOP；查询湿实验知识库、基础理论笔记及 MIQE/MIFlowCyt/ARRIVE/REMBI/MDAR 报告项。仅用于湿实验；纯生信分析、临床病历、论文方法学写作，以及与湿实验无关的通用写作和去 AI 痕迹任务不使用。
 ---
 
@@ -19,7 +19,7 @@ description: 面向生物学湿实验的实验记录、结果分析、Protocol �
 
 另有**通用实验知识库** `references/knowledge/`，为两个模块提供实验要点、关键参数、常见失败和排查路径。参数与现行说明书冲突时，以说明书为准，并在记录里注明版本。
 
-本实验室的设备、试剂货号、常用配方和商业试剂盒要点见 `references/institution/lab-inventory.md`。写记录或计划时先查这份清单，确认“本实验室实际用什么、怎么配、货号是什么”；再查通用知识库和外部 Protocol。清单与现行 SOP、随盒说明书或实物标签冲突时，以后者为准。
+常用设备、试剂货号、配方和商业试剂盒要点见 `references/institution/lab-inventory.md`。如果安装目录存在 `references/institution/lab-inventory.local.md`，优先读这个本地覆盖文件；没有时再读公共清单。写记录或计划时先查清单，确认“实际用什么、怎么配、货号是什么”；再查通用知识库和外部 Protocol。清单与现行 SOP、随盒说明书或实物标签冲突时，以后者为准。
 
 **写作理论速查** `references/writing/theory.md` 用一组常用框架检查计划、记录和讨论的写法。理论用于找漏洞和改结构；记录事实以本次实验为准；按需选用框架，不必全套套用。
 
@@ -60,7 +60,7 @@ description: 面向生物学湿实验的实验记录、结果分析、Protocol �
 ## 流程 A：新建记录
 
 1. **定类型。** 从 `assets/record-profiles.json` 选最接近的 `experiment_type`，拿到章节骨架、专用操作表和必记项。
-2. **读参考方法。** 按 `references/record/template-index.md` 查看该类型必记项；按 `references/institution/lab-inventory.md` 核对本实验室的设备、试剂货号和配方；按 `references/record/lab-protocols.md` 找本地历史方法章节和常见漏步；按 `references/knowledge/index.md` 找对应的实验要点和排查表。外部合规目录见 `references/protocol/protocol-catalog.md`。
+2. **读参考方法。** 按 `references/record/template-index.md` 查看该类型必记项；按 `references/institution/lab-inventory.local.md`（若存在，否则 `references/institution/lab-inventory.md`）核对设备、试剂货号和配方；按 `references/record/lab-protocols.md` 找本地历史方法章节和常见漏步；按 `references/knowledge/index.md` 找对应的实验要点和排查表。外部合规目录见 `references/protocol/protocol-catalog.md`。
 3. **盘点素材。** 逐份列出照片、语音、文字、仪器文件和可提取字段；缺口合并后一次问 3–5 条，按重要性排序。素材零散、需要逐段成稿时，读 `agents/roles/record-writer.md`。
 4. **生成骨架。**
 
@@ -150,7 +150,7 @@ description: 面向生物学湿实验的实验记录、结果分析、Protocol �
    python scripts/search_protocols.py --status active --due
    ```
 
-2. 读 `use_for` 和 `limitations`（有值时），判断是否匹配当前样本、试剂和读出指标；`limitations` 为空时按题录、来源类型和许可判断适用边界。涉及本实验室已有试剂或设备时，先查 `references/institution/lab-inventory.md`，把“目录里的通用协议”和“本实验室实际 SOP/试剂”分开。
+2. 读 `use_for` 和 `limitations`（有值时），判断是否匹配当前样本、试剂和读出指标；`limitations` 为空时按题录、来源类型和许可判断适用边界。涉及当前工作环境已有的试剂或设备时，先查 `references/institution/lab-inventory.local.md`（若存在，否则 `references/institution/lab-inventory.md`），把“目录里的通用协议”和“实际 SOP/试剂”分开。
 3. 核对生命周期状态：`active` 可参考；`deprecated` / `superseded` / `archived` 只用于追溯历史记录。被替代来源必须读取 `superseded_by`。
 4. `include` 材料可直接读 `corpus/open/`；`link-only` 材料按原始链接访问，不转存。
 5. 找不到可靠来源时，写“以本机构 SOP、现行说明书和仪器手册为准”，不用论坛经验补位。
@@ -253,7 +253,7 @@ description: 面向生物学湿实验的实验记录、结果分析、Protocol �
 - `assets/protocol-library/catalog/`：52 条来源目录、许可审计和引用。
 - `assets/protocol-library/docs/`：Protocol 模板、结果判读清单、评分表、覆盖矩阵、排除说明。
 - `references/record/`：字段词典、模板索引、复现性清单、风格表、记录规则、历史方法对照、数据管理、关键资源表、manifest、决策日志、Word 版面检查和项目目录规则。
-- `references/institution/`：匿名化的本实验室设备、试剂货号、常用配方和商业试剂盒要点（`lab-inventory.md`）。
+- `references/institution/`：通用匿名的设备、试剂货号、常用配方和商业试剂盒要点（`lab-inventory.md`）；可选的本地覆盖文件为 `lab-inventory.local.md`，更新时保留且不随发布包分发。
 - `references/examples/`：匿名合规记录、失败记录、教学 SOP 和改前/改后写法对照。
 - `references/knowledge/`：核酸提取与质量评估、电泳与转膜、分子克隆、RNA 干扰、末端保护碱基、PCR 变体与定量、文库构建与筛选、原核表达与纯化、细胞培养、原代细胞、流式、IHC/IF、显微成像、微孔板功能实验和实验室安全。
 - `references/writing/`：写作理论速查（问题与设计、记录规范、段落逻辑）、中文自然化与去 AI 腔（`references/writing/plain-language.md`）、选题与风险判断（`references/writing/experiment-strategy.md`）。

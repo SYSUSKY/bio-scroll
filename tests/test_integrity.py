@@ -15,7 +15,7 @@ import check_record
 import export_metadata
 import manifest
 import new_record
-from record_io import parse_frontmatter, record_files
+from record_io import record_files
 
 FIXTURES = ROOT / "tests" / "fixtures" / "records"
 
@@ -123,6 +123,59 @@ class Integrity(unittest.TestCase):
         self.assertEqual(ok["manifest"]["record_id"], ok["record"]["record_id"])
         with self.assertRaisesRegex(ValueError, "MANIFEST_ID_MISMATCH"):
             export_metadata.build_metadata(FIXTURES / "good-myeloid.md", FIXTURES / "data-manifest.json")
+
+    def test_plan_not_record(self):
+        for doc_type in ("experiment-plan", "plan"):
+            plan = self.note.parent / f"plan-{doc_type}.md"
+            plan.write_text(
+                f"---\ndoc_type: {doc_type}\nexperiment_type: Western blot\ndate: 2026-01-02\n---\n# Plan\n",
+                encoding="utf-8",
+            )
+        record = self.note.parent / "record.md"
+        record.write_text(
+            "---\nrecord_id: LAB-20260102-01\ndate: 2026-01-02\nexperiment_type: Western blot\nrecorder: A\n---\n# Record\n",
+            encoding="utf-8",
+        )
+        records = list(record_files(self.note.parent))
+        self.assertEqual([path.name for path, _ in records], ["record.md"])
+        out = self.root / "ledger.csv"
+        bioscroll.rebuild(self.note.parent, records, out)
+        text = out.read_text(encoding="utf-8-sig")
+        self.assertIn("LAB-20260102-01", text)
+        self.assertNotIn("plan-", text)
+
+    def test_init_creates_plans(self):
+        project = self.root / "project"
+        with redirect_stdout(io.StringIO()):
+            bioscroll.run(["init", str(project)])
+        for name in ("experiments", "plans", "data", "analysis"):
+            self.assertTrue((project / name).is_dir(), name)
+
+    def test_resource_aliases(self):
+        instrument = check_record.parse_resource_table(
+            ["类别", "名称", "供应商/来源", "货号/编号", "型号"],
+            [["仪器", "离心机", "示例厂商", "5810R", "5810R"]],
+        )[0]
+        self.assertEqual(instrument["version"], "5810R")
+        self.assertEqual(check_record.resource_category(instrument), "instrument")
+        self.assertEqual(check_record.missing_resource_fields(instrument, "instrument"), [])
+
+        for version in ("", "V1"):
+            reagent = check_record.parse_resource_table(
+                ["类别", "名称", "供应商/来源", "货号/编号", "版本"],
+                [["试剂", "示例试剂", "示例厂商", "R-001", version]],
+            )[0]
+            missing = check_record.missing_resource_fields(reagent, "reagent")
+            if version:
+                self.assertEqual(missing, [])
+            else:
+                self.assertIn("批号/克隆号或版本", missing)
+
+    def test_lab_inventory_no_consent_text(self):
+        text = (ROOT / "references/institution/lab-inventory.md").read_text(encoding="utf-8")
+        for banned in ("公开边界", "实验室指纹", "公开前须确认", "实验室已同意"):
+            self.assertNotIn(banned, text)
+        self.assertNotIn("本实验室", text)
 
     def test_snapshot_excluded_from_scan(self):
         self.draft("a.csv")

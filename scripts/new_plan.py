@@ -181,7 +181,6 @@ def main() -> None:
 
     outdir = Path(args.outdir).expanduser().resolve()
     outdir.mkdir(parents=True, exist_ok=True)
-    base = sanitize(args.title)
     type_slug = re.sub(r"\s+", "-", sanitize(profile_key)).lower()
     out_path = outdir / f"plan-{type_slug}-{args.date.replace('-', '')}.md"
     suffix = 2

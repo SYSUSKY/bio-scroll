@@ -1,6 +1,6 @@
-# BioScroll 1.1.2rc1 使用说明
+# BioScroll 1.1.2 使用说明
 
-从 v1.1.1 升级时请先复制项目。所有命令在预览版根目录运行。程序不会主动执行网络更新。
+从 v1.1.1 升级时请先复制项目。所有命令在技能根目录运行。程序不会主动执行网络更新。
 
 ## 第一次使用
 
@@ -14,6 +14,8 @@ python scripts/bioscroll.py word references/examples/compliant-record.md -o ../d
 python scripts/bioscroll.py export --record tests/fixtures/records/good-cell-culture.md --out ../demo/example.json
 ```
 
+`init` 会建立 `experiments/`、`plans/`、`data/` 和 `analysis/`。计划和记录放在不同目录；即使计划误放进 `experiments/`，项目命令也不会把它当作实验记录。
+
 验证报告的 passed 为 true 时，对该次检查的所有文件均通过。JSON 中的 suggestions 仍需人工复核。定稿前还要核对未列入清单的附件与来源。查看 Word 中的宽表和分页后再打印。
 
 ## 老项目迁移
@@ -24,6 +26,7 @@ python scripts/bioscroll.py export --record tests/fixtures/records/good-cell-cul
 4. 有清单时以记录头 manifest 为准。显式路径须一致。缺失、损坏、编号错配、空条目、待确认归属或本地哈希不符均会阻止元数据导出。远端链接只保留引用，不验证其内容。
 5. 旧的记录和台账请先备份。rebuild 只写入新文件，旧台账的人工备注与已取消记录需要人工对照保留。
 6. 更新器用于独立安装目录。Git 工作树请使用版本控制。新版本不自动接管旧文件夹。升级前请关闭正在使用该目录的程序，并将记录移到外部项目。
+7. 公共的 `references/institution/lab-inventory.md` 会随版本更新。若本机需要保留自己的设备、货号或配方，把它写入 `references/institution/lab-inventory.local.md`；该文件不随发布包分发，升级时保留，技能会优先读取它。
 
 ## 项目命令
 
@@ -45,7 +48,7 @@ python scripts/bioscroll.py diff old.md record.md
 
 ## Quick start
 
-Use Python 3.11+ and install requirements.txt. Run the first example above to validate the anonymized records and create a Word document. Keep projects outside the program directory. Review sample IDs and paths before exporting. Only local files are hash-checked. The optional updater requires the GitHub CLI. Removing a preview only requires removing the independent program copy after safeguarding any local edits.
+Use Python 3.11+ and install requirements.txt. Run the first example above to validate the anonymized records and create a Word document. Keep projects outside the program directory. Review sample IDs and paths before exporting. Only local files are hash-checked. The optional updater requires the GitHub CLI. Removing the skill only requires removing the independent program copy after safeguarding any local edits.
 
 ## 复验
 

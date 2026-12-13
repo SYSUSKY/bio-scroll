@@ -866,12 +866,17 @@ def main() -> int:
             failures.append("317275 DMSO must be labeled ACS Reagent Grade and must not be marked cell-culture grade")
         if "不能把 200 µg 写成保证产量" not in plasmid_line:
             failures.append("P1112-03 yield must be recorded as a non-guaranteed advertised maximum")
-        if "公开边界" not in inventory:
-            failures.append("Local lab inventory must document the public-redistribution boundary")
+        for banned in ("公开边界", "实验室指纹", "公开前须确认", "实验室已同意"):
+            if banned in inventory:
+                failures.append(f"Local lab inventory still contains a consent/fingerprint disclaimer: {banned}")
+        if "本实验室" in inventory:
+            failures.append("Local lab inventory should use generic wording rather than 本实验室")
 
         skill_text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
         if "references/institution/lab-inventory.md" not in skill_text:
             failures.append("SKILL.md does not route to the local lab inventory")
+        if "references/institution/lab-inventory.local.md" not in skill_text:
+            failures.append("SKILL.md does not document the optional local inventory overlay")
 
     # 20. Version metadata is consistent, the merged LICENSE is present, and the README documents the gh dependency in both languages.
     version = (SKILL_DIR / "VERSION").read_text(encoding="utf-8").strip()

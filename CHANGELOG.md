@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.2 — 2026-12-13
+
+- Finalized the 1.1.2 release after the 1.1.2rc1 preview.
+- Excluded `doc_type: experiment-plan` files from project record discovery, so `bioscroll list/validate/rebuild` do not treat plans as records. `bioscroll init` now creates `experiments/`, `plans/`, `data/`, and `analysis/`.
+- Added a shared resource schema for validation and metadata export. Instrument columns may use `型号`; reagent records accept `批号/克隆号` or `版本`; `export_metadata` uses the same aliases.
+- Made the public lab inventory a generic anonymized reference. Removed the public-boundary/fingerprint/consent paragraph. Added optional `references/institution/lab-inventory.local.md`, which is excluded from release archives, preserved across updates, and read before the public inventory.
+- Added regression coverage for plan filtering, resource aliases, local inventory preservation, release boundaries, manifest association, Unicode paths, duplicate IDs, and version consistency.
+- Updated README, PREVIEW, and SKILL routing for 1.1.2.
+
 ## 1.1.2rc1 — 2026-12-13 · unpublished preview
 
 - Check record identity, dates, duplicate IDs, sample membership and content digests across the record, manifest and export.
@@ -68,7 +77,7 @@
 - Softened the P1112-03 plasmid yield wording: the advertised maximum is not a guaranteed yield; typical yield and column binding depend on copy number, input volume, and operation.
 - Added regression negative cases that reject AM9738/TRIzol and 317275/“cell culture grade” fact mismatches.
 - Added a top-level `LICENSE` dual-license index pointing to `LICENSE-CODE` and `LICENSE-DOCS`; third-party attribution remains in `NOTICE.md`.
-- Clarified that the inventory is anonymized but may still form a laboratory fingerprint; public redistribution requires laboratory consent, and private inventory details should remain local when approval is absent.
+- Clarified the inventory's anonymization wording and local-inventory boundaries; this entry is superseded by the 1.1.2 public inventory cleanup.
 - Clarified the updater wording: the source is the configured GitHub update source, defaulting to `SYSUSKY/bio-scroll` and switchable by parameter.
 
 ## 1.0.1 — 2026-12-12

@@ -16,25 +16,12 @@ from pathlib import Path
 from manifest import checked_manifest, file_issues
 
 from record_io import parse_frontmatter, parse_tables, resolve_profile, split_sections
+from resource_schema import RESOURCE_COLUMN_ALIASES, match_column
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
-
-RESOURCE_COLUMNS = {
-    "category": ["类别", "类别/类型", "资源类别", "category", "type"],
-    "name": ["名称", "资源名称", "name", "resource"],
-    "supplier": ["供应商/来源", "供应商", "来源", "supplier", "source"],
-    "catalog": ["货号/编号", "货号", "编号", "catalog", "catalog number", "item no."],
-    "lot": ["批号/克隆号", "批号", "克隆号", "lot", "lot no.", "clone"],
-    "identifier": ["标识符", "rrid", "cellosaurus", "identifier"],
-    "version": ["版本/代次", "版本", "代次", "version", "passage"],
-    "condition": ["工作条件/稀释比", "工作条件", "稀释比", "用量", "condition", "dilution", "dose"],
-    "species": ["种属/类型", "种属", "类型", "species", "host"],
-    "validation": ["验证方式", "验证", "validation", "verified"],
-    "notes": ["备注", "notes", "note"],
-}
 
 DESIGN_HEADING_KEYWORDS = {
     "experimental_unit": ["样本", "分组", "设计", "材料", "sample", "group", "design", "material"],
@@ -52,11 +39,6 @@ DESIGN_KEYWORDS = {
     "controls": ["对照", "阳性", "阴性", "空白", "IgG", "NTC", "control", "positive", "negative", "vehicle", "blank"],
     "statistics": ["统计", "检验", "P 值", "效应量", "软件版本", "归一化", "statistic", "test", "p value", "effect size", "software version", "normalization"],
 }
-
-
-def match_column(header: str, aliases: list[str]) -> bool:
-    h = header.strip().lower()
-    return any(a.lower() == h or a.lower() in h for a in aliases)
 
 
 def norm_cell(text: str) -> str:
@@ -182,7 +164,7 @@ def extract_resources(sections: list[dict[str, str]]) -> list[dict[str, str]]:
     for sec in sections:
         for headers, rows in parse_tables(sec["content"]):
             col_map: dict[str, int] = {}
-            for key, aliases in RESOURCE_COLUMNS.items():
+            for key, aliases in RESOURCE_COLUMN_ALIASES.items():
                 for idx, header in enumerate(headers):
                     if match_column(header, aliases):
                         col_map[key] = idx

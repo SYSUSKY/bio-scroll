@@ -4,13 +4,15 @@
 
 [中文快速体验与升级说明](PREVIEW.md) · [Quick start](PREVIEW.md#quick-start) · [变更记录](CHANGELOG.md)
 
-**1.1.2rc1 · 本地预览**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11+。
+**1.1.2 · 稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11+。
 
 ```sh
 python -m pip install -r requirements.txt
 python scripts/bioscroll.py validate references/examples --json
 python scripts/bioscroll.py word references/examples/compliant-record.md -o ../demo.docx
 ```
+
+这三条命令只读仓库示例：先校验匿名记录，再导出 Word。第一次使用请从 `PREVIEW.md` 的“第一次使用”开始；记录项目放在程序目录外。
 
 
 <details>
@@ -65,7 +67,7 @@ python scripts/bioscroll.py word references/examples/compliant-record.md -o ../d
 - `SKILL.md`：技能主流程与触发规则。
 - `scripts/`：记录生成、严格校验、Word 汇编、Protocol 检索、知识库检索、计划生成、数据清单生成/校验、元数据导出、配置校验、版本检查升级和 Release 打包脚本。
 - `assets/`：实验类型配置、历史方法文本、报告指南映射、元数据 Schema、Protocol 目录与开放材料。
-- `references/`：记录规则、复现性清单、结果分析、Protocol 计划说明、关键资源表、数据清单、决策日志、项目目录规则、匿名化实验室设备/试剂清单、匿名示例、`references/knowledge/` 知识库、`references/foundations/` 基础理论笔记和 `references/writing/` 写作辅助。
+- `references/`：记录规则、复现性清单、结果分析、Protocol 计划说明、关键资源表、数据清单、决策日志、项目目录规则、通用匿名设备/试剂清单（可加本地覆盖文件）、匿名示例、`references/knowledge/` 知识库、`references/foundations/` 基础理论笔记和 `references/writing/` 写作辅助。
 - `tests/`：回归夹具和运行脚本。
 - `.github/workflows/ci.yml`：GitHub Actions 工作流，在 Ubuntu 与 Windows 的 Python 3.11 和 3.13 上运行配置校验、编译和回归测试。
 - `agents/`：Agent 元数据配置，以及 `agents/roles/` 下的可选角色卡（记录撰写、方案设计、统计与图表审阅、写作理论顾问）。
@@ -176,7 +178,7 @@ A dual-module wet-lab biology skill for experimental records, result analysis, p
 - `SKILL.md`: main workflow and trigger rules for the skill.
 - `scripts/`: record generation, strict validation, Word compilation, protocol lookup, knowledge search, planning, manifest generation/verification, metadata export, configuration validation, update check, and release packaging.
 - `assets/`: experiment-type profiles, anonymized legacy methods, reporting-guideline mapping, metadata schema, protocol catalog, and open materials.
-- `references/`: recording rules, reproducibility checklist, result analysis, protocol planning, key-resource table, data manifest, decision log, project layout, anonymized lab equipment/reagent inventory, anonymized examples, knowledge base, foundational theory notes, and writing guidance.
+- `references/`: recording rules, reproducibility checklist, result analysis, protocol planning, key-resource table, data manifest, decision log, project layout, generic anonymized equipment/reagent inventory with an optional local overlay, anonymized examples, knowledge base, foundational theory notes, and writing guidance.
 - `tests/`: regression fixtures and runner.
 - `.github/workflows/ci.yml`: GitHub Actions workflow that runs configuration validation, compilation, and the regression suite on Python 3.11 and 3.13.
 - `agents/`: agent metadata configuration and optional role cards under `agents/roles/` (record writing, protocol planning, statistics and figure review, writing-theory advisor).

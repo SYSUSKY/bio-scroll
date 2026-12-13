@@ -43,6 +43,7 @@ INSTALL_EXCLUDES = {
     "build",
     "dist",
 }
+LOCAL_INVENTORY = "references/institution/lab-inventory.local.md"
 
 
 def read_local_version(skill_dir: Path) -> str:
@@ -174,8 +175,12 @@ def make_ignore_install(source_root: Path):
     def ignore_install(path: Path, names: list[str]) -> set[str]:
         ignored: set[str] = set()
         at_root = Path(path).resolve() == source_root
+        local_inventory = (source_root / LOCAL_INVENTORY).resolve()
         for name in names:
+            candidate = (Path(path) / name).resolve()
             if name == "__pycache__" or name.endswith(".pyc"):
+                ignored.add(name)
+            elif candidate == local_inventory:
                 ignored.add(name)
             elif at_root and name in INSTALL_EXCLUDES:
                 ignored.add(name)
@@ -205,7 +210,8 @@ def install_skill(source_root: Path, target: Path) -> None:
                     continue
                 dest = stage / rel
                 private = (rel.as_posix() == "assets/institution/config.json"
-                           or rel.as_posix().startswith("assets/institution/templates/"))
+                           or rel.as_posix().startswith("assets/institution/templates/")
+                           or rel.as_posix() == LOCAL_INVENTORY)
                 if private or (not dest.exists() and rel.parts[0] not in INSTALL_EXCLUDES):
                     dest.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(path, dest)

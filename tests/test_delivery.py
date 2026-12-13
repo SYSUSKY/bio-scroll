@@ -47,6 +47,9 @@ class Delivery(unittest.TestCase):
         (source / "release-files.txt").write_text("VERSION\nassets/institution/config.json\n", encoding="utf-8")
         (source / "VERSION").write_text("1.1.2rc1", encoding="utf-8")
         (source / "lab-ledger.csv").write_text("private")
+        local_inventory = source / "references/institution/lab-inventory.local.md"
+        local_inventory.parent.mkdir(parents=True)
+        local_inventory.write_text("private", encoding="utf-8")
         templates = source / "assets/institution/templates"
         templates.mkdir(parents=True)
         (templates / "mine.docx").write_bytes(b"private")
@@ -61,13 +64,16 @@ class Delivery(unittest.TestCase):
         source, live = self.root / "src", self.root / "live"
         for path in (source, live):
             (path / "assets/institution/templates").mkdir(parents=True)
+            (path / "references/institution").mkdir(parents=True)
             (path / "assets/institution/config.json").write_text(path.name)
         (source / "VERSION").write_text("1.1.2rc1")
         (live / "assets/institution/templates/local.docx").write_bytes(b"abc")
+        (live / "references/institution/lab-inventory.local.md").write_text("local-only")
         (live / "record.md").write_text("note")
         update_skill.install_skill(source, live)
         self.assertEqual((live / "assets/institution/config.json").read_text(), "live")
         self.assertEqual((live / "assets/institution/templates/local.docx").read_bytes(), b"abc")
+        self.assertEqual((live / "references/institution/lab-inventory.local.md").read_text(), "local-only")
         self.assertEqual((live / "VERSION").read_text(), "1.1.2rc1")
         self.assertEqual((live / "record.md").read_text(), "note")
         self.assertEqual(len(list(self.root.glob("live.backup-*"))), 1)

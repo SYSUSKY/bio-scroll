@@ -34,6 +34,8 @@ def record_files(directory: Path):
         if any(s.startswith(".") for s in path.relative_to(directory).parts):
             continue
         fm, _ = parse_frontmatter(path.read_text(encoding="utf-8"))
+        if fm.get("doc_type", "").strip().lower() in {"experiment-plan", "plan"}:
+            continue
         if "record_id" in fm or "experiment_type" in fm:
             yield path, fm
 

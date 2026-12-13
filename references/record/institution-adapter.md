@@ -10,14 +10,15 @@ assets/institution/
 ├── record-template.md   # 通用记录骨架
 └── templates/           # 可选：本机私有 Word 模板；公开包不附带
 assets/record-profiles.json   # 实验类型 → 章节骨架 / 专用操作表 / 必记项
-references/institution/lab-inventory.md  # 匿名化设备、试剂货号、配方和试剂盒要点
+references/institution/lab-inventory.md  # 通用匿名设备、试剂货号、配方和试剂盒要点
+references/institution/lab-inventory.local.md  # 可选本地覆盖；不随发布包分发，更新时保留
 references/record/template-index.md  # 按实验类型查看必记项
 ```
 
 ## 二、写一条记录时的取用顺序
 
 1. 由 `experiment_type` 在 `assets/record-profiles.json` 找到章节骨架。
-2. 在 `references/institution/lab-inventory.md` 核对本实验室的设备、试剂货号和配方。
+2. 优先读 `references/institution/lab-inventory.local.md`（若存在），否则读 `references/institution/lab-inventory.md`，核对设备、试剂货号和配方。
 3. 在 `references/record/template-index.md` 查看该类型必须记录的字段和常见漏步。
 4. 按 `references/record/field-dictionary.md` 写正文。
 5. 用 `scripts/build_docx.py` 按 `config.json` 的版式生成 Word。

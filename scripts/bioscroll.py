@@ -108,7 +108,7 @@ def run(argv: list[str]) -> int:
     p.add_argument("destination", type=Path)
     args = parser.parse_args(argv)
     if args.cmd == "init":
-        for name in ["experiments", "data", "analysis"]:
+        for name in ["experiments", "plans", "data", "analysis"]:
             (args.directory / name).mkdir(parents=True, exist_ok=True)
     elif args.cmd == "snapshot":
         print(snapshot(args.record, args.author, args.reason))
