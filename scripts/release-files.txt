@@ -8,6 +8,8 @@ docs/record-lifecycle.md
 docs/validation-report.md
 LICENSE
 docs/NOTICE.md
+SECURITY.md
+CITATION.cff
 docs/PREVIEW.md
 README.md
 README.en.md
@@ -67,6 +69,8 @@ assets/protocol-map.json
 assets/record-profiles.json
 assets/reporting-guidelines.json
 assets/validation-report.schema.json
+assets/doctor-report.schema.json
+assets/eval-run.schema.json
 assets/project-index.schema.json
 assets/project-search.schema.json
 references/analysis/reporting-guidelines.md

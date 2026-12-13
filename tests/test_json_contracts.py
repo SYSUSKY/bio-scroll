@@ -15,6 +15,7 @@ SCHEMAS = {
     "project-index": ROOT / "assets/project-index.schema.json",
     "project-search": ROOT / "assets/project-search.schema.json",
     "validation-report": ROOT / "assets/validation-report.schema.json",
+    "doctor-report": ROOT / "assets/doctor-report.schema.json",
 }
 
 
@@ -174,6 +175,41 @@ class JsonContracts(unittest.TestCase):
         codes = [issue["code"] for record in payload["records"] for issue in record["errors"]]
         self.assertIn("TITLE_MISSING", codes)
         self.assertTrue(all(re.fullmatch(r"[A-Z][A-Z0-9_]*", code) for code in codes))
+
+    def test_doctor_matches_schema_with_warning(self):
+        payload = run_json("doctor", str(self.project()), "--json")
+        schema = self.load("doctor-report")
+        self.assertEqual(check(payload, schema, schema), [])
+        self.assertTrue(payload["passed"])
+        self.assertGreaterEqual(payload["summary"]["warnings"], 1)
+        for issue in payload["issues"]:
+            self.assertTrue(re.fullmatch(r"[A-Z][A-Z0-9_]*", issue["code"]))
+
+    def test_doctor_empty_project_and_unicode_path(self):
+        empty = self.root / "空 项目"
+        empty.mkdir()
+        payload = run_json("doctor", str(empty), "--json")
+        schema = self.load("doctor-report")
+        self.assertEqual(check(payload, schema, schema), [])
+        self.assertEqual(payload["issues"], [])
+        self.assertIn("空 项目", payload["root"])
+
+    def test_doctor_strict_warning_becomes_failure(self):
+        target = self.project()
+        payload = run_json("doctor", str(target), "--strict", "--json", expect=1)
+        schema = self.load("doctor-report")
+        self.assertEqual(check(payload, schema, schema), [])
+        self.assertFalse(payload["passed"])
+
+    def test_doctor_deep_manifest_mismatch_keeps_schema(self):
+        target = self.project()
+        image = target.parent / "data" / "example-cell-culture.tif"
+        image.write_bytes(image.read_bytes() + b"tampered")
+        payload = run_json("doctor", str(target), "--deep", "--json", expect=1)
+        schema = self.load("doctor-report")
+        self.assertEqual(check(payload, schema, schema), [])
+        self.assertGreaterEqual(payload["summary"]["errors"], 1)
+        self.assertTrue(payload["issues"])
 
 
 if __name__ == "__main__":

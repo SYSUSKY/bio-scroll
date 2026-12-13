@@ -1,0 +1,35 @@
+name: Feature request
+description: Propose a change to records, protocols, validation, or release tooling.
+title: "[feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the research workflow first. Schema and release-boundary changes
+        need a compatibility note.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What can a lab not do today, and why does it matter?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: Commands, fields, files, or behavior you expect.
+    validations:
+      required: true
+  - type: textarea
+    id: compatibility
+    attributes:
+      label: Compatibility and privacy
+      description: Does this change an existing JSON field, record file, or release boundary? Could it include private data?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered

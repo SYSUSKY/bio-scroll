@@ -1,6 +1,6 @@
 # BioScroll Quick Start and Upgrade Notes
 
-Run all commands from the skill root. BioScroll never starts a network update on its own. An update ships bundled documentation with the new version and preserves local configuration, private templates, and personal files; the installer verifies required files before swapping directories and restores the previous install if its post-install check fails. Keep any project copy outside the skill directory before upgrading.
+Run all commands from the skill root. BioScroll never starts a network update on its own. Preview an update with `python scripts/update_skill.py --dry-run`, then install with `--apply`. An update ships bundled documentation with the new version and preserves local configuration, private templates, and personal files; the installer verifies required files before swapping directories and restores the previous install if its post-install check fails. Keep any project copy outside the skill directory before upgrading.
 
 If GitHub CLI, authentication, or network access is unavailable, do not retry the automatic updater. Download the release archive from the public repository in a browser, or manage the checkout through Git; compare `VERSION` and `docs/CHANGELOG.md`, and back up local records and institution settings before replacing the installation.
 
@@ -8,7 +8,7 @@ On Windows, use a UTF-8 terminal before recording Chinese output: CMD can run `c
 
 ## First run
 
-Use Python 3.11 or newer in a virtual environment and install the requirements. In a skill client, select the directory that contains `SKILL.md`, `scripts/`, and `assets/`. The same record commands also work in a terminal. Create every project outside the installation directory.
+Use Python 3.11–3.15 in a virtual environment and install the requirements. In a skill client, select the directory that contains `SKILL.md`, `scripts/`, and `assets/`. The same record commands also work in a terminal. Create every project outside the installation directory.
 
 ```sh
 python -m pip install -r requirements.txt
@@ -49,7 +49,7 @@ A validation report with `passed: true` means every file in that check passed. R
 3. For file names with spaces, use backticks or Markdown links. Assign multi-sample membership item by item. Create separate entries when one file belongs to several samples. Automatic extraction is a draft and needs a completeness check.
 4. When a manifest exists, the record front matter is authoritative. Explicit paths must agree. Missing, damaged, mismatched, empty, unconfirmed, or locally changed entries block metadata export. Remote links are references only; their content is not verified.
 5. Back up old records and ledgers first. `rebuild` writes a new file; carry over manual notes and cancelled records from the old ledger by hand.
-6. The updater is for a standalone installation. Use version control for a Git worktree. It updates the directory passed as `--install-dir` and does not search for or replace other copies on disk. Close programs using that directory before upgrading, move records to an external project, and delete old `bio-scroll.backup-*` folders yourself once the new version has been checked.
+6. The updater is for a standalone installation. Use version control for a Git worktree. It updates the directory passed as `--install-dir` and does not search for or replace other copies on disk. Close programs using that directory before upgrading and move records to an external project. Once the new version has been checked, `python scripts/update_skill.py --prune-backups 3` keeps only the newest three `*.backup-<number>` folders; it never touches other directories.
 7. The public `references/institution/lab-inventory.md` is replaced on upgrade. Keep local equipment, catalog numbers, or recipes in `references/institution/lab-inventory.local.md`. That file is excluded from release archives, preserved across updates, and read before the public inventory.
 
 ## Project commands
@@ -88,7 +88,7 @@ python -m bio_scroll restore-record record.md --version <version> --out record.r
 
 ## First-use checklist
 
-- Install Python 3.11+ and `requirements.txt`.
+- Install Python 3.11–3.15 and `requirements.txt`.
 - Run `quickstart` outside the program directory, or run `init` and copy an example manually.
 - Check that `Doctor: passed` and open the generated Word file.
 - Keep real projects outside the installation directory and back them up regularly.
@@ -98,12 +98,15 @@ Only local files participate in hash checks. The optional updater requires GitHu
 
 ## Assistant evaluation
 
-`evals/` contains 16 structured cases for model behavior, covering fabricated dates and authors, changed precision, ambiguous file ownership, finalized-record edits, manifest or ID mismatches, Unicode paths, lifecycle rules, prompt injection, and routing. `scripts/check_evals.py` validates the pack and prints a manual run sheet; it does not call a model or claim a pass. Record actual model output under `evals/results/` for a release review.
+`evals/` contains 16 structured cases for model behavior, covering fabricated dates and authors, changed precision, ambiguous file ownership, finalized-record edits, manifest or ID mismatches, Unicode paths, lifecycle rules, prompt injection, and routing. `scripts/check_evals.py` validates the pack, requires exactly one `pack-validation-<VERSION>.json` snapshot, and prints a manual run sheet; it does not call a model or claim a pass. A reviewed run can be checked against `assets/eval-run.schema.json`:
 
 ```sh
 python scripts/check_evals.py
 python scripts/check_evals.py --sheet > ../bioscroll-eval-sheet.md
+python scripts/check_evals.py --results results/behavior-example.json
 ```
+
+A behavior record needs the model, model version, reviewer, per-case evidence, and `release_ok` consistent with the blocking cases. Record actual model output under `evals/results/` for a release review; never present a structural snapshot as a model pass.
 
 ## Re-verification
 

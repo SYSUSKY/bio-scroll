@@ -1,0 +1,52 @@
+name: Bug report
+description: Report a reproducible problem with records, validation, export, or the updater.
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not paste real lab records, ledgers, institution templates, or credentials.
+        Use an anonymous minimal reproduction. Security issues go through SECURITY.md.
+  - type: input
+    id: version
+    attributes:
+      label: BioScroll version
+      description: Output of `cat VERSION` or the release tag.
+    validations:
+      required: true
+  - type: input
+    id: python
+    attributes:
+      label: Python version and OS
+      placeholder: "3.12.11 on Windows 11"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Exact commands and anonymous file contents.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior and error output
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Confirmations
+      options:
+        - label: I removed private data from the report.
+          required: true
+        - label: I ran the same command against the current release.
+          required: true

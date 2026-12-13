@@ -63,3 +63,11 @@ jobs:
 
       - name: Run regression suite
         run: python tests/run_regression.py
+
+  ci-ok:
+    name: ci-ok
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm the full matrix passed
+        run: echo "All test matrix jobs passed."

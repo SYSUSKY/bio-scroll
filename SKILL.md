@@ -2,7 +2,7 @@
 name: bio-scroll
 license: "Apache-2.0 AND CC-BY-4.0"
 metadata:
-  version: "1.4.9"
+  version: "1.5.0"
 description: 面向生物学湿实验的实验记录、结果分析、Protocol 检索与实验计划。用于把纸质笔记、语音、照片和仪器导出整理成实验记录或记录本，补写和修订记录；校验关键资源、原始数据、manifest 与 SHA-256，导出 JSON/CSV 元数据；分析 Western blot、qPCR、流式、ELISA、ELISpot、IHC/IF、多重组化染色、Co-IP、显微成像、细胞、动物、电镜、克隆、蛋白纯化或细胞功能实验的结果与失败原因；检索和管理 Protocol 版本，设计分组、对照、重复、盲法和统计安排，撰写预实验方案或教学 SOP；查询湿实验知识库、基础理论笔记及 MIQE/MIFlowCyt/ARRIVE/REMBI/MDAR 报告项。仅用于湿实验；纯生信分析、临床病历、论文方法学写作、与湿实验无关的通用写作，以及脱离实验记录语境的去 AI 痕迹任务不使用。
 ---
 
@@ -210,7 +210,13 @@ description: 面向生物学湿实验的实验记录、结果分析、Protocol �
    python scripts/update_skill.py --check
    ```
 
-2. 确认有新版本后，按用户要求执行安装：
+2. 确认有新版本后，先预演这次升级会改动哪些文件：
+
+   ```bash
+   python scripts/update_skill.py --dry-run
+   ```
+
+   预演只读取暂存目录，不写安装目录、不建备份；输出会列出新增、删除、改动的文件数量与前几条，以及会被保留的本地文件。确认无误后再安装：
 
    ```bash
    python scripts/update_skill.py --apply
@@ -219,7 +225,7 @@ description: 面向生物学湿实验的实验记录、结果分析、Protocol �
 3. 在安装目录外保管个人记录和工作文件。升级会随新版本更新 `README.md`、`docs/` 等随包文档，并保留本地机构配置、私有模板、inventory 和不与新版本文件重名的个人文件；保留但新版本已不存在的文件会列在输出里，不会自动删除。Git 工作树请使用版本控制管理，禁止原地替换。
 4. 默认更新源为 `SYSUSKY/bio-scroll`；升级前保留当前版本备份。安装前会核对暂存目录是否含 `VERSION`、`SKILL.md`、两份 README 和 `requirements.txt`，缺失则中止；安装后运行配置校验和 CLI 冒烟测试，失败时自动回滚到备份并返回非零状态。若网络、认证、GitHub CLI 或 Release 资产不可用，脚本应返回非零状态，并提示检查网络、认证、GitHub CLI 与 Release 资产；不要把“无法确认”报告为“已是最新”。
 5. 自动升级不可用时，不要反复重试同一命令；可在浏览器打开公开 Release 下载归档，或通过 Git 管理工作树。手动更新前核对 `VERSION` 与 `docs/CHANGELOG.md`，并先备份本地机构配置、私有模板和个人记录；归档校验以公开 Release 附带的 ZIP 与 `.sha256` 为准，本地重建包只用于自检。
-6. 升级后确认脚本输出的版本号与备份目录；如需额外核验，再运行回归套件。安装后自检已覆盖配置校验和 CLI 冒烟，不必重复执行同一条命令。
+6. 升级后确认脚本输出的版本号与备份目录。备份会累积；确认新版本工作正常后，可用 `python scripts/update_skill.py --prune-backups 3` 只保留最近 3 份备份（只删除严格的 `*.backup-<数字>` 目录，不影响其他目录）。如需额外核验，再运行回归套件；安装后自检已覆盖配置校验和 CLI 冒烟，不必重复执行同一条命令。
 
 ## 流程 L：基础理论查询
 

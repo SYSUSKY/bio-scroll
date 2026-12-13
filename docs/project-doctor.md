@@ -130,7 +130,10 @@ content.
 `issues` uses the same serialized shape as the validation report. `location` is
 relative to the scanned root. The schema is intentionally the same 1.0
 envelope; `doctor` adds domain-specific codes but does not change existing
-fields.
+fields. The contract is published as
+[`assets/doctor-report.schema.json`](../assets/doctor-report.schema.json); new
+optional fields may appear in minor releases, existing fields keep their
+meaning.
 
 ## Common codes
 

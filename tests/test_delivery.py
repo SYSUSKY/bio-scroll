@@ -1,11 +1,13 @@
 """Checks generated Word structure, release boundaries and upgrade behavior."""
 import hashlib
+import io
 import json
 import os
 import sys
 import tempfile
 import unittest
 import zipfile
+from contextlib import redirect_stdout
 from pathlib import Path
 
 from docx import Document
@@ -122,6 +124,91 @@ class Delivery(unittest.TestCase):
             self.skipTest("symlinks are not available in this environment")
         with self.assertRaisesRegex(RuntimeError, "symlink"):
             build_release.clean_copy(source, self.root / "stage")
+
+    def test_dry_run_leaves_target_unchanged(self):
+        source, live = self.root / "src", self.root / "live"
+        joint = ("VERSION", "SKILL.md", "README.md", "README.en.md", "requirements.txt")
+        for root, text in ((source, "new"), (live, "old")):
+            (root / "scripts").mkdir(parents=True)
+            (root / "scripts" / "release-files.txt").write_text(
+                "\n".join(joint + ("docs/",)) + "\n", encoding="utf-8"
+            )
+            for name in joint:
+                (root / name).write_text(text, encoding="utf-8")
+            (root / "docs").mkdir()
+            (root / "docs/keep.md").write_text(text, encoding="utf-8")
+        (source / "VERSION").write_text("1.5.0", encoding="utf-8")
+        (live / "VERSION").write_text("1.4.9", encoding="utf-8")
+        (source / "docs/new.md").write_text("new", encoding="utf-8")
+        (live / "docs/old.md").write_text("old", encoding="utf-8")
+        (live / "notes.local.md").write_text("mine", encoding="utf-8")
+        before = {
+            path.relative_to(live).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+            for path in live.rglob("*")
+            if path.is_file()
+        }
+        output = io.StringIO()
+        with redirect_stdout(output):
+            unknown = update_skill.install_skill(source, live, dry_run=True)
+        after = {
+            path.relative_to(live).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+            for path in live.rglob("*")
+            if path.is_file()
+        }
+        self.assertEqual(before, after)
+        self.assertFalse(list(self.root.glob("live.backup-*")))
+        self.assertEqual(unknown, ["docs/old.md", "notes.local.md"])
+        printed = output.getvalue()
+        self.assertIn("added 1", printed)
+        self.assertIn("removed 1", printed)
+        self.assertIn("notes.local.md", printed)
+        self.assertIn("Nothing was changed", printed)
+
+    def test_prune_backups_keeps_newest(self):
+        live = self.root / "live"
+        live.mkdir()
+        for number in (10, 20, 30):
+            backup = self.root / f"live.backup-{number}"
+            backup.mkdir()
+            (backup / "file.txt").write_text("x", encoding="utf-8")
+        unrelated = self.root / "live.backup-old"
+        unrelated.mkdir()
+        removed = update_skill.prune_old_backups(live, 1)
+        self.assertEqual([name for name, _ in removed], ["live.backup-10", "live.backup-20"])
+        self.assertTrue((self.root / "live.backup-30").exists())
+        self.assertTrue(unrelated.exists())
+        with self.assertRaises(RuntimeError):
+            update_skill.prune_old_backups(live, -1)
+        update_skill.prune_old_backups(live, 0)
+        self.assertFalse((self.root / "live.backup-30").exists())
+        self.assertTrue(unrelated.exists())
+
+    def test_prune_backups_cli_runs_without_update(self):
+        live = self.root / "live"
+        live.mkdir()
+        (live / "VERSION").write_text("1.5.0\n", encoding="utf-8")
+        for number in (10, 20):
+            backup = self.root / f"live.backup-{number}"
+            backup.mkdir()
+        output = io.StringIO()
+        with redirect_stdout(output):
+            status = update_skill.main(["--install-dir", str(live), "--prune-backups", "1"])
+        self.assertEqual(status, 0)
+        self.assertFalse((self.root / "live.backup-10").exists())
+        self.assertTrue((self.root / "live.backup-20").exists())
+        self.assertIn("Pruned 1 backup(s)", output.getvalue())
+
+    def test_update_drops_stale_pack_snapshot_but_keeps_behavior_runs(self):
+        live, stage = self.root / "live", self.root / "stage"
+        results = live / "evals" / "results"
+        results.mkdir(parents=True)
+        (results / "pack-validation-1.4.9.json").write_text("{}", encoding="utf-8")
+        (results / "behavior-run.json").write_text("{}", encoding="utf-8")
+        stage.mkdir()
+        preserved = update_skill.preserve_local_files(live, stage)
+        self.assertEqual(preserved, ["evals/results/behavior-run.json"])
+        self.assertFalse((stage / "evals/results/pack-validation-1.4.9.json").exists())
+        self.assertTrue((stage / "evals/results/behavior-run.json").exists())
 
     def test_release_archive_is_deterministic(self):
         source = self.root / "src"

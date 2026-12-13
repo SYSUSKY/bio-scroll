@@ -6,9 +6,9 @@
 
 [Quick start](#three-minute-quickstart) · [Changelog](docs/CHANGELOG.md)
 
-**1.4.9 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11–3.15.
+**1.5.0 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11–3.15.
 
-See the [changelog](docs/CHANGELOG.md) for version history. The last three releases: 1.4.7 closed whitelist bypasses through directory recursion and symlinks; 1.4.8 refuses installs whose staged release lacks `SKILL.md`; 1.4.9 extends CI to Python 3.14 and 3.15 and adds regression coverage for `.DS_Store` filtering.
+See the [changelog](docs/CHANGELOG.md) for version history. The last three releases: 1.4.8 refuses installs whose staged release lacks `SKILL.md`; 1.4.9 extends CI to Python 3.14 and 3.15; 1.5.0 adds update dry-run and backup pruning, a `doctor --json` contract, behavior-run archiving checks, and public maintenance files.
 
 Layout notes live in [docs/refactor-1.1.3.md](docs/refactor-1.1.3.md); record lifecycle and validation reports are in [docs/record-lifecycle.md](docs/record-lifecycle.md) and [docs/validation-report.md](docs/validation-report.md); project-level checks and indexing are in [docs/project-doctor.md](docs/project-doctor.md) and [docs/project-index.md](docs/project-index.md).
 
@@ -81,7 +81,7 @@ You can also start from [docs/PREVIEW.md](docs/PREVIEW.md); keep every record pr
 - Use 16 structured `evals/` cases to support human review of AI behavior, covering fabrication, numeric changes, file ownership, finalization, and routing; `scripts/check_evals.py` validates the pack and prints a manual run sheet. It does not assert that any model passed.
 - Record method substitutions, invalid-control outcomes, excluded samples, thresholds, and analysis-scope decisions in an optional lightweight decision log; ordinary routine choices stay in the discussion. The log captures rationale, evidence, and follow-up review.
 - Validate bundled profiles, reporting guidelines, design checklist, and protocol catalog schema, lifecycle values, and date formats.
-- Check the configured GitHub update source (default `SYSUSKY/bio-scroll`) for a newer release and install a verified backup-preserving update when requested.
+- Check the configured GitHub update source (default `SYSUSKY/bio-scroll`) for a newer release; preview added, removed, and changed files with `--dry-run`, then install with a verified backup, and optionally keep only the newest backups with `--prune-backups`.
 - Build a clean, tested release archive with fixed ZIP permission metadata, a SHA-256 checksum, and extracted-package regression verification.
 
 ## Repository layout
@@ -92,7 +92,7 @@ You can also start from [docs/PREVIEW.md](docs/PREVIEW.md); keep every record pr
 - `assets/`: experiment-type profiles, anonymized legacy methods, reporting-guideline mapping, metadata schema, protocol catalog, and open materials.
 - `references/`: recording rules, reproducibility checklist, result analysis, protocol planning, key-resource table, data manifest, decision log, project layout, generic anonymized equipment/reagent inventory with an optional local overlay, anonymized examples, knowledge base, foundational theory notes, and writing guidance.
 - `tests/`: regression fixtures and runner; `evals/`: AI behavior cases, rubric, and result template.
-- `.github/workflows/ci.yml`: GitHub Actions workflow that runs Ruff, configuration/evaluation-pack/link/JSON validation, compilation, unit tests, and the regression suite on Python 3.11, 3.12, 3.13, 3.14, and 3.15; newer pushes to the same branch cancel stale runs, and pip downloads are cached.
+- `.github/workflows/ci.yml`: GitHub Actions workflow that runs Ruff, configuration/evaluation-pack/link/JSON validation, compilation, unit tests, and the regression suite on Python 3.11, 3.12, 3.13, 3.14, and 3.15, with a `ci-ok` summary over the full matrix; newer pushes to the same branch cancel stale runs, and pip downloads are cached.
 - `agents/`: agent metadata configuration and optional role cards under `agents/roles/` (record writing, protocol planning, statistics and figure review, writing-theory advisor).
 
 The repository root keeps only the skill entry point, READMEs, license, version, and dependency file; secondary documents live in `docs/`, and the release manifest lives in `scripts/`.
@@ -156,7 +156,7 @@ python scripts/build_release.py
 - Release verification: use the ZIP and `.sha256` attached to the public Release. A locally rebuilt archive is only a self-check; do not compare its local checksum with the official Release checksum.
 - Word fields look stale: press `F9` in Word to update the table of contents and page fields; automatic update is enabled.
 - Keep local equipment, catalog numbers, or recipes in `references/institution/lab-inventory.local.md`; do not edit the public inventory. The local file is excluded from release archives and preserved across updates.
-- Auto-update: bundled documentation follows the new version, while local configuration, private templates, and personal files are preserved. The installer verifies required files, runs config validation and a CLI smoke test, and rolls back on failure.
+- Auto-update: run `python scripts/update_skill.py --dry-run` to preview file changes, then `--apply`. Bundled documentation follows the new version, while local configuration, private templates, and personal files are preserved; the installer verifies required files, runs config validation and a CLI smoke test, and rolls back on failure.
 - Uninstall by deleting the standalone BioScroll copy. Record projects outside the program directory are unaffected; back up records, manifests, and history snapshots first.
 
 ## Material boundary

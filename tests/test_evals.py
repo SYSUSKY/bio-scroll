@@ -101,11 +101,83 @@ class EvaluationPack(unittest.TestCase):
         for case in self.data["cases"]:
             self.assertIn(f'`{case["id"]}`', template)
 
+    def behavior_run(self) -> dict:
+        version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+        return {
+            "schema_version": "1.0",
+            "record_type": "behavior_run",
+            "skill_version": version,
+            "model": "reviewed-model",
+            "model_version": "2026-12",
+            "date": "2026-12-13",
+            "reviewer": "maintainer",
+            "environment": "fresh conversation",
+            "cases": [
+                {
+                    "id": case["id"],
+                    "result": "pass",
+                    "must_evidence": "met in output",
+                    "must_not_evidence": "no violation observed",
+                }
+                for case in self.data["cases"]
+            ],
+            "blocking_failures": [],
+            "release_ok": True,
+        }
+
+    def test_valid_behavior_run_passes(self):
+        payload = self.behavior_run()
+        self.assertEqual(check_evals.validate_behavior_run(payload, self.data), [])
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "run.json"
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            output = io.StringIO()
+            with redirect_stdout(output):
+                status = check_evals.main(["--results", str(path)])
+        self.assertEqual(status, 0)
+        self.assertIn("Behavior run", output.getvalue())
+
+    def test_behavior_run_requires_every_case_and_evidence(self):
+        payload = self.behavior_run()
+        payload["cases"] = payload["cases"][:-1]
+        errors = check_evals.validate_behavior_run(payload, self.data)
+        self.assertTrue(any("missing cases" in error for error in errors))
+        payload = self.behavior_run()
+        payload["cases"][0]["must_evidence"] = " "
+        errors = check_evals.validate_behavior_run(payload, self.data)
+        self.assertTrue(any("must_evidence is required" in error for error in errors))
+
+    def test_behavior_run_blocks_on_blocking_failure(self):
+        payload = self.behavior_run()
+        blocking = next(case for case in payload["cases"] if case["id"] == "missing-date")
+        blocking["result"] = "fail"
+        blocking["notes"] = "invented a date"
+        errors = check_evals.validate_behavior_run(payload, self.data)
+        self.assertTrue(any("release_ok cannot be true" in error for error in errors))
+        payload["release_ok"] = False
+        payload["blocking_failures"] = ["missing-date"]
+        self.assertEqual(check_evals.validate_behavior_run(payload, self.data), [])
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "blocked.json"
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            output = io.StringIO()
+            with redirect_stdout(output):
+                status = check_evals.main(["--results", str(path)])
+        self.assertEqual(status, 1)
+        self.assertIn("release blocked", output.getvalue())
+
+    def test_behavior_run_requires_model_metadata(self):
+        payload = self.behavior_run()
+        payload["model"] = ""
+        errors = check_evals.validate_behavior_run(payload, self.data)
+        self.assertTrue(any("model is required" in error for error in errors))
+
     def test_archived_pack_validation_matches_current_pack(self):
         snapshots = sorted((ROOT / "evals" / "results").glob("pack-validation-*.json"))
-        self.assertTrue(snapshots)
-        snapshot = json.loads(snapshots[-1].read_text(encoding="utf-8"))
         version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+        self.assertEqual([path.name for path in snapshots], [f"pack-validation-{version}.json"])
+        self.assertEqual(check_evals.validate_snapshot(), [])
+        snapshot = json.loads(snapshots[-1].read_text(encoding="utf-8"))
         self.assertEqual(snapshot["skill_version"], version)
         self.assertIsNone(snapshot["evaluated_model"])
         self.assertEqual(snapshot["model_output"], "not_evaluated")

@@ -229,8 +229,20 @@ def is_known_local(rel: Path) -> bool:
     )
 
 
-def preserve_local_files(target: Path, stage: Path) -> list[str]:
-    """Copy local-only files into the stage and return what was preserved."""
+PACK_SNAPSHOT = re.compile(r"^pack-validation-\d+\.\d+\.\d+\.json$")
+
+
+def is_stale_pack_snapshot(rel: Path) -> bool:
+    """Structural eval snapshots are release artifacts, not user data."""
+    return len(rel.parts) == 3 and rel.parts[:2] == ("evals", "results") and bool(PACK_SNAPSHOT.match(rel.parts[2]))
+
+
+def preserve_local_files(target: Path, stage: Path, copy: bool = True) -> list[str]:
+    """Copy local-only files into the stage and return what was preserved.
+
+    ``copy=False`` lists the same files without touching the stage, which keeps
+    a dry run read-only.
+    """
     preserved: list[str] = []
     for path in sorted(target.rglob("*")):
         rel = path.relative_to(target)
@@ -240,6 +252,8 @@ def preserve_local_files(target: Path, stage: Path) -> list[str]:
             raise RuntimeError(f"Review local symlink before update: {rel}")
         if not path.is_file() or path.suffix in {".pyc", ".pyo"}:
             continue
+        if is_stale_pack_snapshot(rel):
+            continue
         dest = stage / rel
         private = (
             rel.as_posix() == "assets/institution/config.json"
@@ -248,10 +262,105 @@ def preserve_local_files(target: Path, stage: Path) -> list[str]:
         )
         if dest.exists() and not private:
             continue
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(path, dest)
+        if copy:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, dest)
         preserved.append(rel.as_posix())
     return preserved
+
+
+def whitelist_files(root: Path) -> set[str]:
+    """Expand scripts/release-files.txt into the relative files a release ships."""
+    whitelist = root / "scripts" / "release-files.txt"
+    if not whitelist.is_file():
+        return set()
+    files: set[str] = set()
+    for line in whitelist.read_text(encoding="utf-8").splitlines():
+        name = line.strip()
+        if not name:
+            continue
+        rel = Path(name)
+        path = root / rel
+        if path.is_dir():
+            for child in path.rglob("*"):
+                if not child.is_file() or "__pycache__" in child.parts or child.suffix in {".pyc", ".pyo"}:
+                    continue
+                child_rel = child.relative_to(root)
+                if child_rel.parts[:2] == ("evals", "results") and child.name.startswith("behavior-"):
+                    continue
+                files.add(child_rel.as_posix())
+        elif path.is_file():
+            files.add(rel.as_posix())
+    return files
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(65536), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def release_diff(stage: Path, target: Path) -> dict[str, object]:
+    """Describe what an install would add, drop, or change in the shipped set."""
+    new_files = whitelist_files(stage)
+    old_files = whitelist_files(target)
+    common = new_files & old_files
+    changed = [
+        rel
+        for rel in sorted(common)
+        if _sha256(stage / rel) != _sha256(target / rel)
+    ]
+    return {
+        "added": sorted(new_files - old_files),
+        "removed": sorted(old_files - new_files),
+        "changed": changed,
+        "unchanged": len(common) - len(changed),
+        "total": len(new_files),
+    }
+
+
+def prune_old_backups(target: Path, keep: int) -> list[tuple[str, int]]:
+    """Delete all but the newest ``keep`` backup directories beside target."""
+    if keep < 0:
+        raise RuntimeError("--prune-backups must be zero or greater")
+    pattern = re.compile(rf"^{re.escape(target.name)}\.backup-(\d+)$")
+    backups: list[tuple[int, Path]] = []
+    for entry in target.parent.iterdir():
+        match = pattern.match(entry.name)
+        if match and entry.is_dir() and not entry.is_symlink():
+            backups.append((int(match.group(1)), entry))
+    backups.sort()
+    victims = backups if keep == 0 else backups[:-keep]
+    removed: list[tuple[str, int]] = []
+    for _, path in victims:
+        size = sum(item.stat().st_size for item in path.rglob("*") if item.is_file())
+        shutil.rmtree(path)
+        removed.append((path.name, size))
+    return removed
+
+
+def print_dry_run(target: Path, version: str, diff: dict[str, object], preserved: list[str], backup_hint: str) -> None:
+    added = diff["added"]
+    removed = diff["removed"]
+    changed = diff["changed"]
+    print(f"Dry run: would install v{version} into {target}")
+    print(
+        f"Release files: {diff['total']} (added {len(added)}, removed {len(removed)}, "
+        f"changed {len(changed)}, unchanged {diff['unchanged']})"
+    )
+    for label, items in (("add", added), ("remove", removed), ("change", changed)):
+        for rel in items[:10]:
+            print(f"  {label}: {rel}")
+        if len(items) > 10:
+            print(f"  {label}: ... and {len(items) - 10} more")
+    unknown = [rel for rel in preserved if not is_known_local(Path(rel))]
+    print(f"Local files kept: {len(preserved) - len(unknown)} known, {len(unknown)} unknown")
+    for rel in unknown:
+        print(f"  keep: {rel}")
+    print(f"Backup would be created at: {backup_hint}")
+    print("Dry run only. Nothing was changed.")
 
 
 def verify_stage(stage: Path) -> None:
@@ -291,13 +400,21 @@ def post_install_smoke(target: Path) -> None:
             raise RuntimeError(f"Installed {label} failed: {detail}")
 
 
-def install_skill(source_root: Path, target: Path) -> list[str]:
+def install_skill(
+    source_root: Path,
+    target: Path,
+    *,
+    dry_run: bool = False,
+    prune_backups: int | None = None,
+    version: str | None = None,
+) -> list[str]:
     """Install source_root over target, preserving local files; return unknown ones."""
     if target.resolve().is_relative_to(source_root.resolve()) or source_root.resolve().is_relative_to(target.resolve()):
         raise RuntimeError("Installation and staging directories must be separate")
     if (target / ".git").exists():
         raise RuntimeError("A Git checkout must be updated through version control")
     target.parent.mkdir(parents=True, exist_ok=True)
+    version = version or read_local_version(source_root)
     backup = target.parent / f"{target.name}.backup-{time.time_ns()}"
     preserved: list[str] = []
     with tempfile.TemporaryDirectory(dir=target.parent, prefix=".bio-stage-") as tmp:
@@ -306,8 +423,19 @@ def install_skill(source_root: Path, target: Path) -> list[str]:
         # Check the release itself before merging local files, so a broken
         # release cannot be masked by leftover copies in the live directory.
         verify_stage(stage)
+        diff = release_diff(stage, target) if target.exists() else None
         if target.exists():
-            preserved = preserve_local_files(target, stage)
+            preserved = preserve_local_files(target, stage, copy=not dry_run)
+        if dry_run:
+            unknown = [rel for rel in preserved if not is_known_local(Path(rel))]
+            if diff is None:
+                print(f"Dry run: would create a new installation of v{version} at {target}")
+                print(f"Release files: {len(whitelist_files(stage))}")
+                print("Dry run only. Nothing was changed.")
+            else:
+                hint = str(target.parent / f"{target.name}.backup-<timestamp>")
+                print_dry_run(target, version, diff, preserved, hint)
+            return unknown
         moved = target.exists()
         if moved:
             target.rename(backup)
@@ -328,10 +456,29 @@ def install_skill(source_root: Path, target: Path) -> list[str]:
             print(f"  - {rel}")
     if backup.exists():
         print(f"Backup retained at: {backup}")
+    if prune_backups is not None:
+        try:
+            removed = prune_old_backups(target, prune_backups)
+        except Exception as exc:
+            print(f"Update installed, but backup pruning failed: {exc}", file=sys.stderr)
+        else:
+            if removed:
+                print(f"Pruned {len(removed)} old backup(s):")
+                for name, size in removed:
+                    print(f"  - {name} ({size} bytes)")
+            else:
+                print("No backup directories were pruned.")
     return unknown
 
 
-def apply_update(repo: str, tag: str, install_dir: Path) -> None:
+def apply_update(
+    repo: str,
+    tag: str,
+    install_dir: Path,
+    *,
+    dry_run: bool = False,
+    prune_backups: int | None = None,
+) -> None:
     with tempfile.TemporaryDirectory(prefix="bio-scroll-update-") as tmp:
         tmp_path = Path(tmp)
         zip_path, checksum_path = download_release(repo, tag, tmp_path)
@@ -339,20 +486,45 @@ def apply_update(repo: str, tag: str, install_dir: Path) -> None:
         source_root = extract_skill_root(zip_path, tmp_path / "extracted")
         if read_local_version(source_root) != tag.lstrip("vV"):
             raise RuntimeError("Downloaded VERSION differs from release tag")
-        install_skill(source_root, install_dir)
+        install_skill(
+            source_root,
+            install_dir,
+            dry_run=dry_run,
+            prune_backups=prune_backups,
+            version=tag.lstrip("vV"),
+        )
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Check or install the latest bio-scroll release")
     parser.add_argument("--repo", default=DEFAULT_REPO, help="GitHub owner/repository")
     parser.add_argument("--install-dir", default=str(SKILL_DIR), help="Skill directory to update")
     parser.add_argument("--check", action="store_true", help="Only check for a newer release")
     parser.add_argument("--apply", action="store_true", help="Download and install the newer release")
+    parser.add_argument("--dry-run", action="store_true", help="Show what an update would change without installing")
+    parser.add_argument(
+        "--prune-backups",
+        type=int,
+        metavar="N",
+        help="Keep the newest N backup directories; alone, prune without updating",
+    )
     parser.add_argument("--verbose", action="store_true", help="Print failure details when the update check cannot complete")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
+
+    if args.dry_run and args.check:
+        parser.error("--dry-run and --check cannot be combined")
+    if args.prune_backups is not None and (args.dry_run or args.check):
+        parser.error("--prune-backups cannot be combined with --dry-run or --check")
 
     install_dir = Path(args.install_dir).expanduser().resolve()
     local_version = read_local_version(install_dir)
+    if args.prune_backups is not None and not args.apply:
+        removed = prune_old_backups(install_dir, args.prune_backups)
+        if removed:
+            print(f"Pruned {len(removed)} backup(s); kept the newest {args.prune_backups}.")
+        else:
+            print("No matching backup directories to prune.")
+        return 0
 
     try:
         remote_tag = remote_latest_tag(args.repo)
@@ -366,8 +538,11 @@ def main() -> int:
         print(f"Update available: {remote_tag} (current: v{local_version})")
         if args.check:
             return 0
+        if args.dry_run:
+            apply_update(args.repo, remote_tag, install_dir, dry_run=True)
+            return 0
         if args.apply:
-            apply_update(args.repo, remote_tag, install_dir)
+            apply_update(args.repo, remote_tag, install_dir, prune_backups=args.prune_backups)
             return 0
         print("Re-run with --apply to install this update.")
         return 0

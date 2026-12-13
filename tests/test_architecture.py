@@ -32,6 +32,12 @@ class Architecture(unittest.TestCase):
         self.assertTrue(callable(bio_scroll.records.quickstart.create))
         self.assertTrue(callable(bio_scroll.exporters.docx.build_single))
 
+    def test_citation_matches_version(self):
+        version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+        citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
+        self.assertIn(f'version: "{version}"', citation)
+        self.assertIn("SYSUSKY BioScroll contributors", citation)
+
     def test_wrappers_are_thin(self):
         wrapper = (ROOT / "scripts/check_record.py").read_text(encoding="utf-8")
         self.assertIn("from bio_scroll.records.validate import *", wrapper)
@@ -60,6 +66,11 @@ class Architecture(unittest.TestCase):
         self.assertIn("assets/validation-report.schema.json", entries)
         self.assertIn("assets/project-index.schema.json", entries)
         self.assertIn("assets/project-search.schema.json", entries)
+        self.assertIn("assets/doctor-report.schema.json", entries)
+        self.assertIn("assets/eval-run.schema.json", entries)
+        self.assertIn("SECURITY.md", entries)
+        self.assertIn("CITATION.cff", entries)
+        self.assertNotIn("CONTRIBUTING.md", entries)
         self.assertIn("docs/project-index.md", entries)
         self.assertIn("assets/quickstart/record.md", entries)
         self.assertIn("evals/", entries)

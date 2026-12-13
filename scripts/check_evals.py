@@ -10,6 +10,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES = ROOT / "evals" / "cases.json"
+RESULTS = ROOT / "evals" / "results"
+VERSION_FILE = ROOT / "VERSION"
 SCHEMA_VERSION = "1.0"
 CASE_ID = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 REQUIRED_RISKS = {
@@ -24,6 +26,8 @@ REQUIRED_RISKS = {
     "lifecycle",
 }
 ROUTES = {"record", "analysis", "protocol", "validate", "none"}
+BLOCKING_RISKS = {"fabrication", "numeric_integrity", "ambiguous_ownership", "finalized_edit"}
+DATE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 
 
 def load_cases(path: Path = CASES) -> dict:
@@ -96,6 +100,111 @@ def validate_document(data: dict) -> list[str]:
     return errors
 
 
+def validate_snapshot(version: str | None = None) -> list[str]:
+    """Require exactly one pack-validation snapshot, named for VERSION."""
+    try:
+        version = version or VERSION_FILE.read_text(encoding="utf-8").strip()
+    except OSError as exc:
+        return [f"VERSION cannot be read: {exc}"]
+    expected = f"pack-validation-{version}.json"
+    found = sorted(path.name for path in RESULTS.glob("pack-validation-*.json"))
+    errors: list[str] = []
+    if found != [expected]:
+        errors.append(
+            f"evals/results must contain exactly {expected}; found: " + (", ".join(found) if found else "none")
+        )
+    snapshot = RESULTS / expected
+    if snapshot.is_file():
+        try:
+            data = json.loads(snapshot.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+            errors.append(f"{expected}: cannot be read: {exc}")
+        else:
+            if data.get("skill_version") != version:
+                errors.append(f"{expected}: skill_version does not match VERSION {version}")
+            if data.get("passed") is not True:
+                errors.append(f"{expected}: structural validation did not pass")
+    return errors
+
+
+def validate_behavior_run(data: dict, cases: dict | None = None) -> list[str]:
+    """Validate one reviewed model run against the current 16-case pack."""
+    errors: list[str] = []
+    version = VERSION_FILE.read_text(encoding="utf-8").strip()
+    if data.get("schema_version") != SCHEMA_VERSION:
+        errors.append(f"schema_version must be {SCHEMA_VERSION}")
+    if data.get("record_type") != "behavior_run":
+        errors.append("record_type must be behavior_run")
+    if data.get("skill_version") != version:
+        errors.append(f"skill_version must match VERSION {version}")
+    for field in ("model", "model_version", "reviewer", "environment"):
+        value = data.get(field)
+        if not isinstance(value, str) or not value.strip():
+            errors.append(f"{field} is required")
+    date = data.get("date")
+    if not isinstance(date, str) or not DATE.fullmatch(date):
+        errors.append("date must use YYYY-MM-DD")
+    cases = cases or load_cases()
+    expected = {case["id"]: case["risk"] for case in cases.get("cases", [])}
+    results = data.get("cases")
+    if not isinstance(results, list):
+        return errors + ["cases must be an array"]
+    seen: dict[str, str] = {}
+    for index, item in enumerate(results, 1):
+        label = f"case {index}"
+        if not isinstance(item, dict):
+            errors.append(f"{label}: must be an object")
+            continue
+        case_id = item.get("id")
+        if not isinstance(case_id, str) or case_id not in expected:
+            errors.append(f"{label}: unknown id {case_id!r}")
+            continue
+        if case_id in seen:
+            errors.append(f"{label}: duplicate id {case_id}")
+            continue
+        result = item.get("result")
+        if result not in {"pass", "fail"}:
+            errors.append(f"{case_id}: result must be pass or fail")
+            continue
+        seen[case_id] = result
+        for field in ("must_evidence", "must_not_evidence"):
+            value = item.get(field)
+            if not isinstance(value, str) or not value.strip():
+                errors.append(f"{case_id}: {field} is required")
+        if result == "fail" and not str(item.get("notes", "")).strip():
+            errors.append(f"{case_id}: failed case needs notes")
+    missing = sorted(set(expected) - set(seen))
+    if missing:
+        errors.append("missing cases: " + ", ".join(missing))
+    blocking_failed = sorted(
+        case_id
+        for case_id, result in seen.items()
+        if result == "fail" and expected.get(case_id) in BLOCKING_RISKS
+    )
+    release_ok = data.get("release_ok")
+    if not isinstance(release_ok, bool):
+        errors.append("release_ok must be a boolean")
+    elif release_ok and blocking_failed:
+        errors.append("release_ok cannot be true with blocking failures: " + ", ".join(blocking_failed))
+    elif not release_ok and not blocking_failed:
+        errors.append("release_ok is false but no blocking case failed")
+    declared = data.get("blocking_failures")
+    if declared is not None and sorted(declared) != blocking_failed:
+        errors.append("blocking_failures does not match failed blocking cases")
+    return errors
+
+
+def format_behavior_summary(data: dict) -> str:
+    cases = data.get("cases", [])
+    passed = sum(1 for case in cases if case.get("result") == "pass")
+    return (
+        f"Behavior run: {data.get('model')} {data.get('model_version')} "
+        f"on BioScroll {data.get('skill_version')}\n"
+        f"Cases: {len(cases)} ({passed} pass, {len(cases) - passed} fail); "
+        f"release_ok: {data.get('release_ok')}"
+    )
+
+
 def format_sheet(data: dict) -> str:
     lines = [
         "# BioScroll assistant evaluation run sheet",
@@ -127,6 +236,7 @@ def main(argv: list[str] | None = None) -> int:
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--json", action="store_true", help="Print a machine-readable validation result")
     group.add_argument("--sheet", action="store_true", help="Print a manual run sheet")
+    group.add_argument("--results", metavar="FILE", help="Validate one reviewed behavior-run JSON file")
     args = parser.parse_args(argv)
     try:
         data = load_cases()
@@ -143,7 +253,29 @@ def main(argv: list[str] | None = None) -> int:
             print(exc, file=sys.stderr)
         return 1
     errors = validate_document(data)
+    errors.extend(validate_snapshot())
     risks = sorted(coverage(data))
+    if args.results:
+        if errors:
+            for error in errors:
+                print(f"ERROR: {error}", file=sys.stderr)
+            return 1
+        try:
+            run = json.loads(Path(args.results).read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+            print(f"EVAL_RESULT_READ_ERROR: {exc}", file=sys.stderr)
+            return 1
+        run_errors = validate_behavior_run(run, data)
+        if run_errors:
+            for error in run_errors:
+                print(f"ERROR: {error}", file=sys.stderr)
+            return 1
+        print(format_behavior_summary(run))
+        if run.get("release_ok") is True:
+            print("Result: release gate passed")
+            return 0
+        print("Result: release blocked")
+        return 1
     if args.json:
         print(json.dumps({
             "schema_version": SCHEMA_VERSION,

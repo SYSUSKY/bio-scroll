@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.5.0 — 2026-12-13
+
+- Added `update_skill.py --dry-run`: it stages the release, verifies it, and reports added, removed, changed, and unchanged files plus preserved local files without writing to the install directory or creating a backup.
+- Added `--prune-backups N` to keep only the newest N `*.backup-<number>` directories. It can run alone or after an install, matches the exact backup pattern, removes directories only, and leaves unrelated paths alone.
+- `doctor --json` now has a published schema (`assets/doctor-report.schema.json`) and contract tests for warnings, an empty Unicode-path project, `--strict`, and `--deep` tampering.
+- Added `assets/eval-run.schema.json` and `check_evals.py --results`: a reviewed behavior run must name the model, model version, reviewer, date, and per-case `must`/`must_not` evidence; `release_ok` must agree with any blocking failure.
+- `evals/results/` now keeps exactly one `pack-validation-<VERSION>.json` snapshot, and the validator rejects stale snapshots. This removes the four accumulated snapshots that contradicted the README. Upgrades also drop stale structural snapshots instead of preserving them, so the installed pack still validates; reviewed behavior runs remain untouched.
+- Added public maintenance files: `SECURITY.md`, `CITATION.cff`, `CONTRIBUTING.md`, issue forms, and a pull-request template. `SECURITY.md` and `CITATION.cff` ship in the release; `CONTRIBUTING.md` stays repository-only.
+- CI adds a required `ci-ok` summary job over the full 10-job matrix; branch protection requires that check while allowing the maintainer to publish directly.
+- README, README.en, SKILL update flow, and the preview guide document dry-run, backup pruning, the `doctor` schema, and behavior-run archiving.
+
 ## 1.4.9 — 2026-12-13
 
 - CI now covers Python 3.14 and 3.15 on Ubuntu and Windows. A compatibility branch ran all ten jobs green before the matrix change merged, and the README states the tested range (3.11–3.15).
