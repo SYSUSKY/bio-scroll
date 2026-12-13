@@ -4,9 +4,9 @@
 
 **简体中文** | [English](README.en.md)
 
-[中文快速体验与升级说明](PREVIEW.md) · [变更记录](CHANGELOG.md)
+[中文快速体验与升级说明](docs/PREVIEW.md) · [变更记录](docs/CHANGELOG.md)
 
-**1.2.1 · 稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11+。
+**1.2.2 · 稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11+。
 
 内部结构见 [docs/refactor-1.1.3.md](docs/refactor-1.1.3.md)。1.2.0 新增 [结构化校验报告](docs/validation-report.md) 与 [记录生命周期](docs/record-lifecycle.md)；原有命令、人类可读输出和退出码保持兼容，JSON 只新增字段并稳定错误码。
 
@@ -16,7 +16,7 @@ python scripts/bioscroll.py validate references/examples --json
 python scripts/bioscroll.py word references/examples/compliant-record.md -o ../demo.docx
 ```
 
-这三条命令只读仓库示例：先校验匿名记录，再导出 Word。第一次使用请从 `PREVIEW.md` 的“第一次使用”开始；记录项目放在程序目录外。
+这三条命令只读仓库示例：先校验匿名记录，再导出 Word。第一次使用请从 `docs/PREVIEW.md` 的“第一次使用”开始；记录项目放在程序目录外。
 
 记录定稿与修订：
 
@@ -75,12 +75,15 @@ python -m bio_scroll history <记录.md>
 ## 目录概览
 
 - `SKILL.md`：技能主流程与触发规则。
+- `docs/`：快速体验、变更记录、NOTICE、结构化校验与记录生命周期说明、重构说明。
 - `scripts/`：记录生成、严格校验、Word 汇编、Protocol 检索、知识库检索、计划生成、数据清单生成/校验、元数据导出、配置校验、版本检查升级和 Release 打包脚本。
 - `assets/`：实验类型配置、历史方法文本、报告指南映射、元数据 Schema、Protocol 目录与开放材料。
 - `references/`：记录规则、复现性清单、结果分析、Protocol 计划说明、关键资源表、数据清单、决策日志、项目目录规则、通用匿名设备/试剂清单（可加本地覆盖文件）、匿名示例、`references/knowledge/` 知识库、`references/foundations/` 基础理论笔记和 `references/writing/` 写作辅助。
 - `tests/`：回归夹具和运行脚本。
 - `.github/workflows/ci.yml`：GitHub Actions 工作流，在 Ubuntu 与 Windows 的 Python 3.11 和 3.13 上运行配置校验、编译和回归测试。
 - `agents/`：Agent 元数据配置，以及 `agents/roles/` 下的可选角色卡（记录撰写、方案设计、统计与图表审阅、写作理论顾问）。
+
+根目录只保留技能入口、README、许可证、版本号和依赖文件；次级文档收在 `docs/`，发布清单收在 `scripts/`。
 
 ## 运行依赖与示例
 
@@ -120,10 +123,10 @@ python scripts/build_release.py
 ## 材料边界
 
 - `assets/protocol-library/corpus/open/` 仅保留可分发的开放许可材料。
-- `references/knowledge/` 是对公开说明书、标准和匿名化培训要点的原创整理，不复制原文；来源与边界见 `NOTICE.md`。
+- `references/knowledge/` 是对公开说明书、标准和匿名化培训要点的原创整理，不复制原文；来源与边界见 `docs/NOTICE.md`。
 - `references/foundations/` 是英文基础理论笔记，按知识类型重组概念和机制，不附具体论文引用或原始文件；正式写作时回查教材、综述和原始文献。
 - 版权材料、免费访问网页和 CC BY-NC-ND 材料只保留题录、链接和许可判断，不转存正文或 PDF。
-- 第三方材料的署名、来源和许可证见 `NOTICE.md` 与 `assets/protocol-library/LICENSES/`。
+- 第三方材料的署名、来源和许可证见 `docs/NOTICE.md` 与 `assets/protocol-library/LICENSES/`。
 
 ## 许可证
 

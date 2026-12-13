@@ -108,7 +108,7 @@ the runner.
 
 ## Release packaging
 
-`release-files.txt` remains an explicit allowlist. A directory entry such as
+`scripts/release-files.txt` remains an explicit allowlist. A directory entry such as
 `bio_scroll/` copies only regular files below that directory, skips caches and
 private local files, and keeps the existing private-template rule. The staged
 copy is validated, tested, zipped, extracted, and tested again before a release

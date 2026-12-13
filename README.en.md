@@ -4,9 +4,9 @@
 
 [简体中文](README.md) | **English**
 
-[Quick start](#requirements-and-examples) · [Changelog](CHANGELOG.md)
+[Quick start](#requirements-and-examples) · [Changelog](docs/CHANGELOG.md)
 
-**1.2.1 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11+.
+**1.2.2 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11+.
 
 A dual-module wet-lab biology skill for experimental records, result analysis, protocol lookup, and experiment planning, with a shared knowledge base, foundational theory notes, writing-theory guide, key-resource and specialized operation tables, reporting-guideline mapping, raw-data manifest, protocol lifecycle, and design checklist.
 
@@ -55,12 +55,15 @@ A dual-module wet-lab biology skill for experimental records, result analysis, p
 ## Repository layout
 
 - `SKILL.md`: main workflow and trigger rules for the skill.
+- `docs/`: quick start, changelog, notice, validation and lifecycle contracts, and refactor notes.
 - `scripts/`: record generation, strict validation, Word compilation, protocol lookup, knowledge search, planning, manifest generation/verification, metadata export, configuration validation, update check, and release packaging.
 - `assets/`: experiment-type profiles, anonymized legacy methods, reporting-guideline mapping, metadata schema, protocol catalog, and open materials.
 - `references/`: recording rules, reproducibility checklist, result analysis, protocol planning, key-resource table, data manifest, decision log, project layout, generic anonymized equipment/reagent inventory with an optional local overlay, anonymized examples, knowledge base, foundational theory notes, and writing guidance.
 - `tests/`: regression fixtures and runner.
 - `.github/workflows/ci.yml`: GitHub Actions workflow that runs configuration validation, compilation, and the regression suite on Python 3.11 and 3.13.
 - `agents/`: agent metadata configuration and optional role cards under `agents/roles/` (record writing, protocol planning, statistics and figure review, writing-theory advisor).
+
+The repository root keeps only the skill entry point, READMEs, license, version, and dependency file; secondary documents live in `docs/`, and the release manifest lives in `scripts/`.
 
 ## Requirements and examples
 
@@ -100,10 +103,10 @@ python scripts/build_release.py
 ## Material boundary
 
 - `assets/protocol-library/corpus/open/` contains only redistributable open-license materials.
-- `references/knowledge/` is an original synthesis of public manuals, standards, and anonymized training notes; it does not reproduce the source documents. See `NOTICE.md` for provenance and limits.
+- `references/knowledge/` is an original synthesis of public manuals, standards, and anonymized training notes; it does not reproduce the source documents. See `docs/NOTICE.md` for provenance and limits.
 - `references/foundations/` contains English foundational theory notes that reorganize concepts and mechanisms by knowledge type; it includes no paper citations or source files. Verify against textbooks, reviews, and primary literature before formal writing.
 - Copyrighted materials, free-access web pages, and CC BY-NC-ND sources are retained as citations, links, and license judgments only; their text or PDFs are not copied into this repository.
-- Third-party attribution, sources, and licenses are listed in `NOTICE.md` and `assets/protocol-library/LICENSES/`.
+- Third-party attribution, sources, and licenses are listed in `docs/NOTICE.md` and `assets/protocol-library/LICENSES/`.
 
 ## License
 

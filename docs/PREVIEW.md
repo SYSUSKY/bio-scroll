@@ -1,4 +1,4 @@
-# BioScroll 1.2.1 使用说明
+# BioScroll 1.2.2 使用说明
 
 从 v1.1.1 升级时请先复制项目。所有命令在技能根目录运行。程序不会主动执行网络更新。
 
@@ -58,4 +58,4 @@ python -m unittest discover -s tests -v
 python tests/run_regression.py
 ```
 
-release-files.txt 列出允许分发的路径。新增公开文件时一并审查和更新。打包强制使用公开版机构配置并排除本地私有模板。发布前请在干净版本库再次复验。
+scripts/release-files.txt 列出允许分发的路径。新增公开文件时一并审查和更新。打包强制使用公开版机构配置并排除本地私有模板。发布前请在干净版本库再次复验。

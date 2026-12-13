@@ -40,7 +40,7 @@ class Architecture(unittest.TestCase):
         self.assertIn("validate", result.stdout)
 
     def test_release_manifest_covers_package_and_docs(self):
-        entries = (ROOT / "release-files.txt").read_text(encoding="utf-8").splitlines()
+        entries = (ROOT / "scripts/release-files.txt").read_text(encoding="utf-8").splitlines()
         self.assertIn("bio_scroll/", entries)
         self.assertIn("docs/refactor-1.1.3.md", entries)
         self.assertIn("docs/record-lifecycle.md", entries)

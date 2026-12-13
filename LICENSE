@@ -5,7 +5,7 @@ BioScroll is released under two licenses, by content type. Both full texts are i
 
 - Part A — Code, configuration, and JSON data: Apache License 2.0.
 - Part B — Original Markdown documentation, templates, and inventory files: CC BY 4.0.
-- Third-party open materials retain their original licenses; see `NOTICE.md` and the license records under `assets/protocol-library/`.
+- Third-party open materials retain their original licenses; see `docs/NOTICE.md` and the license records under `assets/protocol-library/`.
 
 For third-party proprietary or free-access manufacturer materials, this repository stores links and attribution rather than redistributing copyrighted text.
 

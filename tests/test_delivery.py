@@ -44,7 +44,8 @@ class Delivery(unittest.TestCase):
     def test_release(self):
         source, stage = self.root / "src", self.root / "stage"
         source.mkdir()
-        (source / "release-files.txt").write_text("VERSION\nassets/institution/config.json\n", encoding="utf-8")
+        (source / "scripts").mkdir()
+        (source / "scripts" / "release-files.txt").write_text("VERSION\nassets/institution/config.json\n", encoding="utf-8")
         (source / "VERSION").write_text("1.1.2rc1", encoding="utf-8")
         (source / "lab-ledger.csv").write_text("private")
         local_inventory = source / "references/institution/lab-inventory.local.md"

@@ -1,12 +1,19 @@
 # Changelog
 
+## 1.2.2 — 2026-12-13
+
+- Tidied the repository root: moved `CHANGELOG.md`, `PREVIEW.md`, and `NOTICE.md` into `docs/`, and moved the release manifest to `scripts/release-files.txt`.
+- Kept `SKILL.md`, the READMEs, `LICENSE`, `VERSION`, and `requirements.txt` at the root because they are the skill entry point, licensing, version, and installation files.
+- Updated README links, the release whitelist, the release builder, and path-sensitive tests.
+- Bumped `VERSION`, `SKILL.md`, and `docs/PREVIEW.md` to 1.2.2.
+
 ## 1.2.1 — 2026-12-13
 
 - Split the README into separate language files: `README.md` is Simplified Chinese by default and `README.en.md` is English.
 - Removed the single-page `<details>` language toggle and added explicit language links in both files.
 - Added `README.en.md` to the release whitelist and the updater's install excludes.
 - Updated README regression checks to verify the two files stay language-separated.
-- Bumped `VERSION`, `SKILL.md`, and `PREVIEW.md` to 1.2.1.
+- Bumped `VERSION`, `SKILL.md`, and `docs/PREVIEW.md` to 1.2.1.
 
 ## 1.2.0 — 2026-12-13
 
@@ -43,7 +50,7 @@
 - Share Markdown parsers. Add JSON reports, project search, ledger rebuilding, manual revisions and project backups.
 - Keep per-record IDs out of notebook headers and preserve strikethrough in Word.
 - Stage only reviewed release paths. Keep private settings and templates across managed updates.
-- Add portable regression cases and a Windows CI matrix. See PREVIEW.md for migration notes.
+- Add portable regression cases and a Windows CI matrix. See docs/PREVIEW.md for migration notes.
 
 ## 1.1.1 — 2026-12-12
 
@@ -62,7 +69,7 @@
 
 - Added `references/foundations/`: six English foundational theory notes plus an index, covering molecular biology and gene expression, synthetic biology and enzyme engineering, cell metabolism and metabolic engineering, experimental design and statistics, transcriptomics and cell-based assays, and the tumor immune microenvironment.
 - Notes are organized by knowledge type, anonymized, and generic; they contain no course/lecture provenance, institution names, author names, DOI, or internal identifiers.
-- Added `SKILL.md` route L and a cross-link from `references/knowledge/index.md`; updated the bilingual README and `NOTICE.md` for scope and license.
+- Added `SKILL.md` route L and a cross-link from `references/knowledge/index.md`; updated the bilingual README and `docs/NOTICE.md` for scope and license.
 - Added regression checks for note presence, English-only content, banned provenance terms, minimum substance, index completeness, and routing.
 
 ## 1.0.6 — 2026-12-12
@@ -81,7 +88,7 @@
 ## 1.0.4 — 2026-12-12
 
 - Merged `LICENSE-CODE` and `LICENSE-DOCS` into a single root `LICENSE`: Part A is the full Apache-2.0 text (code, configuration, JSON), Part B is the full CC BY 4.0 text (original Markdown docs, templates, inventory). Licensing terms are unchanged; only the file layout is simpler.
-- Updated `NOTICE.md`, both READMEs, and `SKILL.md` to point to the corresponding part of `LICENSE`.
+- Updated `docs/NOTICE.md`, both READMEs, and `SKILL.md` to point to the corresponding part of `LICENSE`.
 - Updated the regression check: `LICENSE` must contain both full texts and the retired split files must not reappear.
 
 ## 1.0.3 — 2026-12-12
@@ -104,7 +111,7 @@
 - Corrected the 317275 DMSO entry to ACS Reagent Grade and removed the unsupported cell-culture-grade claim. Cell-freezing use requires local sterile handling/validation and batch-level documentation.
 - Softened the P1112-03 plasmid yield wording: the advertised maximum is not a guaranteed yield; typical yield and column binding depend on copy number, input volume, and operation.
 - Added regression negative cases that reject AM9738/TRIzol and 317275/“cell culture grade” fact mismatches.
-- Added a top-level `LICENSE` dual-license index pointing to `LICENSE-CODE` and `LICENSE-DOCS`; third-party attribution remains in `NOTICE.md`.
+- Added a top-level `LICENSE` dual-license index pointing to `LICENSE-CODE` and `LICENSE-DOCS`; third-party attribution remains in `docs/NOTICE.md`.
 - Clarified the inventory's anonymization wording and local-inventory boundaries; this entry is superseded by the 1.1.2 public inventory cleanup.
 - Clarified the updater wording: the source is the configured GitHub update source, defaulting to `SYSUSKY/bio-scroll` and switchable by parameter.
 
@@ -120,7 +127,7 @@
 ## 1.0.0 — 2026-12-12
 
 - Promoted BioScroll to 1.0.0 as a fresh-install release. `VERSION`, `SKILL.md` metadata, release archive, and tag all use the same version.
-- Packaged the license and metadata cleanup: BioScroll attribution in `LICENSE-CODE`, `LICENSE-DOCS`, and `NOTICE.md`; `requirements.txt` identifies the BioScroll runtime dependency; the frontmatter validator accepts the standard `compatibility` key.
+- Packaged the license and metadata cleanup: BioScroll attribution in `LICENSE-CODE`, `LICENSE-DOCS`, and `docs/NOTICE.md`; `requirements.txt` identifies the BioScroll runtime dependency; the frontmatter validator accepts the standard `compatibility` key.
 - Bumped the metadata schema to 1.3. New exports use `bio-scroll-metadata` only, and `legacy_metadata_types` is removed.
 - Removed the legacy `bio-record-*` asset lookup from the updater. Release assets use `bio-scroll-*` only.
 - Removed pre-1.0.0 releases and tags. Changelog entries start at 1.0.0; older notes remain in Git history.

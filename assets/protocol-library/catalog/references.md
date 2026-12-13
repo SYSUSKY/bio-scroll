@@ -1,6 +1,6 @@
 # References and source attributions
 
-All sources below were accessed on 2026-12-11. The repository does **not** redistribute proprietary PDFs; those entries are link-only. Open-licensed files included in `assets/protocol-library/corpus/open/` are attributed here and in `NOTICE.md`.
+All sources below were accessed on 2026-12-11. The repository does **not** redistribute proprietary PDFs; those entries are link-only. Open-licensed files included in `assets/protocol-library/corpus/open/` are attributed here and in `docs/NOTICE.md`.
 
 ## 记录规范
 

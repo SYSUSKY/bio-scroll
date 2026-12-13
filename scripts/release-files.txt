@@ -1,11 +1,11 @@
 bio_scroll/
-CHANGELOG.md
+docs/CHANGELOG.md
 docs/refactor-1.1.3.md
 docs/record-lifecycle.md
 docs/validation-report.md
 LICENSE
-NOTICE.md
-PREVIEW.md
+docs/NOTICE.md
+docs/PREVIEW.md
 README.md
 README.en.md
 SKILL.md
@@ -114,7 +114,7 @@ references/record/writing-guide.md
 references/writing/experiment-strategy.md
 references/writing/plain-language.md
 references/writing/theory.md
-release-files.txt
+scripts/release-files.txt
 requirements.txt
 scripts/bioscroll.py
 scripts/build_docx.py
