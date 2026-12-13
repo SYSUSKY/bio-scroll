@@ -15,6 +15,8 @@ import re
 import sys
 from pathlib import Path
 
+from record_io import RECORD_ID, record_files, resolve_profile
+
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
@@ -65,38 +67,31 @@ def load_protocol_map() -> dict:
         return {}
 
 
-def resolve_profile(profiles: dict, type_name: str) -> tuple[str, dict]:
-    if type_name in profiles:
-        return type_name, profiles[type_name]
-    low = type_name.strip().lower()
-    for key, prof in profiles.items():
-        if key.lower() == low:
-            return key, prof
-        for alias in prof.get("aliases", []):
-            if alias.lower() == low:
-                return key, prof
-    for key, prof in profiles.items():
-        if key != "default" and (key in type_name or type_name in key):
-            return key, prof
-    return "default", profiles["default"]
-
-
 def collect_ids(outdir: Path, ledger: Path) -> set[str]:
     ids: set[str] = set()
     if outdir.exists():
-        for p in outdir.glob("*.md"):
-            m = re.match(r"^(LAB-\d{8}-\d{2})", p.stem)
-            if m:
-                ids.add(m.group(1))
+        for path, fm in record_files(outdir):
+            if outdir == SKILL_DIR and path.relative_to(SKILL_DIR).parts[0] in {"tests", "references", "assets"}:
+                continue
+            rid = fm.get("record_id", "").strip()
+            if RECORD_ID.fullmatch(rid):
+                ids.add(rid)
+        # Retain legacy notebooks whose only identifier is in the filename.
+        for path in outdir.glob("LAB-*.md"):
+            match = RECORD_ID.match(path.stem)
+            if match:
+                ids.add(match[0])
     if ledger.exists():
-        try:
-            with ledger.open(encoding="utf-8-sig", newline="") as f:
-                for row in csv.DictReader(f):
-                    rid = (row.get("记录编号") or "").strip()
-                    if rid:
-                        ids.add(rid)
-        except Exception:
-            pass
+        with ledger.open(encoding="utf-8-sig", newline="") as f:
+            rows = csv.DictReader(f)
+            if "记录编号" not in (rows.fieldnames or []):
+                die("Cannot read ledger header. Restore or rebuild the ledger before continuing.")
+            for row in rows:
+                rid = (row.get("记录编号") or "").strip()
+                if rid and not RECORD_ID.fullmatch(rid):
+                    die(f"Invalid ledger ID: {rid}")
+                if rid:
+                    ids.add(rid)
     return ids
 
 
@@ -268,42 +263,51 @@ def main() -> None:
     outdir.mkdir(parents=True, exist_ok=True)
     ledger = outdir / LEDGER_NAME
 
-    existing = collect_ids(outdir, ledger)
-    datestr = date_obj.strftime("%Y%m%d")
-    seqs = [int(rid.rsplit("-", 1)[1]) for rid in existing if rid.startswith(f"LAB-{datestr}-")]
-    seq = max(seqs, default=0) + 1
-    if seq > 99:
-        die(f"Daily sequence exhausted for {datestr} (maximum 99 records)")
-    record_id = f"LAB-{datestr}-{seq:02d}"
+    lock = outdir / ".bioscroll-record.lock"
+    try:
+        lock.mkdir()
+    except FileExistsError:
+        die(f"Another writer may be active. Retry, or inspect an abandoned lock: {lock}")
+    try:
+        existing = collect_ids(outdir, ledger)
+        datestr = date_obj.strftime("%Y%m%d")
+        seqs = [int(rid.rsplit("-", 1)[1]) for rid in existing if rid.startswith(f"LAB-{datestr}-")]
+        seq = max(seqs, default=0) + 1
+        if seq > 99:
+            die(f"Daily sequence exhausted for {datestr} (maximum 99 records)")
+        record_id = f"LAB-{datestr}-{seq:02d}"
 
-    base = re.sub(r"\s+", "-", sanitize(args.type)) or "record"
-    out_path = outdir / f"{base}-{datestr}.md"
-    suffix = 2
-    while out_path.exists():
-        out_path = outdir / f"{base}-{datestr}-{suffix:02d}.md"
-        suffix += 1
+        base = re.sub(r"\s+", "-", sanitize(args.type)) or "record"
+        out_path = outdir / f"{base}-{datestr}.md"
+        suffix = 2
+        while out_path.exists():
+            out_path = outdir / f"{base}-{datestr}-{suffix:02d}.md"
+            suffix += 1
 
-    values = {
-        "record_id": record_id,
-        "date": date_obj.isoformat(),
-        "experiment_type": profile_key if profile_key != "default" else args.type.strip(),
-        "recorder": args.recorder.strip(),
-        "location": args.location.strip(),
-        "project": args.project.strip(),
-        "related": args.related.strip(),
-        "issue_id": args.issue_id.strip(),
-        "sample_ids": args.sample_ids.strip(),
-        "manifest": args.manifest.strip(),
-        "status": args.status.strip(),
-    }
-    content = build_markdown(profile_key, prof, values, title)
-    out_path.write_text(content, encoding="utf-8")
+        values = {
+            "record_id": record_id,
+            "date": date_obj.isoformat(),
+            "experiment_type": profile_key if profile_key != "default" else args.type.strip(),
+            "recorder": args.recorder.strip(),
+            "location": args.location.strip(),
+            "project": args.project.strip(),
+            "related": args.related.strip(),
+            "issue_id": args.issue_id.strip(),
+            "sample_ids": args.sample_ids.strip(),
+            "manifest": args.manifest.strip(),
+            "status": args.status.strip(),
+        }
+        content = build_markdown(profile_key, prof, values, title)
+        with out_path.open("x", encoding="utf-8", newline="\n") as stream:
+            stream.write(content)
 
-    if not args.no_ledger:
-        append_ledger(ledger, [
-            record_id, date_obj.isoformat(), values["experiment_type"], title,
-            values["recorder"], values["status"], out_path.name, "",
-        ])
+        if not args.no_ledger:
+            append_ledger(ledger, [
+                record_id, date_obj.isoformat(), values["experiment_type"], title,
+                values["recorder"], values["status"], out_path.name, "",
+            ])
+    finally:
+        lock.rmdir()
 
     print(f"Created record {record_id}")
     print(f"  File: {out_path}")
@@ -321,7 +325,7 @@ def main() -> None:
         print(f"  Ledger: {ledger}")
     print("Next steps:")
     print(f"  1. Fill in: {out_path.name}")
-    print(f"  2. Validate: python scripts/check_record.py \"{out_path}\"")
+    print(f"  2. Validate: python scripts/check_record.py \"{out_path}\" --strict")
     print(f"  3. Build Word: python scripts/build_docx.py \"{out_path}\" -o \"{out_path.with_suffix('.docx')}\"")
     print("  4. Develop the discussion with the four-step method in references/record/lab-protocols.md: missed steps, deviations, causes, and next actions")
 

@@ -56,7 +56,9 @@ def version_tuple(version: str) -> tuple[int, ...]:
     match = re.search(r"(\d+(?:\.\d+)*)", version)
     if not match:
         return (0,)
-    return tuple(int(part) for part in match.group(1).split("."))
+    numeric = tuple(int(part) for part in match.group(1).split("."))
+    candidate = re.fullmatch(r"[-.]?rc(\d+)", version[match.end():], re.I)
+    return numeric + ((0, int(candidate[1])) if candidate else (1, 0))
 
 
 def is_newer(remote: str, local: str) -> bool:
@@ -183,20 +185,40 @@ def make_ignore_install(source_root: Path):
 
 
 def install_skill(source_root: Path, target: Path) -> None:
-    timestamp = time.strftime("%Y%m%d-%H%M%S")
-    backup = target.parent / f"{target.name}.backup-{timestamp}"
-    if target.exists():
-        target.rename(backup)
-    try:
-        target.mkdir(parents=True, exist_ok=True)
-        shutil.copytree(source_root, target, dirs_exist_ok=True, ignore=make_ignore_install(source_root))
-    except Exception:
-        if backup.exists() and target.exists():
-            shutil.rmtree(target)
-            backup.rename(target)
-        raise
+    if target.resolve().is_relative_to(source_root.resolve()) or source_root.resolve().is_relative_to(target.resolve()):
+        raise RuntimeError("Installation and staging directories must be separate")
+    if (target / ".git").exists():
+        raise RuntimeError("A Git checkout must be updated through version control")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    backup = target.parent / f"{target.name}.backup-{time.time_ns()}"
+    with tempfile.TemporaryDirectory(dir=target.parent, prefix=".bio-stage-") as tmp:
+        stage = Path(tmp) / "install"
+        shutil.copytree(source_root, stage, ignore=make_ignore_install(source_root))
+        if target.exists():
+            for path in target.rglob("*"):
+                rel = path.relative_to(target)
+                if any(part in {".git", "__pycache__", ".venv", "venv", "release-dist"} for part in rel.parts):
+                    continue
+                if path.is_symlink():
+                    raise RuntimeError(f"Review local symlink before update: {rel}")
+                if not path.is_file() or path.suffix in {".pyc", ".pyo"}:
+                    continue
+                dest = stage / rel
+                private = (rel.as_posix() == "assets/institution/config.json"
+                           or rel.as_posix().startswith("assets/institution/templates/"))
+                if private or (not dest.exists() and rel.parts[0] not in INSTALL_EXCLUDES):
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(path, dest)
+            target.rename(backup)
+        try:
+            stage.rename(target)
+        except Exception:
+            if backup.exists() and not target.exists():
+                backup.rename(target)
+            raise
     print(f"Installed update to: {target}")
-    print(f"Backup retained at: {backup}")
+    if backup.exists():
+        print(f"Backup retained at: {backup}")
 
 
 def apply_update(repo: str, tag: str, install_dir: Path) -> None:
@@ -205,6 +227,8 @@ def apply_update(repo: str, tag: str, install_dir: Path) -> None:
         zip_path, checksum_path = download_release(repo, tag, tmp_path)
         verify_checksum(zip_path, checksum_path)
         source_root = extract_skill_root(zip_path, tmp_path / "extracted")
+        if read_local_version(source_root) != tag.lstrip("vV"):
+            raise RuntimeError("Downloaded VERSION differs from release tag")
         install_skill(source_root, install_dir)
 
 
@@ -238,7 +262,10 @@ def main() -> int:
         print("Re-run with --apply to install this update.")
         return 0
     except Exception as exc:
-        print(UPDATE_CHECK_FAILED.format(version=local_version))
+        if args.apply and not args.check and "remote_tag" in locals():
+            print(f"Update could not be installed: {exc}", file=sys.stderr)
+        else:
+            print(UPDATE_CHECK_FAILED.format(version=local_version))
         if args.verbose:
             print(f"Details: {exc}", file=sys.stderr)
         return 1

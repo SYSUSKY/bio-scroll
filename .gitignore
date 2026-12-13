@@ -7,3 +7,13 @@ __pycache__/
 build/
 dist/
 release-dist/
+
+# Workspaces and private local assets
+/records/
+/experiments/
+/lab-ledger.csv
+/data-manifest.json
+/assets/institution/templates/*
+!/assets/institution/templates/.gitkeep
+.bioscroll-record.lock/
+.bioscroll/

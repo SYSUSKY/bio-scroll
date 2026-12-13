@@ -7,10 +7,13 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONUTF8: '1'
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest, windows-latest]
         python-version: ["3.11", "3.13"]
 
     steps:
@@ -30,6 +33,9 @@ jobs:
 
       - name: Compile scripts
         run: python -m compileall -q scripts
+
+      - name: Test record integrity, Word and release isolation
+        run: python -m unittest discover -s tests -v
 
       - name: Run regression suite
         run: python tests/run_regression.py

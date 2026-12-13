@@ -1,5 +1,5 @@
 ---
-record_id: LAB-20261212-03
+record_id: LAB-20261208-03
 date: 2026-12-08
 experiment_type: 多重组化染色
 recorder: 匿名记录人
@@ -8,7 +8,7 @@ project: 示例项目
 related: ""
 issue_id: ""
 sample_ids: "S-01;S-02;S-03"
-manifest: data-manifest.json
+manifest: ""
 status: 草稿
 ---
 

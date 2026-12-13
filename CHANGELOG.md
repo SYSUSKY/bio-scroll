@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.2rc1 — 2026-12-13 · unpublished preview
+
+- Check record identity, dates, duplicate IDs, sample membership and content digests across the record, manifest and export.
+- Share Markdown parsers. Add JSON reports, project search, ledger rebuilding, manual revisions and project backups.
+- Keep per-record IDs out of notebook headers and preserve strikethrough in Word.
+- Stage only reviewed release paths. Keep private settings and templates across managed updates.
+- Add portable regression cases and a Windows CI matrix. See PREVIEW.md for migration notes.
+
 ## 1.1.1 — 2026-12-12
 
 - Fixed `update_skill.py`: `INSTALL_EXCLUDES` now applies only at the release root, so nested indexes such as `references/foundations/README.md` survive an in-place upgrade; cache exclusions remain recursive. Added an extracted-archive install regression that checks root exclusions, nested index retention, and `__pycache__` removal.

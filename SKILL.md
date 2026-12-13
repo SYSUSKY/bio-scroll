@@ -2,7 +2,7 @@
 name: bio-scroll
 license: "Apache-2.0 AND CC-BY-4.0"
 metadata:
-  version: "1.1.1"
+  version: "1.1.2rc1"
 description: 面向生物学湿实验的实验记录、结果分析、Protocol 检索与实验计划。用于把纸质笔记、语音、照片和仪器导出整理成实验记录或记录本，补写和修订记录；校验关键资源、原始数据、manifest 与 SHA-256，导出 JSON/CSV 元数据；分析 Western blot、qPCR、流式、ELISA、ELISpot、IHC/IF、多重组化染色、Co-IP、显微成像、细胞、动物、电镜、克隆、蛋白纯化或细胞功能实验的结果与失败原因；检索和管理 Protocol 版本，设计分组、对照、重复、盲法和统计安排，撰写预实验方案或教学 SOP；查询湿实验知识库、基础理论笔记及 MIQE/MIFlowCyt/ARRIVE/REMBI/MDAR 报告项。仅用于湿实验；纯生信分析、临床病历、论文方法学写作，以及与湿实验无关的通用写作和去 AI 痕迹任务不使用。
 ---
 
@@ -100,12 +100,14 @@ description: 面向生物学湿实验的实验记录、结果分析、Protocol �
   python scripts/build_docx.py --compile <a.md> <b.md> ... -o <记录本.docx> --project <课题>
   ```
 
+- 优先在程序目录外建立项目。同一项目使用同一记录根目录。清单以自身所在目录为路径基准，多样本文件保留空归属直到人工核对。交接前运行 `python scripts/bioscroll.py validate <记录目录> --json`。
+- 修改已定稿记录前执行 `python scripts/bioscroll.py snapshot <记录.md> --author <更正人> --reason <原因>`，保留原件和署名。修订历史可作为讨论思考之后的一个二级附录。
 - 追溯链：样本编号 → 处理记录 → 检测记录 → 原始数据文件；断链在台账备注标“断链”。
 - 原始数据清单：
 
   ```bash
   python scripts/manifest.py init --record <记录.md> --out data-manifest.json
-  python scripts/manifest.py verify --manifest data-manifest.json
+  python scripts/manifest.py verify --manifest data-manifest.json --record <记录.md>
   ```
 
 - 记录元数据导出：
@@ -207,8 +209,9 @@ description: 面向生物学湿实验的实验记录、结果分析、Protocol �
    python scripts/update_skill.py --apply
    ```
 
-3. 默认更新源为 `SYSUSKY/bio-scroll`；升级前保留当前版本备份。若网络、认证、GitHub CLI 或 Release 资产不可用，脚本应提示 `Update check could not be completed. Current version: v<本地版本>. A newer version may exist; please check network, authentication, and release assets.`，并以非零状态退出；不要把“无法确认”报告为“已是最新”。
-4. 升级后重新运行配置校验和回归套件；记录当前版本号、远端版本号和备份目录。
+3. 在安装目录外保管个人记录和工作文件。升级会保留本地机构配置、私有模板和不与新版本文件重名的个人文件。Git 工作树请使用版本控制管理，禁止原地替换。
+4. 默认更新源为 `SYSUSKY/bio-scroll`；升级前保留当前版本备份。若网络、认证、GitHub CLI 或 Release 资产不可用，脚本应提示 `Update check could not be completed. Current version: v<本地版本>. A newer version may exist; please check network, authentication, and release assets.`，并以非零状态退出；不要把“无法确认”报告为“已是最新”。
+5. 升级后重新运行配置校验和回归套件；记录当前版本号、远端版本号和备份目录。
 
 ## 流程 L：基础理论查询
 

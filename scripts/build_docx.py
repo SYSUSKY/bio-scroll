@@ -15,6 +15,8 @@ import shutil
 import sys
 from pathlib import Path
 
+from record_io import parse_frontmatter
+
 try:
     from docx import Document
     from docx.enum.section import WD_SECTION
@@ -49,7 +51,7 @@ DEFAULTS = {
     "extra_fields": {},
     "cell_mapping": {},
 }
-TOKEN_RE = re.compile(r"(\*\*.+?\*\*|\*[^*\n]+?\*|【[^】]*】|`[^`\n]+?`)")
+TOKEN_RE = re.compile(r"(~~[^\n]+?~~|\*\*.+?\*\*|\*[^*\n]+?\*|【[^】]*】|`[^`\n]+?`)")
 
 
 def load_config(path: Path | None) -> dict:
@@ -106,7 +108,11 @@ def add_inline(paragraph, text: str, size: float, font: str, base_color=None) ->
     for token in TOKEN_RE.split(text):
         if not token:
             continue
-        if token.startswith("**") and token.endswith("**") and len(token) > 4:
+        if token.startswith("~~") and token.endswith("~~") and len(token) > 4:
+            run = paragraph.add_run(token[2:-2])
+            style_run(run, font, size, color=base_color)
+            run.font.strike = True
+        elif token.startswith("**") and token.endswith("**") and len(token) > 4:
             run = paragraph.add_run(token[2:-2])
             style_run(run, font, size, bold=True, color=base_color)
         elif token.startswith("`") and token.endswith("`") and len(token) > 2:
@@ -185,23 +191,6 @@ def add_bottom_border(paragraph) -> None:
     bottom.set(qn("w:color"), "808080")
     p_bdr.append(bottom)
     p_pr.append(p_bdr)
-
-
-def parse_frontmatter(text: str) -> tuple[dict[str, str], str]:
-    m = re.match(r"^---\r?\n(.*?)\r?\n---\r?\n", text, re.S)
-    if not m:
-        return {}, text
-    data: dict[str, str] = {}
-    for line in m.group(1).splitlines():
-        if not line.strip() or line.lstrip().startswith("#"):
-            continue
-        if ":" in line and not line.startswith((" ", "\t")):
-            key, value = line.split(":", 1)
-            value = value.strip()
-            if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
-                value = value[1:-1]
-            data[key.strip()] = value
-    return data, text[m.end():]
 
 
 def split_table_rows(lines: list[str]):
@@ -435,6 +424,8 @@ def build_header(section, cfg: dict, fm: dict) -> None:
         return
     left_text = cfg.get("org_line") or fm.get("project", "")
     right_text = f"记录编号：{fm.get('record_id', '')}" if fm.get("record_id") else ""
+    if fm.get("notebook"):
+        right_text = f"记录本编号：{fm['notebook']}"
     if not left_text and not right_text:
         return
     header = section.header
@@ -521,7 +512,7 @@ def add_table(doc, header: list[str], rows: list[list[str]], cfg: dict) -> None:
         weights = [1.7] + [1.0] * (ncols - 1)
     if weights:
         table.autofit = False
-        total = 15.8
+        total = usable_width_cm(cfg)
         scale = total / sum(weights)
         for i, weight in enumerate(weights):
             table.columns[i].width = Cm(weight * scale)
@@ -727,7 +718,18 @@ def replace_in_paragraph(paragraph, mapping: dict[str, str]) -> bool:
     first = paragraph.runs[0]
     for run in paragraph.runs[1:]:
         run._r.getparent().remove(run._r)
-    set_run_text(first, new_text)
+    if "~~" in new_text:
+        from copy import deepcopy
+        chunks = re.split(r"(~~[^\n]+?~~)", new_text)
+        for i, chunk in enumerate(chunks):
+            run = first if not i else paragraph.add_run()
+            if i and first._r.rPr is not None:
+                run._r.insert(0, deepcopy(first._r.rPr))
+            set_run_text(run, chunk[2:-2] if i % 2 else chunk)
+            if i % 2:
+                run.font.strike = True
+    else:
+        set_run_text(first, new_text)
     return True
 
 
@@ -781,7 +783,7 @@ def fill_template(template: Path, out_path: Path, rec: dict, cfg: dict) -> None:
             print(f"Warning: cell_mapping position unavailable, skipped: {key}")
             continue
         cell.text = ""
-        set_run_text(cell.paragraphs[0].add_run(), value)
+        add_inline(cell.paragraphs[0], value, cfg["size_body"], cfg["font_body"])
         filled += 1
     force_document_fonts(doc, cfg)
     doc.save(out_path)
@@ -839,7 +841,7 @@ def build_compile(paths: list[Path], out_path: Path, cfg: dict,
 
     body_section = doc.add_section(WD_SECTION.NEW_PAGE)
     setup_page(body_section, cfg)
-    build_header(body_section, cfg, recs[0]["fm"] if recs else {})
+    build_header(body_section, cfg, {"project": project, "notebook": notebook})
     build_footer(body_section, cfg, force=True)
     set_page_start(body_section, 1)
 

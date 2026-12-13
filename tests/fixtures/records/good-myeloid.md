@@ -1,5 +1,5 @@
 ---
-record_id: LAB-20261212-04
+record_id: LAB-20261208-04
 date: 2026-12-08
 experiment_type: 髓系细胞培养
 recorder: 匿名记录人
@@ -8,7 +8,7 @@ project: 示例项目
 related: ""
 issue_id: ""
 sample_ids: "D-01;D-02;D-03"
-manifest: data-manifest.json
+manifest: ""
 status: 草稿
 ---
 

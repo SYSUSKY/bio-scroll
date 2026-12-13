@@ -12,24 +12,46 @@ import argparse
 import csv
 import hashlib
 import json
+import os
 import re
 import sys
 from pathlib import Path
+
+from record_io import parse_frontmatter, sample_ids
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
-FILE_EXT_RE = re.compile(
-    r"[A-Za-z0-9_./\\-]+\.(?:tif|tiff|fcs|xlsx|xls|csv|czi|lsm|nd2|lif|wsp|bmp|gel|scn|raw|ab1|fas|fasta|png|jpg|jpeg|pdf|docx|json|txt)",
-    re.I,
+EXT = r"(?:tiff?|fcs|xlsx?|csv|czi|lsm|nd2|lif|wsp|bmp|gel|scn|raw|ab1|fas(?:ta)?|png|jpe?g|pdf|docx|json|txt|py|r|sh|ipynb)"
+EXT_END = re.compile(r"\." + EXT + r"$", re.I)
+EXTERNAL = ("https://", "http://", "link-only:")
+# Prefer explicit Markdown, quotes and whole-line paths over token guessing.
+PATHS = re.compile(
+    r"""(?P<q>[`"'])(?P<quoted>[^`"\n]+?)(?P=q)"""
+    r'|\]\((?P<link>[^)\n]+)\)'
+    r'|(?P<url>(?:https?://|link-only:)[^\s<>，。；]+)'
+    r'|(?P<plain>(?:[a-z]:)?[\w./\\-]+\.' + EXT + r')(?![\w-]|\.\w)', re.I
 )
-ROLE_HINTS = (
-    ("script", ("script", "code", ".py", ".R", ".sh", ".ipynb")),
-    ("processed", ("processed", "analysis", "derived", "filter")),
-    ("figure", ("figure", "plot", "fig", "image")),
-    ("raw", ("raw", "原始")),
-)
+
+
+def files_in_text(body: str) -> list[str]:
+    found = {}
+    for line in body.splitlines():
+        candidate = re.sub(r"^[-*]\s+", "", line.strip())
+        candidate = re.sub(r"^(?:原始文件|原始数据|文件|raw files?|files?)\s*[:：]\s*", "", candidate, flags=re.I)
+        if (not re.search(r"^[^/\\]+:\s+", candidate) and EXT_END.search(candidate) and not any(c in candidate for c in ('"', "'", "`", '|', '，', ';', '；', ',','：'))
+                and len(list(PATHS.finditer(candidate))) <= 1 and not candidate.startswith("#")):
+            found[candidate] = None
+            continue
+        for match in PATHS.finditer(line):
+            name = (match["quoted"] or match["link"] or match["url"] or match["plain"]).strip()
+            if name.lower().startswith(EXTERNAL):
+                if EXT_END.search(re.split("[?#]", name)[0]) or name.startswith("link-only:"):
+                    found[name] = None
+            elif EXT_END.search(name):
+                found[name] = None
+    return list(found)
 
 
 def sha256_file(path: Path) -> str:
@@ -40,23 +62,14 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def parse_frontmatter(text: str) -> tuple[dict[str, str], str]:
-    m = re.match(r"^---\r?\n(.*?)\r?\n---\r?\n", text, re.S)
-    if not m:
-        return {}, text
-    data: dict[str, str] = {}
-    for line in m.group(1).splitlines():
-        if ":" in line and not line.startswith((" ", "\t")):
-            key, value = line.split(":", 1)
-            data[key.strip()] = value.strip().strip("\"'")
-    return data, text[m.end():]
-
-
 def detect_role(name: str) -> str:
-    low = name.lower()
-    for role, hints in ROLE_HINTS:
-        if any(hint.lower() in low for hint in hints):
-            return role
+    if Path(name).suffix.lower() in {".py", ".r", ".sh", ".ipynb"}:
+        return "script"
+    stem = Path(name).stem.lower()
+    if any(token in stem for token in ("processed", "analysis", "derived", "filter")):
+        return "processed"
+    if stem.startswith(("figure", "fig_", "plot", "image")):
+        return "figure"
     return "raw"
 
 
@@ -65,7 +78,7 @@ def make_entry(record_id: str, sample_id: str, file_path: str, base_dir: Path) -
     local = path if path.is_absolute() else base_dir / path
     size = None
     digest = ""
-    if local.exists():
+    if not file_path.lower().startswith(EXTERNAL) and local.is_file():
         try:
             size = local.stat().st_size
             digest = sha256_file(local)
@@ -89,14 +102,23 @@ def init_manifest(record: Path, out: Path) -> list[dict[str, object]]:
     text = record.read_text(encoding="utf-8")
     fm, body = parse_frontmatter(text)
     record_id = fm.get("record_id", "")
-    sample_ids = [x for x in re.split(r"[;,]", fm.get("sample_ids", "")) if x.strip()]
-    base_dir = record.parent.resolve()
-    files = []
-    for match in FILE_EXT_RE.findall(body):
-        name = match.strip().strip("()（）[]【】")
-        if name and name not in files:
-            files.append(name)
-    entries = [make_entry(record_id, sample_ids[0] if sample_ids else "", file, base_dir) for file in files]
+    if not record_id:
+        raise ValueError("RECORD_ID_MISSING: record_id is required")
+    samples = sample_ids(fm.get("sample_ids", ""))
+    one_sample = samples[0] if len(samples) == 1 else ""
+    entries = []
+    for name in files_in_text(body):
+        path = Path(name)
+        if not name.lower().startswith(EXTERNAL) and not path.is_absolute():
+            local = record.parent.resolve() / path
+            try:
+                name = Path(os.path.relpath(local, out.parent.resolve())).as_posix()
+            except ValueError:  # different Windows drives
+                name = str(local)
+        item = make_entry(record_id, one_sample, name, out.parent)
+        if not one_sample:
+            item["notes"] = "待确认样本归属"
+        entries.append(item)
     manifest = {"record_id": record_id, "entries": entries}
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -104,51 +126,73 @@ def init_manifest(record: Path, out: Path) -> list[dict[str, object]]:
 
 
 def load_manifest(path: Path) -> dict[str, object]:
-    return json.loads(path.read_text(encoding="utf-8"))
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError) as exc:
+        raise ValueError(f"MANIFEST_READ_ERROR: {path}: {exc}") from exc
+    if not isinstance(data, dict) or not isinstance(data.get("entries"), list):
+        raise ValueError("MANIFEST_FORMAT: expected an entries array")
+    if not isinstance(data.get("record_id"), str) or not data["record_id"].strip():
+        raise ValueError("MANIFEST_ID_MISSING: missing record_id")
+    return data
 
 
-def verify_manifest(manifest: Path) -> tuple[int, int, int]:
-    data = load_manifest(manifest)
-    entries = data.get("entries", [])
-    errors = warnings = infos = 0
-    base = manifest.parent
-    for entry in entries:
-        file_path = str(entry.get("file_path", ""))
-        if not file_path:
-            warnings += 1
-            print("  [Warning] An entry has an empty file path")
+def checked_manifest(path: Path, fm: dict[str, str] | None = None) -> dict:
+    data = load_manifest(path)
+    owner = data["record_id"]
+    if fm is not None and owner != fm.get("record_id"):
+        raise ValueError(f"MANIFEST_ID_MISMATCH: {owner} vs {fm.get('record_id')}")
+    allowed = sample_ids(fm.get("sample_ids", "")) if fm is not None else []
+    if not data["entries"]:
+        raise ValueError("MANIFEST_EMPTY: no files found. Check filenames and quote paths containing spaces.")
+    for i, entry in enumerate(data["entries"], 1):
+        if not isinstance(entry, dict) or entry.get("record_id") != owner:
+            raise ValueError(f"ENTRY_ID_MISMATCH: entry {i} does not belong to {owner}")
+        name = entry.get("file_path")
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError(f"PATH_MISSING: entry {i}")
+        sid = entry.get("sample_id")
+        if not isinstance(sid, str) or not sid.strip():
+            raise ValueError(f"SAMPLE_UNRESOLVED: entry {i} ({name}) requires an explicit sample_id")
+        if fm is not None and sid not in allowed:
+            raise ValueError(f"SAMPLE_MISMATCH: entry {i} ({sid}) is not listed by {owner}")
+    return data
+
+
+def file_issues(data: dict, base: Path):
+    for entry in data["entries"]:
+        name = entry["file_path"]
+        if name.lower().startswith(EXTERNAL):
+            yield "Info", f"External link, not checked locally: {name}"
             continue
-        if file_path.startswith(("http://", "https://", "link-only:")):
-            infos += 1
-            print(f"  [Info] External or link-only file, not verified locally: {file_path}")
-            continue
-        local = Path(file_path)
-        if not local.is_absolute():
-            local = base / local
-        if not local.exists():
-            errors += 1
-            print(f"  [Error] Raw file not found: {file_path}")
-            continue
-        recorded_size = entry.get("size_bytes")
-        actual_size = local.stat().st_size
-        if recorded_size is not None and recorded_size != actual_size:
-            errors += 1
-            print(f"  [Error] File size mismatch: {file_path} (recorded {recorded_size}, actual {actual_size})")
-        recorded_hash = str(entry.get("sha256", ""))
-        if recorded_hash:
-            actual_hash = sha256_file(local)
-            if recorded_hash != actual_hash:
-                errors += 1
-                print(f"  [Error] SHA-256 mismatch: {file_path}")
-        else:
-            infos += 1
-            print(f"  [Info] Local file has no recorded hash: {file_path}")
-    print(f"Verification complete: {len(entries)} entries; {errors} errors, {warnings} warnings, {infos} info")
-    return errors, warnings, infos
+        local = base / name
+        try:
+            if not local.is_file():
+                yield "Error", f"FILE_MISSING: {name}"
+                continue
+            if entry.get("size_bytes") != local.stat().st_size:
+                yield "Error", f"SIZE_MISMATCH: {name}"
+            if not entry.get("sha256"):
+                yield "Error", f"HASH_MISSING: {name}"
+            elif entry["sha256"] != sha256_file(local):
+                yield "Error", f"HASH_MISMATCH: {name}"
+        except OSError as exc:
+            yield "Error", f"FILE_UNREADABLE: {name}: {exc}"
+
+
+def verify_manifest(manifest: Path, fm=None) -> tuple[int, int, int]:
+    data = checked_manifest(manifest, fm)
+    errors = infos = 0
+    for kind, message in file_issues(data, manifest.parent):
+        print(f"  [{kind}] {message}")
+        errors += kind == "Error"
+        infos += kind == "Info"
+    print(f"Verification complete: {len(data['entries'])} entries; {errors} errors, 0 warnings, {infos} info")
+    return errors, 0, infos
 
 
 def export_csv(manifest: Path, out: Path) -> None:
-    data = load_manifest(manifest)
+    data = checked_manifest(manifest)
     fields = ["record_id", "sample_id", "role", "file_path", "file_type", "size_bytes", "sha256", "processed_from", "software_version", "notes"]
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("w", encoding="utf-8-sig", newline="") as fh:
@@ -170,6 +214,7 @@ def main() -> None:
     p_verify = sub.add_parser("verify", help="Verify local files in the manifest")
     p_verify.add_argument("--manifest", required=True, help="Manifest JSON path")
 
+    p_verify.add_argument("--record", help="Also check ownership against a Markdown record")
     p_export = sub.add_parser("export", help="Export the manifest to CSV")
     p_export.add_argument("--manifest", required=True, help="Manifest JSON path")
     p_export.add_argument("--out", required=True, help="CSV output path")
@@ -181,12 +226,19 @@ def main() -> None:
         out = Path(args.out).expanduser().resolve()
         if out.exists() and not args.force:
             raise SystemExit(f"Manifest already exists: {out} (use --force to overwrite)")
+        if out == record:
+            raise SystemExit("Choose a manifest path different from the source record")
         entries = init_manifest(record, out)
         print(f"Created manifest: {out}")
         print(f"Entries: {len(entries)}")
+        if not entries:
+            raise SystemExit("MANIFEST_EMPTY: draft retained. No recognizable file paths.")
+        if any(not row["sample_id"] for row in entries):
+            print("[Warning] SAMPLE_UNRESOLVED: assign sample_id manually before verification or export.")
     elif args.command == "verify":
         manifest = Path(args.manifest).expanduser().resolve()
-        errors, _, _ = verify_manifest(manifest)
+        fm = parse_frontmatter(Path(args.record).read_text(encoding="utf-8"))[0] if args.record else None
+        errors, _, _ = verify_manifest(manifest, fm)
         sys.exit(1 if errors else 0)
     elif args.command == "export":
         manifest = Path(args.manifest).expanduser().resolve()
@@ -195,4 +247,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (OSError, ValueError) as exc:
+        raise SystemExit(str(exc))

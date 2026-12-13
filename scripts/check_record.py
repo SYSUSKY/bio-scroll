@@ -13,6 +13,9 @@ import json
 import re
 import sys
 from pathlib import Path
+from manifest import checked_manifest, file_issues
+
+from record_io import RECORD_ID, parse_frontmatter, parse_tables, resolve_profile, split_sections
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
@@ -49,22 +52,6 @@ def load_design_checklist() -> dict:
         return {}
 
 
-def resolve_profile(profiles: dict, type_name: str) -> tuple[str, dict]:
-    if type_name in profiles:
-        return type_name, profiles[type_name]
-    low = type_name.strip().lower()
-    for key, prof in profiles.items():
-        if key.lower() == low:
-            return key, prof
-        for alias in prof.get("aliases", []):
-            if alias.lower() == low:
-                return key, prof
-    for key, prof in profiles.items():
-        if key != "default" and (key in type_name or type_name in key):
-            return key, prof
-    return "default", profiles.get("default", {"sections": []})
-
-
 def norm_date_token(raw: str) -> str:
     text = raw.strip().replace("/", "-").replace(".", "-")
     parts = text.split("-")
@@ -72,34 +59,6 @@ def norm_date_token(raw: str) -> str:
         return text
     y, m, d = (int(p) for p in parts)
     return f"{y:04d}-{m:02d}-{d:02d}"
-
-
-def parse_frontmatter(text: str) -> tuple[dict[str, str], str]:
-    m = re.match(r"^---\r?\n(.*?)\r?\n---\r?\n", text, re.S)
-    if not m:
-        return {}, text
-    data: dict[str, str] = {}
-    for line in m.group(1).splitlines():
-        if not line.strip() or line.lstrip().startswith("#"):
-            continue
-        if ":" in line and not line.startswith((" ", "\t")):
-            key, value = line.split(":", 1)
-            value = value.strip()
-            if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
-                value = value[1:-1]
-            data[key.strip()] = value
-    return data, text[m.end():]
-
-
-def split_sections(body: str) -> list[dict[str, str]]:
-    parts = re.split(r"^##\s+(.+?)\s*$", body, flags=re.M)
-    sections = []
-    for i in range(1, len(parts), 2):
-        sections.append({
-            "heading": parts[i].strip(),
-            "content": parts[i + 1] if i + 1 < len(parts) else "",
-        })
-    return sections
 
 
 def norm_heading(heading: str) -> str:
@@ -139,32 +98,6 @@ def find_first(sections: list[dict[str, str]], keywords: list[str]) -> dict[str,
             if kw in norm_heading(sec["heading"]):
                 return sec
     return None
-
-
-def parse_tables(text: str) -> list[tuple[list[str], list[list[str]]]]:
-    lines = text.splitlines()
-    tables = []
-    i = 0
-    while i < len(lines):
-        if lines[i].strip().startswith("|"):
-            block = []
-            while i < len(lines) and lines[i].strip().startswith("|"):
-                block.append(lines[i].strip())
-                i += 1
-            if len(block) < 2:
-                continue
-            rows = []
-            for ln in block:
-                s = ln[1:] if ln.startswith("|") else ln
-                s = s[:-1] if s.endswith("|") else s
-                rows.append([c.strip() for c in s.split("|")])
-            sep = [c.replace(":", "").replace("-", "").strip() for c in rows[1]]
-            if any(sep):
-                continue
-            tables.append((rows[0], rows[2:]))
-        else:
-            i += 1
-    return tables
 
 
 RESOURCE_COLUMN_ALIASES: dict[str, list[str]] = {
@@ -307,11 +240,16 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
         rep.warn(f"Record status '{status}' is not one of: {'/'.join(STATUSES)}")
 
     record_id = fm.get("record_id", "").strip()
-    if record_id and not re.fullmatch(r"LAB-\d{8}-\d{2}", record_id):
-        rep.warn(f"Record ID should follow LAB-YYYYMMDD-NN: {record_id}")
-        m = re.fullmatch(r"LAB-(\d{8})-\d{2}", record_id)
-        if m and date_str and m.group(1) != date_str.replace("-", ""):
-            rep.err("Date in record ID does not match the experiment date")
+    match = RECORD_ID.fullmatch(record_id)
+    if not record_id:
+        if status == "定稿" or strict:
+            rep.err("RECORD_ID_MISSING: missing record_id")
+        else:
+            rep.warn("RECORD_ID_MISSING: missing record_id")
+    elif not match or match[2] == "00":
+        rep.warn(f"RECORD_ID_FORMAT: expected LAB-YYYYMMDD-NN, got {record_id}")
+    elif date_obj and match[1] != date_obj.strftime("%Y%m%d"):
+        rep.err("RECORD_DATE_MISMATCH: date in record ID differs from experiment date")
 
     exp_type = fm.get("experiment_type", "").strip()
     profile_key, prof = resolve_profile(profiles, exp_type) if exp_type else ("default", profiles.get("default", {}))
@@ -329,13 +267,16 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
         for item in section.get("items", []):
             rep.info("Design checklist item: " + item)
 
-    manifest_name = fm.get("manifest", "").strip()
+    manifest_name = (fm.get("manifest") or fm.get("manifest_path", "")).strip()
     if manifest_name:
-        manifest_path = Path(manifest_name)
-        if not manifest_path.is_absolute():
-            manifest_path = path.parent / manifest_path
-        if not manifest_path.exists():
-            rep.warn(f"Manifest referenced in front matter does not exist: {manifest_name}")
+        manifest_path = path.parent / manifest_name
+        try:
+            data = checked_manifest(manifest_path, fm)
+            if strict or status == "定稿":
+                for level, message in file_issues(data, manifest_path.parent):
+                    (rep.err if level == "Error" else rep.info)(message)
+        except (OSError, ValueError) as exc:
+            (rep.err if status == "定稿" else rep.warn)(str(exc))
 
     title_match = re.search(r"^#\s+(.+)$", body, flags=re.M)
     title = title_match.group(1).strip() if title_match else ""
@@ -344,6 +285,8 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
     else:
         if not re.match(r"^\d{8}\s*——", title):
             rep.warn("Title should follow YYYYMMDD——record name")
+        if date_obj and re.match(r"^\d{8}", title) and title[:8] != date_obj.strftime("%Y%m%d"):
+            rep.err("TITLE_DATE_MISMATCH: title date differs from experiment date")
         name_part = re.sub(r"^\d{8}\s*——\s*", "", title)
         if len(name_part) > 40:
             rep.warn(f"Record name exceeds 40 characters ({len(name_part)}); keep it concise")
@@ -356,8 +299,8 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
             rep.warn("Missing the recorder/date info line under the title")
     else:
         line = info_line.group(0)
-        m_recorder = re.search(r"实验人[：:]\s*([^\s　]+)", line)
-        if m_recorder and fm.get("recorder") and m_recorder.group(1) != fm["recorder"]:
+        m_recorder = re.search(r"实验人[：:]\s*(.+?)(?=\s*(?:记录时间|实验地点)[：:]|$)", line)
+        if m_recorder and fm.get("recorder") and m_recorder.group(1).strip() != fm["recorder"]:
             rep.err(f"Info-line recorder '{m_recorder.group(1)}' does not match front-matter recorder '{fm['recorder']}'")
         m_time = re.search(r"记录时间[：:]\s*(\d{4}[-./]\d{1,2}[-./]\d{1,2})", line)
         if m_time and date_str:
@@ -372,7 +315,7 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
                     f"Info-line date '{m_time.group(1)}' does not match front matter date/record_time "
                     f"'{fm.get('record_time', date_str)}'"
                 )
-        m_loc = re.search(r"实验地点[：:]\s*([^\s　]+)", line)
+        m_loc = re.search(r"实验地点[：:]\s*(.+?)\s*$", line)
         if m_loc and fm.get("location", "").strip() and m_loc.group(1) != fm["location"].strip():
             rep.warn(f"Info-line location '{m_loc.group(1)}' does not match front-matter location '{fm['location']}'")
 
@@ -619,7 +562,7 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
         if headings.index("结果小结") < headings.index("实验结果"):
             rep.err("Summary must follow the result section")
     if "讨论思考" in headings:
-        if headings[-1] != "讨论思考":
+        if headings[-1] != "讨论思考" and headings[-2:] != ["讨论思考", "修订历史"]:
             rep.warn("Discussion should be the final section")
         if "结果小结" in headings and headings.index("讨论思考") < headings.index("结果小结"):
             rep.err("Discussion must follow the summary section")
@@ -688,32 +631,57 @@ def check_file(path: Path, profiles: dict, strict: bool) -> Report:
     return rep
 
 
+def report_json(path, rid, rep):
+    def issue(message):
+        code, sep, detail = message.partition(":")
+        if not sep or not re.fullmatch("[A-Z_]+", code):
+            code, detail = "RECORD_VALIDATION", message
+        field = {"MANIFEST_ID_MISMATCH": "manifest.record_id", "ENTRY_ID_MISMATCH": "entries.record_id",
+                 "SAMPLE_MISMATCH": "sample_id", "SAMPLE_UNRESOLVED": "sample_id",
+                 "RECORD_DATE_MISMATCH": "record_id", "DUPLICATE_ID": "record_id",
+                 "RECORD_ID_FORMAT": "record_id", "RECORD_ID_MISSING": "record_id"}.get(code, "")
+        return {"code": code, "field": field, "message": detail.strip()}
+    return {"path": str(path), "record_id": rid, "passed": not rep.errors,
+            "errors": list(map(issue, rep.errors)), "warnings": list(map(issue, rep.warnings)),
+            "suggestions": rep.infos}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Validate a lab-format experiment record")
     parser.add_argument("files", nargs="+", help="One or more .md record files")
     parser.add_argument("--strict", action="store_true", help="Treat warnings as errors")
+    parser.add_argument("--json", action="store_true", help="Emit a JSON report for automation")
     args = parser.parse_args()
 
     profiles = load_profiles()
     total_errors = 0
+    results, seen = [], {}
     for item in args.files:
         path = Path(item).expanduser()
-        rep = check_file(path, profiles, args.strict)
+        try:
+            rep = check_file(path, profiles, args.strict)
+            fm = parse_frontmatter(path.read_text(encoding="utf-8"))[0] if path.is_file() else {}
+        except (OSError, ValueError) as exc:
+            rep, fm = Report(), {}
+            rep.err(f"RECORD_READ_ERROR: {exc}")
+        rid = fm.get("record_id", "")
+        if rid and rid in seen:
+            rep.err(f"DUPLICATE_ID: {rid} also appears in {seen[rid]}")
+        if rid:
+            seen[rid] = str(path)
+        total_errors += len(rep.errors)
+        if args.json:
+            results.append(report_json(path, rid, rep))
+            continue
         print(f"\nValidate: {path}")
         if not rep.errors and not rep.warnings:
             print("  All checks passed")
-        for msg in rep.errors:
-            print(f"  [Error] {msg}")
-        for msg in rep.warnings:
-            print(f"  [Warning] {msg}")
-        for msg in rep.infos:
-            print(f"  [Suggestion] {msg}")
-        if rep.errors:
-            print(f"  Result: failed ({len(rep.errors)} errors, {len(rep.warnings)} warnings)")
-        else:
-            print(f"  Result: passed ({len(rep.warnings)} warnings, {len(rep.infos)} suggestions)")
-        total_errors += len(rep.errors)
-
+        for level, messages in [("Error", rep.errors), ("Warning", rep.warnings), ("Suggestion", rep.infos)]:
+            for msg in messages:
+                print(f"  [{level}] {msg}")
+        print(f"  Result: {'failed' if rep.errors else 'passed'} ({len(rep.errors)} errors, {len(rep.warnings)} warnings)")
+    if args.json:
+        print(json.dumps({"passed": not total_errors, "records": results}, ensure_ascii=False))
     sys.exit(1 if total_errors else 0)
 
 

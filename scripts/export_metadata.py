@@ -13,6 +13,9 @@ import json
 import re
 import sys
 from pathlib import Path
+from manifest import checked_manifest, file_issues
+
+from record_io import parse_frontmatter, parse_tables, resolve_profile, split_sections
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
@@ -51,51 +54,6 @@ DESIGN_KEYWORDS = {
 }
 
 
-def parse_frontmatter(text: str) -> tuple[dict[str, str], str]:
-    m = re.match(r"^---\r?\n(.*?)\r?\n---\r?\n", text, re.S)
-    if not m:
-        return {}, text
-    data: dict[str, str] = {}
-    for line in m.group(1).splitlines():
-        if ":" in line and not line.startswith((" ", "\t")):
-            key, value = line.split(":", 1)
-            data[key.strip()] = value.strip().strip("\"'")
-    return data, text[m.end():]
-
-
-def split_sections(body: str) -> list[dict[str, str]]:
-    parts = re.split(r"^##\s+(.+?)\s*$", body, flags=re.M)
-    sections = []
-    for i in range(1, len(parts), 2):
-        sections.append({"heading": parts[i].strip(), "content": parts[i + 1] if i + 1 < len(parts) else ""})
-    return sections
-
-
-def parse_tables(text: str) -> list[tuple[list[str], list[list[str]]]]:
-    lines = text.splitlines()
-    tables = []
-    i = 0
-    while i < len(lines):
-        if lines[i].strip().startswith("|"):
-            block = []
-            while i < len(lines) and lines[i].strip().startswith("|"):
-                block.append(lines[i].strip())
-                i += 1
-            if len(block) < 2:
-                continue
-            rows = []
-            for ln in block:
-                cells = [c.strip() for c in ln.strip("|").split("|")]
-                rows.append(cells)
-            sep = [c.replace(":", "").replace("-", "").strip() for c in rows[1]]
-            if any(sep):
-                continue
-            tables.append((rows[0], rows[2:]))
-        else:
-            i += 1
-    return tables
-
-
 def match_column(header: str, aliases: list[str]) -> bool:
     h = header.strip().lower()
     return any(a.lower() == h or a.lower() in h for a in aliases)
@@ -121,22 +79,6 @@ def norm_heading(text: str) -> str:
 def load_profiles() -> dict[str, dict]:
     path = SKILL_DIR / "assets" / "record-profiles.json"
     return json.loads(path.read_text(encoding="utf-8"))
-
-
-def resolve_profile(profiles: dict[str, dict], type_name: str) -> dict:
-    if type_name in profiles:
-        return profiles[type_name]
-    low = type_name.strip().lower()
-    for key, prof in profiles.items():
-        if key.lower() == low:
-            return prof
-        for alias in prof.get("aliases", []):
-            if str(alias).lower() == low:
-                return prof
-    for key, prof in profiles.items():
-        if key != "default" and (key in type_name or type_name in key):
-            return prof
-    return profiles.get("default", {})
 
 
 def find_table_by_title(text: str, title: str) -> tuple[list[str], list[list[str]]] | None:
@@ -273,23 +215,28 @@ def extract_design(sections: list[dict[str, str]]) -> dict[str, str]:
     return design
 
 
-def load_manifest(path: Path | None) -> dict[str, object] | None:
-    if not path or not path.exists():
-        return None
-    try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError:
-        return {"error": "Manifest JSON parse failed", "path": str(path)}
-
-
 def build_metadata(record: Path, manifest_path: Path | None) -> dict[str, object]:
     text = record.read_text(encoding="utf-8")
     fm, body = parse_frontmatter(text)
     sections = split_sections(body)
     title_match = re.search(r"^#\s+(.+)$", body, flags=re.M)
     resources = extract_resources(sections)
-    profile = resolve_profile(load_profiles(), fm.get("experiment_type", "").strip())
-    manifest = load_manifest(manifest_path)
+    _, profile = resolve_profile(load_profiles(), fm.get("experiment_type", "").strip())
+    declared = fm.get("manifest") or fm.get("manifest_path")
+    if declared:
+        linked = (record.parent / declared).resolve()
+        if manifest_path is not None and manifest_path.resolve() != linked:
+            raise ValueError("MANIFEST_PATH_MISMATCH: explicit path differs from the record header")
+        manifest_path = linked
+    manifest = None
+    if manifest_path is not None:
+        manifest = checked_manifest(manifest_path, fm)
+        errors = [msg for level, msg in file_issues(manifest, manifest_path.parent) if level == "Error"]
+        if errors:
+            raise ValueError("\n".join(errors))
+        fm["manifest_path"] = declared or str(manifest_path)
+    else:
+        fm["manifest_path"] = ""
     return {
         "schema_version": "1.3",
         "metadata_type": "bio-scroll-metadata",
@@ -330,6 +277,9 @@ def main() -> None:
 
     if args.format == "json":
         out = Path(args.out).expanduser().resolve() if args.out else record.with_suffix(".metadata.json")
+        if out == record or out == manifest_path or (metadata["record"].get("manifest_path") and
+                out == (record.parent / metadata["record"]["manifest_path"]).resolve()):
+            raise SystemExit("Use an output path different from the record and manifest")
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"Exported JSON: {out}")
@@ -353,4 +303,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (OSError, ValueError) as exc:
+        raise SystemExit(str(exc))

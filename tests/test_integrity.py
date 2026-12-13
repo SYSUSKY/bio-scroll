@@ -1,0 +1,164 @@
+"""Regression tests for portable records. Uses synthetic documents and temporary data."""
+from contextlib import redirect_stdout
+import io
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import bioscroll
+import check_record
+import export_metadata
+import manifest
+import new_record
+from record_io import parse_frontmatter, record_files
+
+FIXTURES = ROOT / "tests" / "fixtures" / "records"
+
+
+class Integrity(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.note = self.root / "experiments" / "a.md"
+        self.note.parent.mkdir()
+        self.out = self.root / "manifests" / "list.json"
+        self.out.parent.mkdir()
+        self.fm = {"record_id": "LAB-20260102-01", "sample_ids": "S1"}
+
+    def draft(self, names, ids="S1"):
+        text = "---\nrecord_id: LAB-20260102-01\nsample_ids: " + ids + "\n---\n# Test\n" + names
+        self.note.write_text(text, encoding="utf-8")
+        return manifest.init_manifest(self.note, self.out)
+
+    def test_different_directories_and_tamper(self):
+        image = self.note.parent / "结果 1.tiff"
+        image.write_bytes(b"abc")
+        row, = self.draft("原始文件：" + chr(96) + image.name + chr(96))
+        self.assertEqual(row["file_path"], "../experiments/结果 1.tiff")
+        self.assertEqual(manifest.verify_manifest(self.out, self.fm)[0], 0)
+        image.write_bytes(b"xyz")
+        self.assertEqual(manifest.verify_manifest(self.out, self.fm)[0], 1)
+        with self.assertRaisesRegex(ValueError, "HASH_MISMATCH"):
+            export_metadata.build_metadata(self.note, self.out)
+
+    def test_no_implicit_first_sample(self):
+        entries = self.draft("A.csv\nB.csv", "S1； S2")
+        self.assertEqual(["", ""], [e["sample_id"] for e in entries])
+        with self.assertRaisesRegex(ValueError, "SAMPLE_UNRESOLVED"):
+            manifest.checked_manifest(self.out)
+
+    def test_cross_record_and_bad_sample(self):
+        self.draft("a.csv")
+        for field, value, code in [("record_id", "wrong", "MANIFEST_ID_MISMATCH"),
+                                   ("sample_ids", "S2", "SAMPLE_MISMATCH")]:
+            with self.assertRaisesRegex(ValueError, code):
+                manifest.checked_manifest(self.out, {**self.fm, field: value})
+        data = manifest.load_manifest(self.out)
+        data["entries"][0]["record_id"] = "other"
+        self.out.write_text(json.dumps(data), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "ENTRY_ID_MISMATCH"):
+            manifest.checked_manifest(self.out)
+
+    def test_empty_and_unreadable(self):
+        self.draft("nothing")
+        with self.assertRaisesRegex(ValueError, "MANIFEST_EMPTY"):
+            manifest.checked_manifest(self.out)
+        self.out.write_text("{", encoding="utf-8")
+        for path in [self.out, self.root / "missing.json"]:
+            with self.assertRaisesRegex(ValueError, "MANIFEST_READ_ERROR"):
+                export_metadata.build_metadata(self.note, path)
+
+    def test_paths(self):
+        for name in ["结果.tif", "实验组 1.tiff", "data/test.tiff", "data/My File.csv",
+                     "a.fasta", "a.fas", "analysis.py", r"C:\Docs\file.csv", "https://example.org/x.csv"]:
+            self.assertEqual(manifest.files_in_text(name), [name])
+        self.assertEqual(manifest.files_in_text("image.tif.bak"), [])
+        self.assertEqual(manifest.detect_role("sensor.raw"), "raw")
+        self.assertEqual(manifest.detect_role("main.R"), "script")
+
+    def test_ledgerless_creation(self):
+        argv = ["new_record.py", "--type", "default", "--date", "2026-01-02",
+                "--title", "T", "--no-ledger", "--outdir", str(self.note.parent)]
+        with patch.object(sys, "argv", argv), redirect_stdout(io.StringIO()):
+            new_record.main()
+            new_record.main()
+        records = list(record_files(self.note.parent))
+        self.assertEqual(sorted(f["record_id"] for _, f in records), ["LAB-20260102-01", "LAB-20260102-02"])
+        out = self.root / "ledger.csv"
+        bioscroll.rebuild(self.note.parent, records, out)
+        self.assertIn("LAB-20260102-02", out.read_text(encoding="utf-8-sig"))
+
+    def test_revisions_and_ids(self):
+        original = (FIXTURES / "good-cell-culture.md").read_text(encoding="utf-8")
+        original = original.replace("manifest: data-manifest.json", 'manifest: ""') + "\n## 修订历史\n\n更正笔误。\n"
+        for rid, code in [("LAB-20261212-01", ""), ("LAB-20260101-01", "RECORD_DATE_MISMATCH"),
+                          ("", "RECORD_ID_MISSING")]:
+            self.note.write_text(original.replace("LAB-20261212-01", rid), encoding="utf-8")
+            report = check_record.check_file(self.note, check_record.load_profiles(), True)
+            if code:
+                self.assertIn(code, " ".join(report.errors))
+            else:
+                self.assertEqual(report.errors, [])
+
+    def test_duplicate_json(self):
+        src = (FIXTURES / "good-cell-culture.md").read_text(encoding="utf-8")
+        self.note.write_text(src.replace("manifest: data-manifest.json", 'manifest: ""'), encoding="utf-8")
+        capture = io.StringIO()
+        with patch.object(sys, "argv", ["check", str(self.note), str(self.note), "--strict", "--json"]), redirect_stdout(capture):
+            with self.assertRaises(SystemExit) as caught:
+                check_record.main()
+        self.assertEqual(caught.exception.code, 1)
+        result = json.loads(capture.getvalue())
+        self.assertFalse(result["passed"])
+        self.assertIn("DUPLICATE_ID", [e["code"] for e in result["records"][1]["errors"]])
+
+    def test_header_manifest_and_fixture(self):
+        ok = export_metadata.build_metadata(FIXTURES / "good-cell-culture.md", None)
+        self.assertEqual(ok["manifest"]["record_id"], ok["record"]["record_id"])
+        with self.assertRaisesRegex(ValueError, "MANIFEST_ID_MISMATCH"):
+            export_metadata.build_metadata(FIXTURES / "good-myeloid.md", FIXTURES / "data-manifest.json")
+
+    def test_snapshot_excluded_from_scan(self):
+        self.draft("a.csv")
+        old = self.note.read_bytes()
+        path = bioscroll.snapshot(self.note, "Editor", "Correct a typo")
+        self.note.write_bytes(old + b"\n")
+        self.assertEqual(path.read_bytes(), old)
+        self.assertEqual(len(list(record_files(self.root))), 1)
+
+    def test_original_positive_records(self):
+        records = list(FIXTURES.glob("good-*.md"))
+        records += [ROOT / "references/examples" / name for name in
+                    ("compliant-record.md", "failed-control-record.md")]
+        self.assertEqual(len(records), 6)
+        for record in records:
+            with self.subTest(record=record.name):
+                result = check_record.check_file(record, check_record.load_profiles(), True)
+                self.assertEqual(result.errors, [])
+
+    def test_manifest_path_conflict(self):
+        self.draft("a.csv")
+        self.note.write_text(self.note.read_text(encoding="utf-8").replace(
+            "sample_ids: S1", "sample_ids: S1\nmanifest: other.json"), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "MANIFEST_PATH_MISMATCH"):
+            export_metadata.build_metadata(self.note, self.out)
+
+    def test_project_archive(self):
+        self.draft("a.csv")
+        archive = self.root / "backup.zip"
+        dest = self.root / "restored"
+        bioscroll.backup(self.note.parent, archive)
+        bioscroll.restore(archive, dest)
+        self.assertEqual((dest / self.note.name).read_bytes(), self.note.read_bytes())
+        with self.assertRaises(FileExistsError):
+            bioscroll.restore(archive, dest)
+
+
+if __name__ == "__main__":
+    unittest.main()

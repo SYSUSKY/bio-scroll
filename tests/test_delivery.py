@@ -1,0 +1,77 @@
+"""Checks generated Word structure, release boundaries and upgrade behavior."""
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+from docx import Document
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import build_docx
+import build_release
+import update_skill
+
+
+class Delivery(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+
+    def test_word(self):
+        records = []
+        for n in (1, 2):
+            path = self.root / f"{n}.md"
+            path.write_text(f"---\nrecord_id: LAB-20260102-0{n}\ndate: 2026-01-02\n---\n# Note {n}\n## 修订历史\n~~100~~ 108\n", encoding="utf-8")
+            records.append(path)
+        out = self.root / "book.docx"
+        build_docx.build_compile(records, out, dict(build_docx.DEFAULTS, show_header=True), "Demo", "A", "Book03")
+        doc = Document(out)
+        header = "\n".join(p.text for p in doc.sections[-1].header.paragraphs)
+        self.assertIn("Book03", header)
+        self.assertNotIn("LAB-", header)
+        self.assertEqual([r.text for p in doc.paragraphs for r in p.runs if r.font.strike], ["100", "100"])
+
+    def test_template(self):
+        doc = Document()
+        p = doc.add_paragraph("{{change}}")
+        self.assertTrue(build_docx.replace_in_paragraph(p, {"change": "~~100~~ 108"}))
+        self.assertEqual(p.text, "100 108")
+        self.assertEqual([r.text for r in p.runs if r.font.strike], ["100"])
+
+    def test_release(self):
+        source, stage = self.root / "src", self.root / "stage"
+        source.mkdir()
+        (source / "release-files.txt").write_text("VERSION\nassets/institution/config.json\n", encoding="utf-8")
+        (source / "VERSION").write_text("1.1.2rc1", encoding="utf-8")
+        (source / "lab-ledger.csv").write_text("private")
+        templates = source / "assets/institution/templates"
+        templates.mkdir(parents=True)
+        (templates / "mine.docx").write_bytes(b"private")
+        (templates.parent / "config.json").write_text('{"org_line":"private"}')
+        build_release.clean_copy(source, stage)
+        self.assertEqual(sorted(p.relative_to(stage).as_posix() for p in stage.rglob("*") if p.is_file()),
+                         ["VERSION", "assets/institution/config.json"])
+        self.assertEqual(json.loads((stage / "assets/institution/config.json").read_text(encoding="utf-8"))["org_line"], "")
+
+    def test_installed_files(self):
+        self.assertTrue(update_skill.is_newer("v1.1.2", "1.1.2rc1"))
+        source, live = self.root / "src", self.root / "live"
+        for path in (source, live):
+            (path / "assets/institution/templates").mkdir(parents=True)
+            (path / "assets/institution/config.json").write_text(path.name)
+        (source / "VERSION").write_text("1.1.2rc1")
+        (live / "assets/institution/templates/local.docx").write_bytes(b"abc")
+        (live / "record.md").write_text("note")
+        update_skill.install_skill(source, live)
+        self.assertEqual((live / "assets/institution/config.json").read_text(), "live")
+        self.assertEqual((live / "assets/institution/templates/local.docx").read_bytes(), b"abc")
+        self.assertEqual((live / "VERSION").read_text(), "1.1.2rc1")
+        self.assertEqual((live / "record.md").read_text(), "note")
+        self.assertEqual(len(list(self.root.glob("live.backup-*"))), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -8,7 +8,7 @@ project: 示例项目
 related: ""
 issue_id: ""
 sample_ids: "S-01"
-manifest: data-manifest.json
+manifest: ""
 status: 草稿
 ---
 

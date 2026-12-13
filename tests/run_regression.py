@@ -26,7 +26,7 @@ import update_skill as updater
 
 
 def run(args: list[str], cwd: Path = SKILL_DIR) -> subprocess.CompletedProcess[str]:
-    return subprocess.run([PY, *args], cwd=cwd, text=True, capture_output=True)
+    return subprocess.run([PY, *args], cwd=cwd, text=True, encoding="utf-8", capture_output=True)
 
 
 def main() -> int:
@@ -309,7 +309,7 @@ def main() -> int:
 
         coip_json = Path(tmp) / "coip-metadata.json"
         coip_record = SKILL_DIR / "tests/fixtures/records/good-coip.md"
-        r = run(["scripts/export_metadata.py", "--record", str(coip_record), "--manifest", str(manifest), "--out", str(coip_json)])
+        r = run(["scripts/export_metadata.py", "--record", str(coip_record), "--out", str(coip_json)])
         print(r.stdout)
         if r.returncode != 0 or not coip_json.exists():
             failures.append("Co-IP metadata JSON export failed")
@@ -323,7 +323,7 @@ def main() -> int:
 
         myeloid_json = Path(tmp) / "myeloid-metadata.json"
         myeloid_record = SKILL_DIR / "tests/fixtures/records/good-myeloid.md"
-        r = run(["scripts/export_metadata.py", "--record", str(myeloid_record), "--manifest", str(manifest), "--out", str(myeloid_json)])
+        r = run(["scripts/export_metadata.py", "--record", str(myeloid_record), "--out", str(myeloid_json)])
         print(r.stdout)
         if r.returncode != 0 or not myeloid_json.exists():
             failures.append("Myeloid metadata JSON export failed")
@@ -343,7 +343,7 @@ def main() -> int:
 
         tables_csv = Path(tmp) / "myeloid-tables.csv"
         r = run([
-            "scripts/export_metadata.py", "--record", str(myeloid_record), "--manifest", str(manifest),
+            "scripts/export_metadata.py", "--record", str(myeloid_record),
             "--format", "csv", "--section", "tables", "--out", str(tables_csv.with_suffix("")),
         ])
         print(r.stdout)

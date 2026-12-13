@@ -21,21 +21,13 @@ if hasattr(sys.stdout, "reconfigure"):
 
 SOURCE_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_OUTPUT = SOURCE_ROOT / "release-dist"
-EXCLUDE_DIRS = {
-    ".git",
-    ".github",
-    "__pycache__",
-    "release-dist",
-    "build",
-    "dist",
-    ".venv",
-    "venv",
-}
+PUBLIC_FILES = "release-files.txt"
 EXCLUDE_SUFFIXES = {".pyc", ".pyo", ".DS_Store"}
+PUBLIC_CONFIG = "{\n  \"institution\": \"示例机构\",\n  \"org_line\": \"\",\n  \"font_body\": \"宋体\",\n  \"font_heading\": \"宋体\",\n  \"size_body\": 12,\n  \"size_title\": 16,\n  \"line_spacing\": 1.5,\n  \"margin_cm\": {\n    \"top\": 2.54,\n    \"bottom\": 2.54,\n    \"left\": 3.17,\n    \"right\": 3.17\n  },\n  \"show_header\": false,\n  \"show_page_number\": false,\n  \"footer_text\": \"\",\n  \"templates_dir\": \"templates\",\n  \"extra_fields\": {}\n}\n"
 
 
 def run(command: list[str], cwd: Path) -> None:
-    completed = subprocess.run(command, cwd=cwd, capture_output=True, text=True, check=False)
+    completed = subprocess.run(command, cwd=cwd, capture_output=True, text=True, encoding="utf-8", check=False)
     if completed.stdout:
         print(completed.stdout)
     if completed.stderr:
@@ -45,17 +37,20 @@ def run(command: list[str], cwd: Path) -> None:
 
 
 def clean_copy(source: Path, destination: Path) -> None:
-    if destination.exists():
-        shutil.rmtree(destination)
-    destination.mkdir(parents=True, exist_ok=True)
-    for item in source.iterdir():
-        if item.name in EXCLUDE_DIRS:
-            continue
-        target = destination / item.name
-        if item.is_dir():
-            shutil.copytree(item, target, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo", ".DS_Store"))
-        elif item.suffix not in EXCLUDE_SUFFIXES:
-            shutil.copy2(item, target)
+    names = (source / PUBLIC_FILES).read_text(encoding="utf-8").splitlines()
+    destination.mkdir(parents=True, exist_ok=False)
+    for name in names:
+        rel = Path(name)
+        if not name or rel.is_absolute() or ".." in rel.parts or not (source / rel).resolve().is_relative_to(source.resolve()):
+            raise RuntimeError(f"Invalid release entry: {name}")
+        if name.startswith("assets/institution/templates/") and rel.name != ".gitkeep":
+            raise RuntimeError("Private templates are never distributed")
+        target = destination / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if name == "assets/institution/config.json":
+            target.write_text(PUBLIC_CONFIG, encoding="utf-8", newline="\n")
+        else:
+            shutil.copyfile(source / rel, target)
 
 
 def clean_caches(root: Path) -> None:
@@ -77,6 +72,7 @@ def sha256_file(path: Path) -> str:
 def test_skill(skill_dir: Path) -> None:
     run([sys.executable, "scripts/validate_configs.py"], skill_dir)
     run([sys.executable, "-m", "compileall", "-q", "scripts"], skill_dir)
+    run([sys.executable, "-m", "unittest", "discover", "-s", "tests"], skill_dir)
     run([sys.executable, "tests/run_regression.py"], skill_dir)
 
 
@@ -90,6 +86,9 @@ def create_zip(staging_root: Path, zip_path: Path) -> None:
 
 
 def build_release(version: str, output_dir: Path) -> Path:
+    expected = (SOURCE_ROOT / "VERSION").read_text(encoding="utf-8").strip()
+    if version.removeprefix("v") != expected:
+        raise RuntimeError(f"Release name and VERSION disagree ({expected})")
     output_dir.mkdir(parents=True, exist_ok=True)
     tag = f"v{version}" if not version.startswith("v") else version
     with tempfile.TemporaryDirectory(prefix="bio-scroll-release-") as tmp:
