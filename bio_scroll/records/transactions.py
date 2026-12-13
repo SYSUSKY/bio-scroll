@@ -48,6 +48,10 @@ def txn_directory(root: Path) -> Path:
     return root / TXN_DIR
 
 
+def _sha256_bytes(payload: bytes) -> str:
+    return hashlib.sha256(payload).hexdigest()
+
+
 def _marker_state(marker: Path) -> dict:
     if not marker.exists():
         return {"present": False, "sha256": "", "marker_bytes_b64": ""}
@@ -211,14 +215,15 @@ def list_transactions(root: Path) -> dict[str, object]:
         )
     result.extend(manifests.values())
     result.sort(key=lambda item: str(item.get("started_at") or item["transaction_id"]))
-    return {"root": str(root), "transactions": result}
+    return {"schema_version": "1.0", "root": str(root), "transactions": result}
 
 
 def inspect_transaction(record_path: Path, transaction_id: str) -> dict[str, object]:
     """Inspect one interrupted transaction without changing project files."""
     record_path = record_path.expanduser().resolve()
     root = project_root(record_path.parent)
-    data = record_path.read_text(encoding="utf-8")
+    raw_record = record_path.read_bytes()
+    data = raw_record.decode("utf-8")
     fm, _ = parse_frontmatter(data)
     rid = (fm.get("record_id") or "").strip()
     if not RECORD_ID.fullmatch(rid):
@@ -238,23 +243,40 @@ def inspect_transaction(record_path: Path, transaction_id: str) -> dict[str, obj
         linked = (record_path.parent / declared).resolve()
 
     issues: list[dict[str, str]] = []
-    live_record_sha = hashlib.sha256(data.encode("utf-8")).hexdigest()
+    live_record_sha = _sha256_bytes(raw_record)
     live_marker_sha = live_marker["sha256"] if live_marker is not None else ""
     live_manifest_sha = hashlib.sha256(linked.read_bytes()).hexdigest() if linked and linked.is_file() else ""
+    live = {
+        "record_sha256": live_record_sha,
+        "marker_sha256": live_marker_sha,
+        "manifest_sha256": live_manifest_sha,
+    }
 
     if entry["source"] == "manifest":
         manifest_path = txn_directory(root) / f"{transaction_id}.json"
         manifest = _read_json(manifest_path)
         intended = manifest.get("intended_state", {})
         pre = manifest.get("pre_state", {})
-        if live_record_sha != str(intended.get("record_sha256", "")):
-            issues.append({"code": "TRANSACTION_CONFLICT", "severity": "error", "message": "Live record differs from intended committed record."})
-        if live_marker_sha != str(intended.get("marker_sha256", "")):
-            issues.append({"code": "TRANSACTION_CONFLICT", "severity": "error", "message": "Live final marker differs from intended marker."})
-        if live_manifest_sha != str(intended.get("manifest_sha256", "")):
-            issues.append({"code": "TRANSACTION_CONFLICT", "severity": "error", "message": "Live manifest differs from intended manifest."})
-        rollback_possible = bool(pre.get("record_sha256"))
-        complete_possible = not issues
+        matches_pre = _state_matches(live, pre)
+        matches_intended = _state_matches(live, intended)
+        if matches_intended:
+            live_matches = "intended"
+        elif matches_pre:
+            live_matches = "pre"
+        else:
+            live_matches = "neither"
+            issues.append({
+                "code": "TRANSACTION_CONFLICT",
+                "severity": "error",
+                "message": "Live record, marker, or manifest differs from both pre-state and intended state.",
+            })
+        pre_available = any(
+            str(snapshot.get("record_sha256", "")) == str(pre.get("record_sha256", ""))
+            for snapshot in entry.get("snapshots", [])
+        )
+        rollback_possible = bool(pre.get("record_sha256")) and pre_available and live_matches in {"pre", "intended"}
+        # A finalize or amend transaction is complete only after its marker exists.
+        complete_possible = matches_intended and bool(str(intended.get("marker_sha256", "")).strip())
     else:
         issues.append({
             "code": "TRANSACTION_MANIFEST_MISSING",
@@ -263,10 +285,12 @@ def inspect_transaction(record_path: Path, transaction_id: str) -> dict[str, obj
         })
         rollback_possible = False
         complete_possible = False
+        live_matches = ""
         pre = {}
         intended = {}
 
     return {
+        "schema_version": "1.0",
         "root": str(root),
         "record": str(record_path),
         "record_id": rid,
@@ -274,11 +298,8 @@ def inspect_transaction(record_path: Path, transaction_id: str) -> dict[str, obj
         "operation": entry.get("operation", ""),
         "state": entry.get("state", "unknown"),
         "source": entry["source"],
-        "live": {
-            "record_sha256": live_record_sha,
-            "marker_sha256": live_marker_sha,
-            "manifest_sha256": live_manifest_sha,
-        },
+        "live": live,
+        "live_matches": live_matches,
         "pre_state": pre,
         "intended_state": intended,
         "snapshots": entry.get("snapshots", []),
@@ -288,7 +309,15 @@ def inspect_transaction(record_path: Path, transaction_id: str) -> dict[str, obj
     }
 
 
-def _apply_rollback(inspection: dict[str, object]) -> None:
+def _state_matches(live: dict[str, str], state: dict) -> bool:
+    return (
+        str(live.get("record_sha256", "")) == str(state.get("record_sha256", ""))
+        and str(live.get("marker_sha256", "")) == str(state.get("marker_sha256", ""))
+        and str(live.get("manifest_sha256", "")) == str(state.get("manifest_sha256", ""))
+    )
+
+
+def _apply_rollback(inspection: dict[str, object]) -> list[str]:
     record_path = Path(inspection["record"])
     root = project_root(record_path.parent)
     txn_id = inspection["transaction_id"]
@@ -312,13 +341,20 @@ def _apply_rollback(inspection: dict[str, object]) -> None:
         remove_final_marker(record_path, rid)
 
     # Keep the ledger status aligned with the restored pre-transaction record.
+    # A ledger problem must not leave the record half-rolled back or abort the
+    # recovery after the record and marker were already restored.
     from bio_scroll.records.workspace import sync_status
 
+    warnings: list[str] = []
     fm, _ = parse_frontmatter(record_path.read_text(encoding="utf-8"))
-    sync_status(root, rid, str(fm.get("status", "")))
+    try:
+        sync_status(root, rid, str(fm.get("status", "")))
+    except (OSError, ValueError) as exc:
+        warnings.append(f"Ledger status was not synchronized: {exc}")
     update_transaction_state(root, txn_id, "aborted")
     for snapshot in snapshots:
         _mark_snapshot_state(Path(snapshot["path"]), "aborted")
+    return warnings
 
 
 def _mark_snapshot_state(record_snapshot: Path, state: str) -> None:
@@ -337,10 +373,12 @@ def rollback_transaction(record_path: Path, transaction_id: str, *, apply: bool 
     inspection = inspect_transaction(record_path, transaction_id)
     if inspection["source"] != "manifest":
         raise ValueError("TRANSACTION_MANIFEST_MISSING: legacy snapshot-only transactions cannot be rolled back")
+    if inspection.get("live_matches") == "neither":
+        raise ValueError("TRANSACTION_CONFLICT: live files differ from both pre-state and intended state")
     if not inspection["rollback_possible"]:
         raise ValueError("TRANSACTION_CONFLICT: pre-transaction state is unavailable")
     if apply:
-        _apply_rollback(inspection)
+        inspection["warnings"] = _apply_rollback(inspection)
         inspection["state"] = "aborted"
     inspection["action"] = "rollback"
     inspection["applied"] = apply

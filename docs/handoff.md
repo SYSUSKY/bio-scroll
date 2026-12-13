@@ -1,6 +1,6 @@
 # Project Handoff Report
 
-`handoff` produces a read-only summary for handing a project to another person or reviewer.
+`handoff` produces a read-only summary for handing a project to another person or reviewer. It never repairs the project.
 
 ## Command
 
@@ -8,14 +8,24 @@
 python -m bio_scroll handoff <project> [--json] [--strict]
 ```
 
+## Summary
+
+The `summary` object reports record counts (`records`, `finalized`, `drafts`, `review_required`, `other`), manifest counts (`manifests`, `unlinked_manifests`, `invalid_manifests`), snapshots, transactions (`transactions`, `pending_transactions`), ledger conflicts, attachment issues, unresolved sample IDs, external links, orphan sidecars, backups, scan scope (`files_scanned`, `files_failed`, `scan_complete`), and error/warning/info counts.
+
+`review_required` is a separate count rather than being folded into `other`. Unresolved sample IDs and external links are listed explicitly so a reviewer can act on them.
+
 ## Sections
 
-- **Records**: total records, finalized records, drafts, and other statuses.
-- **History chain**: marker-linked snapshots, orphan directories, missing intermediate revisions, and pending transactions.
-- **Ledger**: missing rows, unknown rows, path mismatches, and protected field conflicts.
-- **Manifests**: associated and loose manifests, missing or tampered attachments, unresolved sample IDs.
-- **Sidecars**: orphan final markers and orphan history directories.
-- **Next actions**: only review-oriented recommendations; the report never repairs the project.
+- **doctor**: the project `doctor --deep` report, including missing or tampered attachments and chain checks.
+- **history_chain**: marker-linked snapshots, orphan directories, missing intermediate revisions, and pending transactions.
+- **ledger**: safe changes, conflicts, unknown rows, preserved custom columns, and the ledger digest.
+- **manifests**: associated, loose, and invalid manifests.
+- **unresolved_sample_ids** and **external_links**: manifest entries that still need an explicit sample ID, and `https://`, `http://`, or `link-only:` references that are not local files.
+- **review_required**: records currently marked `待复核`, listed by record ID and path.
+- **transactions**: transaction summaries and pending recovery items.
+- **backup**: whether `.bioscroll/backups/` exists, how many `*.zip` archives and `*.sha256` sidecars it contains, and the most recent archive name and timestamp.
+
+Ledger conflicts are normalized with `severity`, `field`, `location`, and a remediation hint, then de-duplicated against equivalent doctor issues. Text output uses a safe default if an older producer omits `severity`.
 
 ## Exit status
 

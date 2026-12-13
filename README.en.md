@@ -6,9 +6,9 @@
 
 [Quick start](#three-minute-quickstart) · [Changelog](docs/CHANGELOG.md)
 
-**1.6.0 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11–3.15.
+**1.6.1 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11–3.15.
 
-Version 1.6.0 strengthens the local traceability chain: transactions can be inspected and explicitly rolled back or completed; ledger reconcile previews changes before applying them and preserves notes and custom columns; manifest refresh preserves manual fields and blocks finalized-record edits; handoff produces a read-only project handoff summary. See the [changelog](docs/CHANGELOG.md).
+Version 1.6.1 is a safety patch for the local traceability chain: rollback now compares the live record, final marker, and manifest, so external edits are never silently overwritten; transactions and history use raw-byte SHA-256 so CRLF records inspect, complete, and roll back correctly; ledger reconcile preserves line endings and row order and blocks bad row widths, path conflicts, and stale plans; `handoff` normalizes conflict severity and reports backup, unresolved-sample, and scan-scope details. See the [changelog](docs/CHANGELOG.md).
 
 Single-section CSV exports default to `<record>.metadata.<section>.csv`. Pick a new output path for repeat exports. For projects with multiple old ledgers, back up the project and reconcile notes and cancelled IDs before consolidating the ledgers.
 

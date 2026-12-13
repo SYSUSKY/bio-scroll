@@ -20,7 +20,7 @@ import sys
 from pathlib import Path
 
 from bio_scroll.core.frontmatter import parse_frontmatter, sample_ids
-from bio_scroll.core.lifecycle import atomic_write_bytes, final_marker_path
+from bio_scroll.core.lifecycle import atomic_write_bytes
 from bio_scroll.core.outputs import check_outputs, new_output
 
 if hasattr(sys.stdout, "reconfigure"):
@@ -285,17 +285,18 @@ def refresh_manifest(
     *,
     dry_run: bool = False,
     apply: bool = False,
+    allow_unresolved: bool = False,
 ) -> dict[str, object]:
     """Safely refresh an existing manifest while preserving manual fields."""
     record = record.expanduser().resolve()
-    text = record.read_text(encoding="utf-8")
+    raw_record = record.read_bytes()
+    text = raw_record.decode("utf-8")
     fm, _ = parse_frontmatter(text)
     rid = (fm.get("record_id") or "").strip()
     if not rid:
         raise ValueError("RECORD_ID_MISSING: record_id is required before refreshing a manifest")
 
-    marker = final_marker_path(record, rid)
-    if fm.get("status", "").strip() == "定稿" and marker.exists():
+    if fm.get("status", "").strip() == "定稿":
         raise ValueError("MANIFEST_REFRESH_FINALIZED: amend the finalized record before refreshing its manifest")
 
     declared = (fm.get("manifest") or fm.get("manifest_path") or "").strip()
@@ -328,13 +329,34 @@ def refresh_manifest(
                         })
 
     unresolved = [row["file_path"] for row in candidate["entries"] if not str(row.get("sample_id", "")).strip()]
+    missing_files: list[str] = []
+    external_links: list[str] = []
+    for row in candidate["entries"]:
+        name = str(row.get("file_path", ""))
+        if name.lower().startswith(EXTERNAL):
+            external_links.append(name)
+        elif not (target.parent / name).is_file():
+            missing_files.append(name)
+    validation_errors: list[str] = []
+    try:
+        validate_manifest(
+            candidate,
+            fm,
+            allow_unresolved=allow_unresolved and not conflicts,
+        )
+    except ValueError as exc:
+        validation_errors.append(str(exc))
+
     if conflicts and apply:
         raise ValueError("MANIFEST_MANUAL_CONFLICT: review manual fields before applying the manifest refresh")
+    if apply and validation_errors:
+        if unresolved and not allow_unresolved:
+            raise ValueError("MANIFEST_UNRESOLVED: assign sample_id before applying the manifest refresh")
+        raise ValueError("MANIFEST_INVALID: " + validation_errors[0])
 
     backup = None
     if apply:
-        backup = write_manifest(target, candidate)
-        # A draft or review record keeps a revision snapshot when its manifest changes.
+        # Snapshot first: a manifest change must never be left without a revision.
         from bio_scroll.records.history import snapshot
 
         snapshot(
@@ -342,20 +364,25 @@ def refresh_manifest(
             "manifest-refresh",
             "Refresh raw-data manifest",
             manifest=target.read_bytes() if target.is_file() else None,
-            data=text.encode("utf-8"),
+            data=raw_record,
             operation="manifest_refresh",
             state="committed",
         )
+        backup = write_manifest(target, candidate)
 
     return {
-        "record": record,
-        "target": target,
+        "record": str(record),
+        "target": str(target),
         "entries": len(candidate["entries"]),
         "preserved": preserved,
         "diff": diff,
         "conflicts": conflicts,
+        "missing_files": missing_files,
+        "external_links": external_links,
         "unresolved_sample_ids": unresolved,
-        "backup": backup,
+        "validation_errors": validation_errors,
+        "allow_unresolved": allow_unresolved,
+        "backup": str(backup) if backup else None,
         "applied": apply,
         "dry_run": dry_run,
     }
@@ -373,9 +400,13 @@ def load_manifest(path: Path) -> dict[str, object]:
     return data
 
 
-def checked_manifest(path: Path, fm: dict[str, str] | None = None) -> dict:
-    data = load_manifest(path)
-    owner = data["record_id"]
+def validate_manifest(data: dict, fm: dict[str, str] | None = None, *, allow_unresolved: bool = False) -> dict:
+    """Validate a manifest document in memory, optionally against a record."""
+    if not isinstance(data, dict) or not isinstance(data.get("entries"), list):
+        raise ValueError("MANIFEST_FORMAT: expected an entries array")
+    owner = data.get("record_id")
+    if not isinstance(owner, str) or not owner.strip():
+        raise ValueError("MANIFEST_ID_MISSING: missing record_id")
     if fm is not None and owner != fm.get("record_id"):
         raise ValueError(f"MANIFEST_ID_MISMATCH: {owner} vs {fm.get('record_id')}")
     allowed = sample_ids(fm.get("sample_ids", "")) if fm is not None else []
@@ -388,11 +419,15 @@ def checked_manifest(path: Path, fm: dict[str, str] | None = None) -> dict:
         if not isinstance(name, str) or not name.strip():
             raise ValueError(f"PATH_MISSING: entry {i}")
         sid = entry.get("sample_id")
-        if not isinstance(sid, str) or not sid.strip():
+        if not isinstance(sid, str) or (not sid.strip() and not allow_unresolved):
             raise ValueError(f"SAMPLE_UNRESOLVED: entry {i} ({name}) requires an explicit sample_id")
-        if fm is not None and sid not in allowed:
+        if fm is not None and sid and sid not in allowed:
             raise ValueError(f"SAMPLE_MISMATCH: entry {i} ({sid}) is not listed by {owner}")
     return data
+
+
+def checked_manifest(path: Path, fm: dict[str, str] | None = None) -> dict:
+    return validate_manifest(load_manifest(path), fm)
 
 
 def file_issues(data: dict, base: Path):
@@ -467,8 +502,11 @@ def main(argv: list[str] | None = None) -> None:
     p_refresh = sub.add_parser("refresh", help="Refresh an existing manifest while preserving manual fields")
     p_refresh.add_argument("--record", required=True, help="Record Markdown file")
     p_refresh.add_argument("--out", help="Manifest path; defaults to the linked manifest")
-    p_refresh.add_argument("--dry-run", action="store_true", help="Show the refresh plan without writing")
-    p_refresh.add_argument("--apply", action="store_true", help="Apply the safe refresh after reviewing conflicts")
+    refresh_mode = p_refresh.add_mutually_exclusive_group()
+    refresh_mode.add_argument("--dry-run", action="store_true", help="Show the refresh plan without writing")
+    refresh_mode.add_argument("--apply", action="store_true", help="Apply the safe refresh after reviewing conflicts")
+    p_refresh.add_argument("--json", action="store_true", help="Print the refresh plan as JSON")
+    p_refresh.add_argument("--allow-unresolved", action="store_true", help="Allow entries that still need a sample_id")
 
     p_link = sub.add_parser("link", help="Link a record to a manifest")
     p_link.add_argument("--record", required=True, help="Record Markdown file")
@@ -548,7 +586,16 @@ def main(argv: list[str] | None = None) -> None:
     if args.command == "refresh":
         record = Path(args.record).expanduser().resolve()
         out = Path(args.out).expanduser().resolve() if args.out else None
-        result = refresh_manifest(record, out, dry_run=args.dry_run, apply=args.apply)
+        result = refresh_manifest(
+            record,
+            out,
+            dry_run=args.dry_run,
+            apply=args.apply,
+            allow_unresolved=args.allow_unresolved,
+        )
+        if args.json:
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            return
         print(f"Manifest refresh: {result['target']}")
         print(f"Entries: {result['entries']}; preserved manual fields: {result['preserved']}")
         if result["diff"] is not None:
@@ -564,6 +611,8 @@ def main(argv: list[str] | None = None) -> None:
                 print(f"  conflict: {conflict['file_path']} {conflict['field']}")
         if result["unresolved_sample_ids"]:
             print(f"Unresolved sample IDs: {len(result['unresolved_sample_ids'])}")
+        for error in result.get("validation_errors", []):
+            print(f"[Error] {error}")
         if not args.apply:
             print("Dry run: no files were written")
         elif result["backup"]:

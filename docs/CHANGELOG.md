@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.6.1 — 2026-12-14
+
+- `transaction rollback` now compares the live record, final marker, and linked manifest with both `pre_state` and `intended_state`. If an external edit left the live files matching neither, it returns `TRANSACTION_CONFLICT` and writes nothing; there is no force override.
+- Transaction and history-chain checks use raw-byte SHA-256. CRLF records inspect, complete, and roll back correctly, and manifest-refresh snapshots preserve the record's original line endings.
+- `ledger reconcile` detects and preserves LF, CRLF, and CR line endings; retains existing row order and appends new rows; blocks row-width and duplicate-header errors; reports paths that resolve to another record as `LEDGER_PATH_CONFLICT`; and rejects a stale plan through `ledger_sha256`. `ledger check --strict` now fails when safe changes or unknown rows remain.
+- `manifest refresh` adds `--json` and `--allow-unresolved`. It validates the candidate manifest against the record before writing, blocks unresolved sample IDs by default, blocks finalized records regardless of marker presence, snapshots raw record bytes before replacing the manifest, and reports missing local files, external links, unresolved samples, and manual conflicts as separate report fields.
+- History-chain snapshots carry `previous_version` / `next_version`; committed transaction manifests are checked for missing snapshot references; `doctor --deep` reuses chain checks for marker-unlinked finals and missing intermediate snapshots without double counting.
+- `handoff` normalizes ledger conflicts with `severity`, `field`, `location`, and `hint`; de-duplicates equivalent issues; and adds review-required records, unresolved sample IDs, external links, backup status (`.bioscroll/backups/*.zip`), and scan scope (`files_scanned`, `files_failed`, `scan_complete`) to the summary.
+- CLI contracts: `transaction inspect` exits nonzero on error-level issues; missing project directories return `PROJECT_NOT_FOUND`; `--dry-run` and `--apply` are mutually exclusive; and transaction, history-chain, ledger-reconcile, and handoff outputs are covered by real CLI schema tests.
+- Added 17 reliability regression tests and 4 JSON contract cases for rollback conflicts, CRLF recovery, ledger line endings, row widths, stale plans, manifest unresolved samples, CRLF snapshots, missing history snapshots, handoff conflict text, CLI guards, and strict ledger checks.
+
 ## 1.6.0 — 2026-12-14
 
 - Added a local transaction model under `.bioscroll/transactions/`. `transaction status` lists unfinished or interrupted transactions; `transaction inspect` compares the live record, final marker, and manifest against the intended committed state; explicit `rollback` restores the pre-transaction snapshot, while `complete` only closes a transaction when every digest already matches.

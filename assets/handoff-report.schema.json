@@ -4,20 +4,58 @@
   "title": "BioScroll handoff report",
   "description": "Read-only project handoff report assembled from doctor, history, ledger, manifest, and transaction checks.",
   "type": "object",
-  "required": ["schema_version", "root", "passed", "summary", "issues", "actions"],
+  "required": [
+    "schema_version",
+    "root",
+    "passed",
+    "summary",
+    "issues",
+    "actions"
+  ],
   "properties": {
-    "schema_version": {"const": "1.0"},
-    "root": {"type": "string"},
-    "passed": {"type": "boolean"},
-    "strict": {"type": "boolean"},
+    "schema_version": {
+      "const": "1.0"
+    },
+    "root": {
+      "type": "string"
+    },
+    "passed": {
+      "type": "boolean"
+    },
+    "strict": {
+      "type": "boolean"
+    },
     "summary": {
       "type": "object",
-      "required": ["records", "errors", "warnings", "infos"],
+      "required": [
+        "records",
+        "errors",
+        "warnings",
+        "infos",
+        "scan_complete",
+        "files_scanned",
+        "files_failed",
+        "review_required"
+      ],
       "additionalProperties": true
     },
-    "sections": {"type": "object", "additionalProperties": true},
-    "issues": {"type": "array", "items": {"type": "object", "additionalProperties": true}},
-    "actions": {"type": "array", "items": {"type": "string"}}
+    "sections": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "issues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      }
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
   },
   "additionalProperties": true
 }

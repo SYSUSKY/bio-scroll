@@ -160,7 +160,7 @@ evals/README.md
 evals/rubric.md
 evals/results/TEMPLATE.md
 evals/results/behavior-TEMPLATE.json
-evals/results/pack-validation-1.6.0.json
+evals/results/pack-validation-1.6.1.json
 tests/fixtures/data/example-cell-culture.tif
 tests/fixtures/records/data-manifest.json
 tests/fixtures/records/good-cell-culture.md
@@ -180,6 +180,7 @@ tests/test_reliability_153.py
 tests/test_reliability_154.py
 tests/test_reliability_155.py
 tests/test_reliability_160.py
+tests/test_reliability_161.py
 tests/test_integrity.py
 tests/test_json_contracts.py
 tests/regression_support.py

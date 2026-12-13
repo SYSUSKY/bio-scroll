@@ -6,9 +6,9 @@
 
 [快速体验与升级说明](docs/PREVIEW.md) · [变更记录](docs/CHANGELOG.md)
 
-**1.6.0 · 稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11–3.15。
+**1.6.1 · 稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11–3.15。
 
-1.6.0 补强本地追溯链：事务状态可检查、可显式回滚或确认完成；台账 reconcile 先预览再应用，保护备注和自定义列；清单刷新保留人工字段并阻断定稿直接改清单；handoff 生成只读项目交接汇总。详见[变更记录](docs/CHANGELOG.md)。
+1.6.1 是本地追溯链的安全补丁：回滚前会比对活动记录、定稿标记和清单，外部改动不再被静默覆盖；事务与历史链统一按原始字节计算 SHA-256，CRLF 记录可正常检查、完成和回滚；台账保留原行尾与行序，行宽异常、路径冲突和陈旧计划会阻断写入；`handoff` 统一冲突严重级别并补齐备份、未解析样本和扫描范围。详见[变更记录](docs/CHANGELOG.md)。
 
 单项 CSV 默认导出到 `<记录名>.metadata.<栏目>.csv`。导出前会检查目标文件，遇到同名文件请换用新路径。旧项目若已有多份台账，请先备份，核对备注和取消编号后再合并。升级不会自动合并旧台账。
 
@@ -28,6 +28,25 @@ python -m bio_scroll quickstart ../bioscroll-demo
 只想要一个空项目时可以运行 `python -m bio_scroll init ../bioscroll-project`；它会创建四个目录和空台账，并打印下一条命令。
 
 需要给脚本或 AI 读取项目清单时，用 `python -m bio_scroll list ../bioscroll-demo --json`；`search ../bioscroll-demo <关键词> --json` 返回匹配记录和第一处匹配行。
+
+## 追溯与交接 CLI
+
+以下命令都只读写本地项目文件，不需要数据库、服务端或图形界面。
+
+```bash
+# 列出中断事务；检查、回滚或确认完成
+python -m bio_scroll transaction status ../bioscroll-project --json
+python -m bio_scroll transaction inspect ../bioscroll-project/experiments/<记录>.md --transaction-id <id> --json
+python -m bio_scroll transaction rollback ../bioscroll-project/experiments/<记录>.md --transaction-id <id> --dry-run
+python -m bio_scroll transaction complete ../bioscroll-project/experiments/<记录>.md --transaction-id <id> --apply
+
+# 台账预览与安全应用；--strict 要求台账已经干净
+python -m bio_scroll ledger check ../bioscroll-project --strict --json
+python -m bio_scroll ledger reconcile ../bioscroll-project --apply --json
+
+# 生成只读交接报告，不修改项目
+python -m bio_scroll handoff ../bioscroll-project --json
+```
 
 已有示例命令（只读仓库，不创建项目）：
 
