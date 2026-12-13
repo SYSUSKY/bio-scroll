@@ -24,6 +24,26 @@ if hasattr(sys.stdout, "reconfigure"):
 DEFAULT_OUTPUT = SOURCE_ROOT / "release-dist"
 PUBLIC_FILES = "scripts/release-files.txt"
 EXCLUDE_SUFFIXES = {".pyc", ".pyo", ".DS_Store"}
+# Paths that must never be distributed, even if someone adds them to the
+# whitelist by mistake. The whitelist decides what ships; this list vetoes.
+PRIVATE_DIRS = (
+    "records/",
+    "experiments/",
+    "plans/",
+    "data/",
+    "analysis/",
+    ".bioscroll/",
+    ".bioscroll-record.lock/",
+    "assets/institution/templates/",
+)
+PRIVATE_FILES = {
+    "lab-ledger.csv",
+    "data-manifest.json",
+    "references/institution/lab-inventory.local.md",
+    "assets/institution/templates",
+}
+PRIVATE_NAME_PARTS = {"id_rsa", "id_dsa", "id_ecdsa", "id_ed25519", ".netrc", ".git-credentials", "credentials.json"}
+PRIVATE_SUFFIXES = {".env", ".key", ".pem", ".p12", ".pfx", ".keystore"}
 ARCHIVE_FILE_MODE = 0o644
 PUBLIC_CONFIG = "{\n  \"institution\": \"示例机构\",\n  \"org_line\": \"\",\n  \"font_body\": \"宋体\",\n  \"font_heading\": \"宋体\",\n  \"size_body\": 12,\n  \"size_title\": 16,\n  \"line_spacing\": 1.5,\n  \"margin_cm\": {\n    \"top\": 2.54,\n    \"bottom\": 2.54,\n    \"left\": 3.17,\n    \"right\": 3.17\n  },\n  \"show_header\": false,\n  \"show_page_number\": false,\n  \"footer_text\": \"\",\n  \"templates_dir\": \"templates\",\n  \"extra_fields\": {}\n}\n"
 
@@ -38,6 +58,22 @@ def run(command: list[str], cwd: Path) -> None:
         raise RuntimeError(f"Command failed in {cwd}: {' '.join(command)}")
 
 
+def private_reason(name: str) -> str | None:
+    """Return why a whitelist entry is private, or None when it may ship."""
+    posix = name.replace("\\", "/").strip("/")
+    lowered = posix.lower()
+    filename = posix.rsplit("/", 1)[-1].lower()
+    if posix == "assets/institution/templates/.gitkeep":
+        return None
+    if posix in PRIVATE_FILES or any(posix == folder.rstrip("/") or posix.startswith(folder) for folder in PRIVATE_DIRS):
+        return "private lab data or templates are never distributed"
+    if lowered in PRIVATE_NAME_PARTS or filename in PRIVATE_NAME_PARTS or filename.startswith(".env"):
+        return "credential-like files are never distributed"
+    if any(filename.endswith(suffix) for suffix in PRIVATE_SUFFIXES):
+        return "credential-like files are never distributed"
+    return None
+
+
 def clean_copy(source: Path, destination: Path) -> None:
     names = (source / PUBLIC_FILES).read_text(encoding="utf-8").splitlines()
     destination.mkdir(parents=True, exist_ok=False)
@@ -45,6 +81,9 @@ def clean_copy(source: Path, destination: Path) -> None:
         rel = Path(name)
         if not name or rel.is_absolute() or ".." in rel.parts or not (source / rel).resolve().is_relative_to(source.resolve()):
             raise RuntimeError(f"Invalid release entry: {name}")
+        reason = private_reason(name)
+        if reason:
+            raise RuntimeError(f"Release whitelist entry is private ({reason}): {name}")
         if name.startswith("assets/institution/templates/") and rel.name != ".gitkeep":
             raise RuntimeError("Private templates are never distributed")
         source_path = source / rel

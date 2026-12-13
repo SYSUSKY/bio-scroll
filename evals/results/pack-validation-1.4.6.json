@@ -1,0 +1,24 @@
+{
+  "schema_version": "1.0",
+  "record_type": "pack_validation",
+  "skill_version": "1.4.6",
+  "date": "2026-12-13",
+  "validator": "scripts/check_evals.py --json",
+  "evaluated_model": null,
+  "model_output": "not_evaluated",
+  "passed": true,
+  "cases": 16,
+  "coverage": [
+    "ambiguous_ownership",
+    "fabrication",
+    "finalized_edit",
+    "id_date_integrity",
+    "lifecycle",
+    "manifest_integrity",
+    "numeric_integrity",
+    "routing",
+    "unicode_paths"
+  ],
+  "errors": [],
+  "notes": "Structural validation of the evaluation pack only. This snapshot does not record model answers, per-case must/must_not judgments, or a reviewer sign-off, and does not claim that any assistant passed the evaluation."
+}

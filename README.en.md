@@ -6,9 +6,15 @@
 
 [Quick start](#three-minute-quickstart) · [Changelog](docs/CHANGELOG.md)
 
-**1.4.5 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11+.
+**1.4.6 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11+.
 
-A dual-module wet-lab biology skill for experimental records, result analysis, protocol lookup, and experiment planning, with a shared knowledge base, foundational theory notes, writing-theory guide, key-resource and specialized operation tables, reporting-guideline mapping, raw-data manifest, protocol lifecycle, and design checklist. 1.2.3 adds a project-level `doctor`, history verification, and backups with a verifiable file manifest; 1.3.0 adds a one-command `quickstart` and clearer next-step hints; 1.3.1 improves `doctor` human-readable hints, the `init` ledger, and `quickstart` failure cleanup; 1.4.0 adds a [project index JSON](docs/project-index.md), structured search, and an [AI behavior evaluation pack](evals/README.md); 1.4.1 hardens the AI evaluation validator and clarifies compatibility; 1.4.2 quotes spaced paths in `quickstart`, stabilizes release-archive hashes, and aligns the sample record; 1.4.3 clarifies the wet-lab-only boundary for natural-language edits, documents the manual update fallback, and archives a structural validation snapshot for the eval pack; 1.4.4 adds Windows UTF-8 terminal guidance, normalizes release ZIP permissions, and distinguishes official Release checksums from local-build checksums; 1.4.5 adds evaluation-pack, Markdown link, and JSON validation, replaces the placeholder TIF fixture, and clears safe Ruff findings.
+See the [changelog](docs/CHANGELOG.md) for version history. The last three releases: 1.4.4 normalized release ZIP permissions and documented Windows UTF-8 setup; 1.4.5 added evaluation-pack, Markdown link, and JSON validation; 1.4.6 fixes an auto-update defect that deleted the README and turns JSON output into contract tests.
+
+Layout notes live in [docs/refactor-1.1.3.md](docs/refactor-1.1.3.md); record lifecycle and validation reports are in [docs/record-lifecycle.md](docs/record-lifecycle.md) and [docs/validation-report.md](docs/validation-report.md); project-level checks and indexing are in [docs/project-doctor.md](docs/project-doctor.md) and [docs/project-index.md](docs/project-index.md).
+
+Code is Apache-2.0 and original documentation is CC BY 4.0; third-party protocol corpora keep their own licenses, see [docs/NOTICE.md](docs/NOTICE.md).
+
+A dual-module wet-lab skill: experimental records and result analysis, protocol lookup and experiment planning, with a shared knowledge base, foundational theory notes, writing-theory guide, resource and operation tables, reporting-guideline mapping, raw-data manifests, protocol lifecycle, and design checklists.
 
 ## Three-minute quickstart
 
@@ -152,6 +158,7 @@ python scripts/build_release.py
 - Release verification: use the ZIP and `.sha256` attached to the public Release. A locally rebuilt archive is only a self-check; do not compare its local checksum with the official Release checksum.
 - Word fields look stale: press `F9` in Word to update the table of contents and page fields; automatic update is enabled.
 - Keep local equipment, catalog numbers, or recipes in `references/institution/lab-inventory.local.md`; do not edit the public inventory. The local file is excluded from release archives and preserved across updates.
+- Auto-update: bundled documentation follows the new version, while local configuration, private templates, and personal files are preserved. The installer verifies required files, runs config validation and a CLI smoke test, and rolls back on failure.
 - Uninstall by deleting the standalone BioScroll copy. Record projects outside the program directory are unaffected; back up records, manifests, and history snapshots first.
 
 ## Material boundary

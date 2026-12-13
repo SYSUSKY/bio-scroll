@@ -71,6 +71,19 @@ class Delivery(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "Release whitelist entry is missing"):
             build_release.clean_copy(source, self.root / "stage")
 
+    def test_release_rejects_private_whitelist_entries(self):
+        for name in ("records/", "references/institution/lab-inventory.local.md", "secrets.env", "lab-ledger.csv"):
+            with self.subTest(name=name):
+                source = self.root / name.replace("/", "_")
+                source.mkdir()
+                (source / "scripts").mkdir()
+                (source / "scripts" / "release-files.txt").write_text(f"{name}\n", encoding="utf-8")
+                target = source / name.rstrip("/")
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text("private", encoding="utf-8")
+                with self.assertRaisesRegex(RuntimeError, "is private"):
+                    build_release.clean_copy(source, source / "stage")
+
     def test_release_archive_is_deterministic(self):
         source = self.root / "src"
         source.mkdir()
@@ -115,13 +128,63 @@ class Delivery(unittest.TestCase):
         (live / "assets/institution/templates/local.docx").write_bytes(b"abc")
         (live / "references/institution/lab-inventory.local.md").write_text("local-only")
         (live / "record.md").write_text("note")
-        update_skill.install_skill(source, live)
+        unknown = update_skill.install_skill(source, live)
         self.assertEqual((live / "assets/institution/config.json").read_text(), "live")
         self.assertEqual((live / "assets/institution/templates/local.docx").read_bytes(), b"abc")
         self.assertEqual((live / "references/institution/lab-inventory.local.md").read_text(), "local-only")
         self.assertEqual((live / "VERSION").read_text(), "1.1.2rc1")
         self.assertEqual((live / "record.md").read_text(), "note")
+        self.assertEqual(unknown, ["record.md"])
         self.assertEqual(len(list(self.root.glob("live.backup-*"))), 1)
+
+    def test_update_refreshes_documentation_and_keeps_local_artifacts(self):
+        """A shipped README must survive an update; local build output must too."""
+        source, live = self.root / "src", self.root / "live"
+        joint = ("VERSION", "SKILL.md", "README.md", "README.en.md", "requirements.txt")
+        for root, text in ((source, "new"), (live, "old")):
+            root.mkdir()
+            for name in joint:
+                (root / name).write_text(text, encoding="utf-8")
+        (live / "release-dist").mkdir()
+        (live / "release-dist/local.zip").write_bytes(b"keep")
+        (live / "records").mkdir()
+        (live / "records/note.md").write_text("mine", encoding="utf-8")
+        update_skill.install_skill(source, live)
+        for name in joint:
+            self.assertEqual((live / name).read_text(encoding="utf-8"), "new", name)
+        self.assertEqual((live / "release-dist/local.zip").read_bytes(), b"keep")
+        self.assertEqual((live / "records/note.md").read_text(encoding="utf-8"), "mine")
+
+    def test_update_rolls_back_when_installed_cli_fails(self):
+        source, live = self.root / "src", self.root / "live"
+        joint = ("VERSION", "SKILL.md", "README.md", "README.en.md", "requirements.txt")
+        for root, text in ((source, "new"), (live, "old")):
+            root.mkdir()
+            for name in joint:
+                (root / name).write_text(text, encoding="utf-8")
+        (source / "bio_scroll").mkdir()
+        (source / "bio_scroll/__main__.py").write_text("raise SystemExit(3)\n", encoding="utf-8")
+        with self.assertRaisesRegex(RuntimeError, "CLI smoke test failed"):
+            update_skill.install_skill(source, live)
+        for name in joint:
+            self.assertEqual((live / name).read_text(encoding="utf-8"), "old", name)
+        self.assertFalse(list(self.root.glob("live.backup-*")))
+
+    def test_update_refuses_incomplete_stage_and_restores_target(self):
+        source, live = self.root / "src", self.root / "live"
+        source.mkdir()
+        live.mkdir()
+        (source / "VERSION").write_text("1.4.6", encoding="utf-8")
+        (source / "SKILL.md").write_text("new", encoding="utf-8")
+        for name in ("README.md", "README.en.md", "requirements.txt"):
+            (live / name).write_text("old", encoding="utf-8")
+        (live / "VERSION").write_text("1.4.5", encoding="utf-8")
+        (live / "SKILL.md").write_text("old", encoding="utf-8")
+        with self.assertRaisesRegex(RuntimeError, "missing required files"):
+            update_skill.install_skill(source, live)
+        self.assertEqual((live / "VERSION").read_text(encoding="utf-8"), "1.4.5")
+        self.assertEqual((live / "README.md").read_text(encoding="utf-8"), "old")
+        self.assertFalse(list(self.root.glob("live.backup-*")))
 
 
 if __name__ == "__main__":

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.4.6 — 2026-12-13
+
+- Fixed an auto-update defect that deleted root `README.md` and `README.en.md`: packaging exclusions and local-file preservation are now separate rules, so shipped documentation moves forward with the release.
+- The updater now verifies the staged release contains `VERSION`, `SKILL.md`, both READMEs, and `requirements.txt` before swapping directories, and restores the previous install when verification or the post-install smoke test fails.
+- Post-install checks run the config validator and the CLI (or a dependency-free import when `python-docx` is absent); preserved local files that are not part of the release are listed instead of deleted.
+- Added a whitelist veto: private data, templates, ledgers, and credential-like paths are rejected even if someone adds them to `scripts/release-files.txt`.
+- Added `tests/test_json_contracts.py`, which validates real `list`/`search`/`validate` JSON output against the bundled schemas, covering empty results, error results, Unicode paths, and documented issue codes.
+- CI now compiles `scripts` and `bio_scroll`, pins Ruff 0.17.7, and declares `contents: read` permissions.
+- README no longer accumulates release history; recent changes point to this changelog, and the dual-license split is stated explicitly.
+
 ## 1.4.5 — 2026-12-13
 
 - Added `scripts/check_links.py` and `scripts/check_json.py` to validate bundled Markdown relative links and JSON parseability before release and in CI.

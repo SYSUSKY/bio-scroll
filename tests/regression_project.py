@@ -88,23 +88,25 @@ def check_project_and_update(failures: list[str]) -> None:
         else:
             failures.append("Update helper extracted an archive member outside the target directory")
 
-    # 16c. Install excludes only root-level packaging files and keeps nested indexes.
+    # 16c. Install keeps shipped documentation and nested indexes, drops caches.
     with tempfile.TemporaryDirectory() as tmp:
         archive = Path(tmp) / "release.zip"
         with zipfile.ZipFile(archive, "w") as zf:
+            zf.writestr("bio-scroll/VERSION", "1.4.6")
             zf.writestr("bio-scroll/SKILL.md", "---\nname: bio-scroll\n---\n")
             zf.writestr("bio-scroll/README.md", "root readme")
-            zf.writestr("bio-scroll/CHANGELOG.md", "changelog")
+            zf.writestr("bio-scroll/README.en.md", "root readme en")
+            zf.writestr("bio-scroll/requirements.txt", "python-docx==1.2.0\n")
             zf.writestr("bio-scroll/references/foundations/README.md", "nested index")
             zf.writestr("bio-scroll/references/foundations/01-note.md", "note")
             zf.writestr("bio-scroll/references/foundations/__pycache__/x.pyc", "cache")
         source_root = updater.extract_skill_root(archive, Path(tmp) / "extracted")
         target = Path(tmp) / "installed" / "bio-scroll"
         updater.install_skill(source_root, target)
-        if (target / "README.md").exists():
-            failures.append("Update install kept the root README.md")
-        if (target / "CHANGELOG.md").exists():
-            failures.append("Update install kept the root CHANGELOG.md")
+        if not (target / "README.md").exists():
+            failures.append("Update install dropped the root README.md")
+        if not (target / "README.en.md").exists():
+            failures.append("Update install dropped the root README.en.md")
         if not (target / "references/foundations/README.md").exists():
             failures.append("Update install dropped the nested foundations README.md")
         if not (target / "references/foundations/01-note.md").exists():

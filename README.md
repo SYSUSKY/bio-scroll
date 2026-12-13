@@ -6,9 +6,13 @@
 
 [快速体验与升级说明](docs/PREVIEW.md) · [变更记录](docs/CHANGELOG.md)
 
-**1.4.5 · 稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11+。
+**1.4.6 · 稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11+。
 
-内部结构见 [docs/refactor-1.1.3.md](docs/refactor-1.1.3.md)。1.2.0 新增 [结构化校验报告](docs/validation-report.md) 与 [记录生命周期](docs/record-lifecycle.md)；1.2.3 新增 [项目级 doctor](docs/project-doctor.md)、历史快照校验和[带清单的备份恢复](docs/backup-verification.md)；1.3.0 新增 `quickstart` 首次体验和更清楚的下一步提示；1.3.1 优化 `doctor` 可读报告与提示、`init` 空台账和 `quickstart` 失败清理；1.4.0 新增[项目索引 JSON](docs/project-index.md)、结构化搜索和 [AI 行为评测包](evals/README.md)；1.4.1 加固 AI 评测校验器并修正兼容性说明；1.4.2 修正 `quickstart` 下一步命令的空格路径引用、稳定发布包字节哈希，并对齐示例记录表述；1.4.3 澄清湿实验语境下的文字自然化边界，补充自动升级不可用时的手动降级路径，并归档评测包结构校验记录；1.4.4 补充 Windows UTF-8 终端说明，规范发布包 ZIP 权限元数据，并区分官方 Release 校验值与本地构建结果；1.4.5 补齐评测包、Markdown 相对链接和 JSON 校验，替换占位 TIF fixture，并清理 Ruff 安全可修复项。
+版本变化见[变更记录](docs/CHANGELOG.md)。最近三版：1.4.4 规范发布包权限元数据并补充 Windows UTF-8 说明；1.4.5 增加评测包、Markdown 链接和 JSON 校验；1.4.6 修复自动升级删除 README 的缺陷，并把 JSON 输出纳入契约测试。
+
+内部结构见 [docs/refactor-1.1.3.md](docs/refactor-1.1.3.md)；记录生命周期与校验报告见 [docs/record-lifecycle.md](docs/record-lifecycle.md)、[docs/validation-report.md](docs/validation-report.md)；项目级检查与索引见 [docs/project-doctor.md](docs/project-doctor.md)、[docs/project-index.md](docs/project-index.md)。
+
+代码以 Apache-2.0 发布，原创文档以 CC BY 4.0 发布；第三方 Protocol 语料沿用各自许可证，见 [docs/NOTICE.md](docs/NOTICE.md)。
 
 ## 3 分钟体验
 
@@ -152,6 +156,7 @@ python scripts/build_release.py
 - 发布包校验：以公开 Release 附带的 ZIP 和 `.sha256` 为准；本地重新构建的压缩包只用于自检，不要把本地构建哈希与官方 Release 校验值直接比较。
 - 打开 Word 后目录或页码未更新：在 Word 中按 `F9` 更新域；脚本已开启打开时更新。
 - 需要保留本机设备、货号或配方：写入 `references/institution/lab-inventory.local.md`，不要改公共清单；该文件不进入发布包，升级时保留。
+- 自动升级：随包文档会随新版本更新，本地配置、私有模板和个人文件保留；安装前核对必需文件，安装后跑配置校验与 CLI 冒烟，失败会自动回滚。
 - 卸载：删除独立的 BioScroll 程序副本即可；放在程序目录之外的记录项目不受影响。删除前先备份仍在使用的记录、清单和历史快照。
 
 ## 材料边界

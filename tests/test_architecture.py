@@ -67,6 +67,7 @@ class Architecture(unittest.TestCase):
         self.assertIn("scripts/check_json.py", entries)
         self.assertIn("scripts/check_links.py", entries)
         self.assertIn("tests/test_evals.py", entries)
+        self.assertIn("tests/test_json_contracts.py", entries)
         self.assertIn("tests/test_project_index.py", entries)
         self.assertIn("tests/test_doctor.py", entries)
         self.assertIn("tests/test_quickstart.py", entries)

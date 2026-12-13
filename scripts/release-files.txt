@@ -158,6 +158,7 @@ tests/test_evals.py
 tests/test_project_index.py
 tests/test_quickstart.py
 tests/test_integrity.py
+tests/test_json_contracts.py
 tests/regression_support.py
 tests/regression_core.py
 tests/regression_export.py
