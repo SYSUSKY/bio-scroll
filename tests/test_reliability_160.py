@@ -90,10 +90,13 @@ class Traceability160Tests(TestCase):
 
     def test_ledger_reconcile_preserves_manual_fields(self):
         ledger = self.project / "lab-ledger.csv"
-        rows = list(csv.reader(ledger.read_text(encoding="utf-8-sig").splitlines()))
-        rows[1][6] = "records/wrong-path.md"
+        reader = csv.DictReader(io.StringIO(ledger.read_text(encoding="utf-8-sig")))
+        rows = list(reader)
+        rows[0]["文件路径"] = "records/wrong-path.md"
         output = io.StringIO(newline="")
-        csv.writer(output).writerows(rows)
+        writer = csv.DictWriter(output, fieldnames=reader.fieldnames)
+        writer.writeheader()
+        writer.writerows(rows)
         ledger.write_text(output.getvalue(), encoding="utf-8")
 
         plan = ledger_reconcile.plan_reconcile(self.project)
