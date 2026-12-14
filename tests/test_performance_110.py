@@ -1,13 +1,17 @@
 """Regression checks for the 1.10.0 performance and handoff work."""
 from __future__ import annotations
 
+import io
 import json
 import shutil
 import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
-from bio_scroll.records import ledger_reconcile, project
+from bio_scroll import cli
+from bio_scroll.records import handoff, ledger_reconcile, lifecycle, project
 from bio_scroll.records.project_snapshot import load_snapshot
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
@@ -73,3 +77,71 @@ class BenchmarkContractTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class HandoffBriefTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name) / "project"
+        project.init_project(self.root)
+        self.record = self.root / "experiments" / "record.md"
+        self.record.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(FIXTURES / "records/good-cell-culture.md", self.record)
+        shutil.copyfile(FIXTURES / "records/data-manifest.json", self.record.with_name("data-manifest.json"))
+        shutil.copytree(FIXTURES / "data", self.root / "data", dirs_exist_ok=True)
+        lifecycle.finalize(self.record, "Test", "Review")
+        self.data = self.root / "data" / "example-cell-culture.tif"
+
+    def test_verdict_follows_the_report_and_text_matches_json(self):
+        report = handoff.build_report(self.root)
+        self.assertTrue(report["passed"])
+        expected = "review" if report["summary"]["warnings"] else "ready"
+        self.assertEqual(report["brief"]["verdict"], expected)
+        text = handoff.brief_text(report)
+        self.assertLessEqual(len(text.splitlines()), 20)
+        for label in ("交接结论", "阻断项", "需人工确认", "建议动作"):
+            self.assertIn(label, text)
+        self.assertIn("可交接", text)
+
+    def test_blocked_verdict_groups_blockers_by_code(self):
+        self.data.write_bytes(b"tampered")
+        report = handoff.build_report(self.root)
+        self.assertFalse(report["passed"])
+        self.assertEqual(report["brief"]["verdict"], "blocked")
+        codes = {item["code"] for item in report["brief"]["blockers"]}
+        self.assertIn("HASH_MISMATCH", codes)
+        group = next(item for item in report["brief"]["blockers"] if item["code"] == "HASH_MISMATCH")
+        self.assertGreaterEqual(group["count"], 1)
+        self.assertTrue(group["paths"])
+        text = handoff.brief_text(report)
+        self.assertIn("不可交接", text)
+        self.assertIn("HASH_MISMATCH", text)
+        self.assertLessEqual(len(text.splitlines()), 20)
+
+    def test_summary_reuses_the_snapshot_instead_of_rescanning(self):
+        snapshot = load_snapshot(self.root)
+        with patch("bio_scroll.records.handoff.load_snapshot") as reload:
+            report = handoff.build_report(self.root, snapshot=snapshot)
+            handoff.brief_text(report)
+        reload.assert_not_called()
+        self.assertEqual(snapshot.transaction_index_builds, 1)
+
+    def test_cli_summary_exit_code_matches_json(self):
+        status, output = self._run("--summary")
+        self.assertEqual(status, 0)
+        self.assertIn("交接结论", output)
+        json_status, payload = self._run("--json")
+        self.assertEqual(json_status, status)
+        self.assertIn(json.loads(payload)["brief"]["verdict"], {"ready", "review"})
+
+        self.data.write_bytes(b"tampered")
+        broken, _ = self._run("--summary")
+        json_broken, _ = self._run("--json")
+        self.assertEqual(broken, 1)
+        self.assertEqual(json_broken, broken)
+
+    def _run(self, flag: str) -> tuple[int, str]:
+        buffer = io.StringIO()
+        with redirect_stdout(buffer), redirect_stderr(buffer):
+            status = cli.main(["handoff", str(self.root), flag])
+        return status, buffer.getvalue()
