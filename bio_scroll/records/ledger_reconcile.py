@@ -178,6 +178,7 @@ def plan_reconcile(
                 })
             continue
 
+        record = records[rid]
         record_path, fm = record.path, record.fm
         raw_path = values.get("文件路径", "")
         resolved = _resolve(root, ledger, raw_path)
