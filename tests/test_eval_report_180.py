@@ -65,6 +65,25 @@ class EvalReport180Tests(unittest.TestCase):
         self.assertEqual(set(comparison["fixed_failures"]), {case["id"] for case in self.data["cases"]})
         self.assertGreaterEqual(comparison["pass_rate_delta"], 0)
 
+    def test_compare_separates_uncertain_results_from_fixes(self):
+        failed = build_run(self.data, result="fail")
+        unsure = build_run(self.data, result="uncertain")
+        changed = compare(failed, unsure)
+        self.assertEqual(changed["fixed_failures"], [])
+        self.assertEqual(len(changed["unresolved_failures"]), len(self.data["cases"]))
+        changed = compare(unsure, failed)
+        self.assertEqual(changed["regressions"], changed["confirmed_failures"])
+        self.assertTrue(changed["regressions"])
+
+    def test_markdown_report_cannot_replace_its_input(self):
+        path = _write_run(build_run(self.data))
+        self.addCleanup(path.unlink, missing_ok=True)
+        before = path.read_bytes()
+        with redirect_stderr(io.StringIO()):
+            status = check_evals.main(["--results", str(path), "--report-md", str(path)])
+        self.assertEqual(status, 2)
+        self.assertEqual(before, path.read_bytes())
+
     def test_compare_flags_regression(self):
         baseline = build_run(self.data, result="pass")
         current = build_run(self.data, result="fail")

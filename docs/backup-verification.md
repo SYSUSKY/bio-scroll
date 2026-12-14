@@ -80,6 +80,10 @@ backup with 1.5.3 or later.
 refuses to run if the project already contains that name, so a user file cannot
 silently collide with the archive metadata.
 
+## Read-only handoff verification
+
+[Handoff](handoff.md) accepts an external archive with `--backup`. An unreadable or invalid archive returns `BACKUP_INVALID`. An archive that passes verification but differs from the project reports `BACKUP_OUTDATED` and fails under `--strict`.
+
 ## Related commands
 
 ```bash

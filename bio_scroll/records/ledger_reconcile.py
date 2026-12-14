@@ -10,7 +10,7 @@ from pathlib import Path
 from bio_scroll.core.frontmatter import RECORD_ID, parse_frontmatter
 from bio_scroll.core.lifecycle import atomic_write_bytes
 from bio_scroll.records.project_snapshot import ProjectSnapshot, load_snapshot
-from bio_scroll.records.workspace import LEDGER_HEADER, LEDGER_NAME
+from bio_scroll.records.workspace import LEDGER_HEADER, LEDGER_NAME, project_lock
 
 PROTECTED_FIELDS = {"备注"}
 SYNC_FIELDS = ("日期", "实验类型", "实验人", "状态")
@@ -76,11 +76,25 @@ def plan_reconcile(
     ledger = root / LEDGER_NAME
     if snapshot is None:
         snapshot = load_snapshot(root)
+    conflicts: list[dict[str, object]] = [
+        {**error, "record_id": ""} for error in snapshot.errors
+    ]
     records: dict[str, tuple[Path, dict[str, str]]] = {}
-    for cached in snapshot.records:
-        rid = (cached.fm.get("record_id") or "").strip()
-        if RECORD_ID.fullmatch(rid):
-            records[rid] = (cached.path, cached.fm)
+    duplicates: set[str] = set()
+    for rid, matches in snapshot.records_by_id.items():
+        if not RECORD_ID.fullmatch(rid):
+            continue
+        if len(matches) > 1:
+            duplicates.add(rid)
+            paths = [record.relative_path for record in matches]
+            conflicts.append({
+                "code": "LEDGER_DUPLICATE_ID", "record_id": rid,
+                "message": f"Duplicate record ID {rid}: " + ", ".join(paths),
+                "location": paths[0], "paths": paths,
+            })
+            continue
+        record = matches[0]
+        records[rid] = (record.path, record.fm)
 
     header, rows, has_bom, newline = _read_ledger(ledger)
     ledger_bytes = ledger.read_bytes() if ledger.is_file() else b""
@@ -90,7 +104,6 @@ def plan_reconcile(
     duplicate_header = sorted({name for name in header if header.count(name) > 1})
 
     changes: list[dict[str, object]] = []
-    conflicts: list[dict[str, object]] = []
     unknown_rows: list[dict[str, str]] = []
     ledger_ids: set[str] = set()
     seen: set[str] = set()
@@ -133,6 +146,8 @@ def plan_reconcile(
         seen.add(rid)
         ledger_ids.add(rid)
 
+        if rid in duplicates:
+            continue
         if rid not in records:
             unknown_rows.append({"record_id": rid, "row": row_number, "status": values.get("状态", "")})
             if values.get("状态", "").strip() != "取消":
@@ -221,12 +236,20 @@ def plan_reconcile(
 
 
 def apply_reconcile(root: Path, plan: dict[str, object], *, backup: bool = True) -> Path | None:
-    """Apply only safe reconciliation changes; conflicts must remain unresolved."""
-    conflicts = plan["conflicts"]
-    if conflicts:
-        raise ValueError("LEDGER_RECONCILE_CONFLICT: resolve conflicts before applying the ledger")
-
+    """Recheck both sides of a plan with the project write lock held."""
     root = root.expanduser().resolve()
+    with project_lock(root):
+        if plan["conflicts"]:
+            raise ValueError("LEDGER_RECONCILE_CONFLICT: resolve conflicts before applying the ledger")
+        current = plan_reconcile(root, sync_record_fields=bool(plan["sync_record_fields"]))
+        if current != plan:
+            raise ValueError("LEDGER_RECONCILE_STALE: the ledger or records changed after planning")
+        return _write_ledger(root, current, backup=backup)
+
+
+def _write_ledger(root: Path, plan: dict[str, object], *, backup: bool) -> Path | None:
+    if not plan["changes"]:
+        return None
     ledger = Path(plan["ledger"])
     current_bytes = ledger.read_bytes() if ledger.is_file() else b""
     if str(plan.get("ledger_sha256", "")) != _sha256_bytes(current_bytes):
@@ -242,13 +265,13 @@ def apply_reconcile(root: Path, plan: dict[str, object], *, backup: bool = True)
         if rid:
             by_id[rid] = row
 
+    records = {item["record_id"]: item for item in plan["records"]}
     new_ids: list[str] = []
     for change in plan["changes"]:
         rid = change["record_id"]
         field = change["field"]
         if change["type"] == "add":
             new_row = [""] * len(header)
-            records = {item["record_id"]: item for item in plan["records"]}
             record = records[rid]
             fm_path = root / record["path"]
             fm, _ = parse_frontmatter(fm_path.read_text(encoding="utf-8"))

@@ -8,11 +8,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from bio_scroll.core.frontmatter import RECORD_ID
 from bio_scroll.records import doctor, ledger_reconcile
 from bio_scroll.records.association import scan_manifests
 from bio_scroll.records.handoff import build_report
 from bio_scroll.records.history_chain import project_chain
 from bio_scroll.records.project_snapshot import load_snapshot
+from scripts import benchmark_project
 
 ROOT = Path(__file__).resolve().parents[1]
 RECORD = """---
@@ -63,6 +65,14 @@ class Reliability170Tests(unittest.TestCase):
         ]
         self.assertEqual(len(keys), len(set(keys)))
 
+    def test_benchmark_ids_are_valid_and_unique_at_scale(self):
+        identities = [benchmark_project._identity(n) for n in range(1, 10001)]
+        self.assertEqual(len({rid for rid, _ in identities}), 10000)
+        for rid, date in identities:
+            match = RECORD_ID.fullmatch(rid)
+            self.assertIsNotNone(match)
+            self.assertEqual(match[1], date.replace("-", ""))
+
     def test_benchmark_smoke_report_is_valid(self):
         out = Path(self.temp.name) / "benchmark.json"
         completed = subprocess.run(
@@ -71,6 +81,8 @@ class Reliability170Tests(unittest.TestCase):
                 str(ROOT / "scripts" / "benchmark_project.py"),
                 "--records",
                 "5",
+                "--history-every",
+                "2",
                 "--runs",
                 "1",
                 "--out",
@@ -87,6 +99,9 @@ class Reliability170Tests(unittest.TestCase):
         self.assertEqual(report["schema_version"], "1.0")
         scale = report["scales"][0]
         self.assertEqual(scale["records"], 5)
+        self.assertTrue(report["includes_discovery"])
+        self.assertEqual(scale["manifests"], 2)
+        self.assertEqual(scale["snapshots"], 2)
         commands = {item["command"]: item for item in scale["commands"]}
         self.assertEqual(set(commands), {"list", "search", "doctor", "history", "handoff"})
         for item in commands.values():

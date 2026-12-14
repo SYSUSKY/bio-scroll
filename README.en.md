@@ -77,6 +77,7 @@ You can also start from [docs/PREVIEW.md](docs/PREVIEW.md); keep every record pr
 - Generate and verify a raw-data manifest with file role, path, type, size, SHA-256, and processed-file provenance.
 - Run project-level `doctor` to check record IDs and dates, duplicate IDs, final markers, history snapshots, manifest association, the ledger, and orphaned artifacts. `--deep` verifies manifest file size and SHA-256; `--strict` promotes warnings to errors.
 - Write `backup-manifest.json` into new backups and verify every file's size and SHA-256 on restore; backups without a manifest still restore through the compatibility path, but only with an explicit `restore --allow-legacy`.
+- Compare an existing external ZIP with the project using `python -m bio_scroll handoff <project> --backup <archive.zip> --strict --json`. This reads both inventories without extracting the archive.
 - Export record, resource, specialized-table, design, and manifest metadata as JSON or CSV for later ledger or analysis use.
 - Keep records, analysis, raw data, protocols, and materials traceable through a lightweight project layout and ID convention.
 - Emit a stable project index with `list --json` and structured search results with `search --json` for scripts, agents, and external tools.

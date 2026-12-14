@@ -193,6 +193,7 @@ tests/test_project_snapshot_170.py
 tests/test_project_index_170.py
 tests/test_reliability_170.py
 tests/test_reliability_171.py
+tests/test_local_integrity.py
 tests/test_quickstart.py
 tests/test_reliability_153.py
 tests/test_reliability_154.py

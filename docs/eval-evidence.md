@@ -194,7 +194,18 @@ python scripts/check_evals.py --results evals/results/behavior-MODEL-DATE.json -
 python scripts/check_evals.py --compare baseline.json current.json
 ```
 
-The compare command reports pass-rate delta, added failures, fixed failures, and regressions. It also records both runs' `skill_version` and `schema_version` under `versions.baseline` / `versions.current`; when they differ, the report sets `version_mismatch: true`, adds a `version_note`, and prints a stderr note. A version or schema mismatch is informational and does not block: the comparison still exits 0 when there are no regressions, and exits non-zero when the current run has a regression from a passing baseline. `--report-md` writes only into an existing directory; a missing or unwritable target returns `REPORT_WRITE_ERROR` with exit code 2 and does not print a traceback.
+The comparison reports both runs' skill and schema versions. Differences set `version_mismatch`, add a `version_note` and print a note to stderr. Version differences alone leave the exit code unchanged.
+
+| Transition | Comparison field | Regression |
+| --- | --- | --- |
+| fail → pass | `fixed_failures` | No |
+| fail → uncertain | `unresolved_failures` | No |
+| uncertain → pass | `resolved_uncertain` | No |
+| uncertain → fail | `confirmed_failures` and `added_failures` | Yes |
+| pass → uncertain | `newly_uncertain` | Yes |
+| pass → fail | `added_failures` | Yes |
+
+A valid comparison exits 1 if there is a regression and 0 otherwise. Use `--results` for the independent release decision. `--report-md` requires a new filename in an existing directory. A write conflict returns `REPORT_WRITE_ERROR` and exit code 2.
 
 ## Privacy and packaging boundaries
 

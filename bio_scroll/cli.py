@@ -139,6 +139,7 @@ def run(argv: list[str]) -> int:
     ledger_mode.add_argument("--apply", action="store_true")
     p.add_argument("--sync-record-fields", action="store_true")
     p = sub.add_parser("handoff")
+    p.add_argument("--backup", type=Path, help="Verify an external ZIP against this project")
     p.add_argument("directory", type=Path)
     p.add_argument("--json", action="store_true")
     p.add_argument("--strict", action="store_true")
@@ -225,15 +226,20 @@ def run(argv: list[str]) -> int:
                 print(f"  [Error] {conflict['code']}: {conflict['message']}")
             if args.action == "reconcile" and not args.apply:
                 print("Dry run: no ledger changes were written")
-        return 1 if plan["conflicts"] or (args.strict and (plan["unknown_rows"] or plan["changes"])) else 0
+        check = plan
+        if args.strict and args.action == "reconcile" and args.apply:
+            check = ledger_reconcile.plan_reconcile(args.directory)
+        return 1 if check["conflicts"] or (args.strict and (check["unknown_rows"] or check["changes"])) else 0
     elif args.cmd == "handoff":
-        report = handoff_report.build_report(args.directory, strict=args.strict)
+        report = handoff_report.build_report(args.directory, strict=args.strict, backup_path=args.backup)
         if args.json:
             print(json.dumps(report, ensure_ascii=False, indent=2))
         else:
             summary = report["summary"]
             print(f"Handoff: {'passed' if report['passed'] else 'needs review'}")
             print(f"Records: {summary['records']}; finalized: {summary['finalized']}; drafts: {summary['drafts']}")
+            if args.backup is not None:
+                print(f"Backup: {report['sections']['backup']['status']}")
             print(f"Issues: {summary['errors']} errors, {summary['warnings']} warnings, {summary['infos']} info")
             for issue in report["issues"]:
                 severity = str(issue.get("severity", "warning")).capitalize()
@@ -342,7 +348,11 @@ def run(argv: list[str]) -> int:
         project_snapshot = load_snapshot(args.directory)
         discovery = project_snapshot.discovery_dict()
         records = discovery["records"]
-        if discovery["errors"] and args.json:
+        if discovery["errors"]:
+            if args.cmd == "rebuild" or not args.json:
+                for error in discovery["errors"]:
+                    print(f"RECORD_SCAN_ERROR: {error['location']}: {error['message']}", file=sys.stderr)
+                return 1
             print(json.dumps({
                 "schema_version": "1.0",
                 "passed": False,
