@@ -163,18 +163,15 @@ class Migration200(unittest.TestCase):
             "\n".join((*REQUIRED, *official_files, "scripts/release-files.txt")) + "\n",
             encoding="utf-8",
         )
+        # Hash the bytes on disk, not the source literals: Windows text mode
+        # writes CRLF, and the updater compares real file bytes.
+        official = {
+            relative: hashlib.sha256((target / relative).read_bytes()).hexdigest()
+            for relative in (*REQUIRED, *official_files, "scripts/release-files.txt")
+        }
         (target / "tests/test_modified.py").write_text("# local edit must survive\n", encoding="utf-8")
         (target / "README.md").write_text("locally modified readme\n", encoding="utf-8")
         (target / "local-record.md").write_text("local-only content\n", encoding="utf-8")
-        official = {
-            relative: hashlib.sha256(content.encode("utf-8")).hexdigest()
-            for relative, content in official_files.items()
-        }
-        official.update({
-            relative: hashlib.sha256((target / relative).read_bytes()).hexdigest()
-            for relative in (*REQUIRED, "scripts/release-files.txt")
-        })
-        official["README.md"] = hashlib.sha256(b"official readme\n").hexdigest()
         return target, official
 
     def test_legacy_manifest_is_available_and_well_formed(self):
