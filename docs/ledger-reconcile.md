@@ -28,7 +28,8 @@ A reconciliation may safely add a missing ledger row or correct a path that reso
 - Unknown rows, duplicate IDs, malformed IDs, duplicate headers, header-only rows, and row widths that differ from the header block `--apply` with stable `LEDGER_*` codes.
 - A path that resolves to a different existing record is reported as `LEDGER_PATH_CONFLICT`; BioScroll does not silently rewrite it to the current record.
 - Date, experiment type, recorder, and status differences remain conflicts unless `--sync-record-fields` is explicitly supplied.
-- The plan records `ledger_sha256`. If the ledger changes between planning and `--apply`, the command returns `LEDGER_RECONCILE_STALE` instead of applying an old plan.
+- A scan with unreadable Markdown or duplicate record IDs blocks application. The report includes each conflicting path.
+- Application checks the ledger digest and recomputes the plan while holding the project lock. A changed plan returns `LEDGER_RECONCILE_STALE`. Each CLI invocation creates a fresh plan. A previous preview does not authorize an older plan.
 
 ## Line endings and backups
 

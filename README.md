@@ -46,6 +46,9 @@ python -m bio_scroll ledger reconcile ../bioscroll-project --apply --json
 
 # 生成只读交接报告，不修改项目
 python -m bio_scroll handoff ../bioscroll-project --json
+
+# 对照项目核验已有的外部备份，不解压、不写回
+python -m bio_scroll handoff ../bioscroll-project --backup ../project.zip --strict --json
 ```
 
 已有示例命令（只读仓库，不创建项目）：

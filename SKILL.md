@@ -99,20 +99,11 @@ description: 面向生物学湿实验的实验记录、结果分析、Protocol �
 ## 流程 C：台账与汇编
 
 - 记录编号 `LAB-YYYYMMDD-NN` 由 `new_record.py` 自动生成，只进台账，不进 Word 正文。
-- 1.5.2 起，项目内不同子目录共用根目录台账和编号。恢复历史版本作对照时省略 `--out`，避免把同编号副本当作新记录。导出前选择未使用的文件名，保留原有数据与导出结果。
-- 1.5.3 起，备份先写临时 ZIP 并校验后原子发布；重建清单遇到空结果不会覆盖旧文件；创建记录时若台账写入失败会删除本次记录；`doctor` 会检查台账路径、状态、重复编号和重复 front-matter 字段。恢复无 `backup-manifest.json` 的旧归档必须显式使用 `restore --allow-legacy`。
-- 1.5.4 起，JSON/Word 导出前复核定稿标记与清单漂移；`manifest link` 可把记录关联到匹配清单；doctor 报告会提示未关联清单；单份记录读取失败不会中断整个项目扫描；批量 CSV 导出先暂存、成功后整批提交。
-- 1.5.5 起，清单关联同时校验条目归属、样本归属和样本编号；doctor 会报告损坏、缺 `entries` 或缺 `record_id` 的清单；清单预演给出逐行 diff；升级预演单独列出被移除且本地改过的官方文件；旧归档恢复时提示复核遗留锁/事务目录。
-- 1.6.0 起，`transaction` 只读检查中断事务并支持显式回滚或确认完成；`ledger reconcile` 先 dry-run、只应用无冲突变更并保护备注/自定义列；`manifest refresh` 保留人工字段、阻断定稿记录直接刷新；`handoff` 输出只读交接汇总，覆盖历史链、台账、清单、待复核记录和孤立 sidecar。
-- 1.6.1 起，`transaction rollback` 在活动记录、marker 或清单偏离前态/后态时返回 `TRANSACTION_CONFLICT` 并拒绝写入；事务和历史链按原始字节校验，CRLF 记录可正常 inspect/complete/回滚；台账保留原行尾与行序，行宽异常、路径冲突和陈旧计划阻断 `--apply`；`manifest refresh` 支持 `--json`、默认阻断未解析样本并提供 `--allow-unresolved`；`handoff` 补齐严重级别、备份、未解析样本、外链与扫描范围。
-- 1.7.0 起，一次命令内共享只读项目快照，`list`、`search`、`doctor`、历史链、台账、清单和交接报告不重复扫描/读取同一 Markdown；搜索返回匹配位置、匹配词和上下文，支持 `--context`、`--limit`、`--case-sensitive`；本地基准脚本覆盖 100 / 1,000 / 10,000 条记录的耗时、内存和读盘次数。
-- 1.7.1 起，目录级校验和台账重建复用同一快照的标题缓存；基准报告同时记录清单数和历史快照数；项目目录说明明确不写持久化搜索索引或数据库。
-- 1.8.0 起，AI 行为评测使用 criterion 级证据链：稳定 criterion ID、输入/输出片段引用、评审人与环境、评审状态，以及校验器重算的通过率、风险分类率、数值/单位保留率、归属歧义保留率和路由准确率；本地报告和两次运行对比均为只读 CLI 输出。
-- 1.8.1 起，校验器要求用例结论与 criterion 证据一致（pass 不可覆盖 fail/uncertain），`release_ok: true` 必须同时满足 `review.status: confirmed` 和全部证据 `review_status: confirmed`；输入片段在省略行号时也必须在用例输入中可查；`--report-md` 写入失败返回 `REPORT_WRITE_ERROR` 与退出码 2。
-- 1.8.2 起，schema 1.0 旧行为记录只读可比较，但不能再声明 `release_ok: true`；数值用例必须提供与用例定义等量的 `quantities`，结论为 `pass` 时所有数量必须保留；评审者可在硬门槛已满足时用 `release_hold_reason` 主动暂缓发布。
-- 1.8.3 起，评测运行校验评审人与顶层评审人一致，`date`/`reviewed_at` 不得为未来日期，引用 `source` 限定为 `case.input` / `model_output`，同一用例内重复 `criterion_id` 会被拦截；新增错误码注册表与防漂移测试，管道关闭时 CLI 不再打印堆栈。
-- 1.9.0 起，错误码集中登记到 `core/codes.py` 并与源码、文档三向对齐；项目级命令对缺失目录统一返回 `PROJECT_NOT_FOUND` 与退出码 1；两次运行对比标注两侧 `skill_version`/`schema_version`，跨版本只提示 `version_mismatch` 不阻断；计划与清单初始化的日期、来源、冲突错误均携带稳定错误码。
-- 1.9.1 起，记录级命令收到目录目标时统一返回 `RECORD_REQUIRED` 与退出码 1，缺失文件仍为 `FILE_NOT_FOUND`；错误码注册表纳入 `FINALIZATION_BLOCKED`，扫描兼容单引号，并补齐 CLI 信封码与遗留纯文本退出的文档口径。
+- 同一项目共用根目录台账。恢复历史版本做对照时保留默认输出位置，避免将副本当成新记录。导出前使用新文件名。
+- 台账校对先运行 `ledger check <项目> --strict --json`。用 `ledger reconcile <项目> --dry-run` 查看差异。先处理重复编号、路径冲突和读取失败，核对后再用 `--apply`。保留人工备注和自定义列。
+- 遇到未完成事务，先用 `transaction status` 和 `transaction inspect` 核对记录、定稿标记和快照。发现 `TRANSACTION_CONFLICT` 时停止自动恢复，详见 [事务恢复](docs/transactions.md)。
+- 交接用 `handoff <项目> --json`。已有外部备份时加 `--backup <备份.zip> --strict`，确认 `sections.backup.status` 为 `verified`。旧版无清单的归档仅在人工核对后使用 `restore --allow-legacy`。
+- 维护说明见 [评测证据](docs/eval-evidence.md)、[错误码](docs/error-codes.md) 和 [变更记录](docs/CHANGELOG.md)。
 - 台账 `lab-ledger.csv` 字段：记录编号、日期、实验类型、实验名称、实验人、状态、文件路径、备注。
 - 汇编：
 

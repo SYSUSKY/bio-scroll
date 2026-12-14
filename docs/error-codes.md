@@ -57,7 +57,7 @@ it belongs to this family even though it does not use the `FINAL_` prefix.
 | `LEDGER_MISSING` | Records exist but no `lab-ledger.csv` was found. |
 | `LEDGER_MULTIPLE` | More than one ledger was found in the project. |
 | `LEDGER_READ_ERROR` | The ledger cannot be decoded or read. |
-| `LEDGER_DUPLICATE_ID` | The same record ID appears in more than one ledger row. |
+| `LEDGER_DUPLICATE_ID` | Multiple live records or ledger rows share a record ID. |
 | `LEDGER_FIELD_CONFLICT` | A ledger field conflicts with the matching record. |
 | `LEDGER_DATE_MISMATCH` | The ledger date disagrees with the record experiment date. |
 | `LEDGER_STATUS_MISMATCH` | The ledger status disagrees with the record status. |
@@ -104,7 +104,7 @@ it belongs to this family even though it does not use the `FINAL_` prefix.
 
 | Code | Meaning |
 | --- | --- |
-| `TRANSACTION_CONFLICT` | The live record, marker, or manifest matches neither the pre-state nor the intended state; no automatic action is taken. |
+| `TRANSACTION_CONFLICT` | The live state conflicts with recovery, or the saved revision or marker failed verification. |
 | `TRANSACTION_MANIFEST_MISSING` | The committed transaction manifest is absent. |
 | `TRANSACTION_MANIFEST_INVALID` | The committed transaction manifest is malformed. |
 | `TRANSACTION_PENDING` | An unfinished transaction remains open. |

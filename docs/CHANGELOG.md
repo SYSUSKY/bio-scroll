@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Share in-memory record and transaction indexes within each command. Handoff reuses the history and manifest checks and can verify an external ZIP with `--backup`.
+- Verify revision bytes and saved markers before recovery. Support completion after an interrupted amendment and synchronize the ledger.
+- Protect manifest inputs, refuse ambiguous ledger updates, and stop validation and rebuild on incomplete scans.
+- Generate valid IDs across benchmark dates, include discovery in timing, and add optional history and manifest fixtures.
+- Separate uncertain results from confirmed fixes and prevent Markdown reports from overwriting existing files.
+
 ## 1.9.1 — 2026-12-14
 
 - Record-level commands (`history`, `snapshot`, `finalize`, `amend`, `restore-record`, `export --record`, `manifest init --record`) now reject a directory target with `RECORD_REQUIRED` and exit code 1, matching the existing `transaction` behavior. A missing file still returns `FILE_NOT_FOUND`, so automation can distinguish "wrong target type" from "target absent".
