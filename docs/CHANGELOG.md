@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.0 — 2026-12-15 · Release integrity minor
+
+- Fix the source archive so it includes `.github/actions/test-python/action.yml`, the local composite Action referenced by `.github/workflows/ci.yml`. The 2.0.2 and 2.0.3 source archives omitted this file, so an extracted source tree could not run the workflow as shipped.
+- Make `scripts/release_check.py` require the composite Action in the source archive, and add a regression test that every `uses: ./...` reference in the workflow is present in `scripts/source-release-files.txt`.
+- Correct `docs/package-boundary.md`: the build emits three artifacts (Agent, source, and compatibility copy), not "both".
+- No runtime code, record format, package-boundary contract, migration, or updater behavior changes. The packaged suite covers 347 tests. Behavior status is unchanged: `bench/study-status.json` remains `not_evaluated`, with the behavior gate `hold`.
+
 ## 2.0.3 — 2026-12-15 · CI patch
 
 - Move the macOS Agent archive build into the single `test-macos` job, after the Python 3.11–3.15 checks. Run that job on `macos-26` (Apple Silicon, the current GitHub-hosted macOS image) and keep the `build` matrix on Ubuntu and Windows only. A separate macOS build job no longer competes with `test-macos` for the constrained Apple Silicon runner pool.

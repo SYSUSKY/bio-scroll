@@ -1,8 +1,8 @@
-# Migration to BioScroll 2.0.3
+# Migration to BioScroll 2.1.0
 
 ## What changes
 
-BioScroll 2.0.x changes release packaging and evaluation contracts, not the meaning of an experimental record.
+BioScroll 2.x changes release packaging and evaluation contracts, not the meaning of an experimental record.
 
 - The default install/update archive is now the minimal `agent.zip`; the former mixed `release.zip` has been replaced by separate Agent and source artifacts.
 - Tests, legacy evals, the independent bench, oracles, verifiers, and development caches are no longer part of a new Agent payload.
@@ -48,6 +48,6 @@ The importer does not invent timestamps beyond the legacy review date, execution
 
 ## Evaluation status at migration
 
-The 2.0.x line is engineering-stable for packaging and regression behavior; 2.0.3 is a CI patch on 2.0.2 and does not change runtime or migration behavior. It is not a behavior-validated release: no real task set has been supplied or frozen, and no real model rollout has been executed. `bench/study-status.json` records zero executed runs and the behavior release gate as hold.
+The 2.x line is engineering-stable for packaging and regression behavior; 2.1.0 is a release-integrity minor on 2.0.3 and does not change runtime or migration behavior. It fixes the source archive's missing local CI Action and the package-boundary wording. It is not a behavior-validated release: no real task set has been supplied or frozen, and no real model rollout has been executed. `bench/study-status.json` records zero executed runs and the behavior release gate as hold.
 
 A software release can be reviewed for packaging and regression correctness while the behavior claim remains unevaluated. Do not describe this stable packaging release as having passed a behavior matrix.
