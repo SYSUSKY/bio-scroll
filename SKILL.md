@@ -2,7 +2,7 @@
 name: bio-scroll
 license: "Apache-2.0 AND CC-BY-4.0"
 metadata:
-  version: "1.9.3"
+  version: "1.10.0"
 description: 面向生物学湿实验的实验记录、结果分析、Protocol 检索与实验计划。用于把纸质笔记、语音、照片和仪器导出整理成实验记录或记录本，补写和修订记录；校验关键资源、原始数据、manifest 与 SHA-256，导出 JSON/CSV 元数据；分析 Western blot、qPCR、流式、ELISA、ELISpot、IHC/IF、多重组化染色、Co-IP、显微成像、细胞、动物、电镜、克隆、蛋白纯化或细胞功能实验的结果与失败原因；检索和管理 Protocol 版本，设计分组、对照、重复、盲法和统计安排，撰写预实验方案或教学 SOP；查询湿实验知识库、基础理论笔记及 MIQE/MIFlowCyt/ARRIVE/REMBI/MDAR 报告项。仅用于湿实验；纯生信分析、临床病历、论文方法学写作、与湿实验无关的通用写作，以及脱离实验记录语境的去 AI 痕迹任务不使用。
 ---
 
@@ -102,7 +102,7 @@ description: 面向生物学湿实验的实验记录、结果分析、Protocol �
 - 同一项目共用根目录台账。恢复历史版本做对照时保留默认输出位置，避免将副本当成新记录。导出前使用新文件名。
 - 台账校对先运行 `ledger check <项目> --strict --json`。用 `ledger reconcile <项目> --dry-run` 查看差异。先处理重复编号、路径冲突和读取失败，核对后再用 `--apply`。保留人工备注和自定义列。
 - 遇到未完成事务，先用 `transaction status` 和 `transaction inspect` 核对记录、定稿标记和快照。发现 `TRANSACTION_CONFLICT` 时停止自动恢复，详见 [事务恢复](docs/transactions.md)。
-- 交接用 `handoff <项目> --json`。已有外部备份时加 `--backup <备份.zip> --strict`，确认 `sections.backup.status` 为 `verified`。旧版无清单的归档仅在人工核对后使用 `restore --allow-legacy`。
+- 交接用 `handoff <项目> --json`；只要一句话结论时用 `handoff <项目> --summary`（≤20 行中文摘要，阻断项按错误码归类）。已有外部备份时加 `--backup <备份.zip> --strict`，确认 `sections.backup.status` 为 `verified`。旧版无清单的归档仅在人工核对后使用 `restore --allow-legacy`。
 - 维护说明见 [评测证据](docs/eval-evidence.md)、[错误码](docs/error-codes.md) 和 [变更记录](docs/CHANGELOG.md)。
 - 台账 `lab-ledger.csv` 字段：记录编号、日期、实验类型、实验名称、实验人、状态、文件路径、备注。
 - 汇编：

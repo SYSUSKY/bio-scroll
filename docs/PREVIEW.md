@@ -75,7 +75,7 @@ python -m bio_scroll search ../bioscroll-demo "WB" --json > ../project-search.js
 
 The contracts are documented in [docs/project-index.md](project-index.md) and in `assets/project-index.schema.json` plus `assets/project-search.schema.json`. These commands do not replace `doctor`: `manifest_exists` only checks presence, not ownership, hashes, or sizes.
 
-The local benchmark script `scripts/benchmark_project.py` generates anonymous synthetic records and measures read-only list, search, doctor, history-chain, and handoff scans. Its report records elapsed time, allocation peak, RSS when available, read counts, cache hits, manifest count, and history-snapshot count. It runs entirely on local files; BioScroll does not write a persistent search index or database.
+The local benchmark script `scripts/benchmark_project.py` generates anonymous synthetic records and measures read-only list, search, doctor, history-chain, and handoff scans. Its report records elapsed time per run, whole-command CLI wall clock, allocation peak, RSS when available, read counts, cache hits, manifest, snapshot and transaction counts, and the transaction-index counters, together with the interpreter, CPU, disk type and git commit needed to reproduce the run. It runs entirely on local files; BioScroll does not write a persistent search index or database.
 
 New backups contain `backup-manifest.json`. Restore verifies every member's size and SHA-256 before copying; a missing member, tampering, or an unsafe path is rejected. Older backups without a manifest still use the compatibility path, but require an explicit `restore --allow-legacy`. Archives are not encrypted; protect them like the source data.
 

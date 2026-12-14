@@ -140,6 +140,15 @@ class HandoffBriefTests(unittest.TestCase):
         self.assertEqual(broken, 1)
         self.assertEqual(json_broken, broken)
 
+    def test_json_wins_when_both_flags_are_given(self):
+        buffer = io.StringIO()
+        with redirect_stdout(buffer), redirect_stderr(buffer):
+            status = cli.main(["handoff", str(self.root), "--summary", "--json"])
+        self.assertEqual(status, 0)
+        payload = json.loads(buffer.getvalue())
+        self.assertIn("brief", payload)
+        self.assertIn("sections", payload)
+
     def _run(self, flag: str) -> tuple[int, str]:
         buffer = io.StringIO()
         with redirect_stdout(buffer), redirect_stderr(buffer):

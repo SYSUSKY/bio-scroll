@@ -7,7 +7,7 @@ authors:
   - name: "SYSUSKY BioScroll contributors"
 repository-code: "https://github.com/SYSUSKY/bio-scroll"
 url: "https://github.com/SYSUSKY/bio-scroll"
-version: "1.9.3"
+version: "1.10.0"
 date-released: "2026-12-14"
 license: "Apache-2.0"
 keywords:

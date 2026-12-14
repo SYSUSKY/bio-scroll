@@ -216,3 +216,8 @@ tests/regression_knowledge.py
 tests/regression_content.py
 tests/test_lifecycle.py
 tests/test_validation_report.py
+tests/test_performance_110.py
+tests/fixtures/benchmarks/benchmark-1.0.sample.json
+tests/fixtures/benchmarks/benchmark-1.1.sample.json
+evals/results/pack-validation-1.10.0.json
+docs/benchmarks/performance-1.10.0.md

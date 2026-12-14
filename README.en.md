@@ -6,7 +6,7 @@
 
 [Quick start](#three-minute-quickstart) · [Changelog](docs/CHANGELOG.md)
 
-**1.9.3 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11–3.15.
+**1.10.0 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11–3.15.
 
 Version 1.9.3 tightens the remaining reliability boundaries: ledger plans lock record title, date, recorder, manifest link, and record digest; transaction inspect, dry run, completion, and rollback validate pre/post revisions separately, so a missing or corrupt snapshot cannot be silently treated as completable. Shared raw-file paths and Chinese/space/CRLF migration boundaries are covered. The release stays pure CLI with lightweight dependencies; no database, persistent search index, server, account system, or GUI is introduced. See the [changelog](docs/CHANGELOG.md).
 
@@ -77,7 +77,7 @@ You can also start from [docs/PREVIEW.md](docs/PREVIEW.md); keep every record pr
 - Generate and verify a raw-data manifest with file role, path, type, size, SHA-256, and processed-file provenance.
 - Run project-level `doctor` to check record IDs and dates, duplicate IDs, final markers, history snapshots, manifest association, the ledger, and orphaned artifacts. `--deep` verifies manifest file size and SHA-256; `--strict` promotes warnings to errors.
 - Write `backup-manifest.json` into new backups and verify every file's size and SHA-256 on restore; backups without a manifest still restore through the compatibility path, but only with an explicit `restore --allow-legacy`.
-- Compare an existing external ZIP with the project using `python -m bio_scroll handoff <project> --backup <archive.zip> --strict --json`. This reads both inventories without extracting the archive.
+- Compare an existing external ZIP with the project using `python -m bio_scroll handoff <project> --backup <archive.zip> --strict --json`. This reads both inventories without extracting the archive. Add `--summary` for a Chinese brief of at most twenty lines with the verdict, blockers grouped by code, and the next actions.
 - Export record, resource, specialized-table, design, and manifest metadata as JSON or CSV for later ledger or analysis use.
 - Keep records, analysis, raw data, protocols, and materials traceable through a lightweight project layout and ID convention.
 - Emit a stable project index with `list --json` and structured search results with `search --json` for scripts, agents, and external tools.

@@ -5,7 +5,7 @@
 ## Command
 
 ```bash
-python -m bio_scroll handoff <project> [--backup <archive.zip>] [--json] [--strict]
+python -m bio_scroll handoff <project> [--backup <archive.zip>] [--json] [--summary] [--strict]
 ```
 
 ## Summary
@@ -13,6 +13,18 @@ python -m bio_scroll handoff <project> [--backup <archive.zip>] [--json] [--stri
 The `summary` object reports record counts (`records`, `finalized`, `drafts`, `review_required`, `other`), manifest counts (`manifests`, `unlinked_manifests`, `invalid_manifests`), snapshots, transactions (`transactions`, `pending_transactions`), ledger conflicts, attachment issues, unresolved sample IDs, external links, orphan sidecars, backups, scan scope (`files_scanned`, `files_failed`, `scan_complete`), and error/warning/info counts.
 
 `review_required` is a separate count rather than being folded into `other`. Unresolved sample IDs and external links are listed explicitly so a reviewer can act on them.
+
+## Short brief
+
+`--summary` prints a short Chinese brief for a person who only needs the decision:
+
+```bash
+python -m bio_scroll handoff ../demo --summary
+```
+
+It has four parts and stays within twenty lines: the verdict (`可交接` / `可交接，但有警告` / `不可交接`), blockers grouped by issue code with their paths, records that still need human review, and the suggested next actions. `--json` carries the same content in the `brief` object (`verdict`, `blockers`, `review_required`, `actions`, `counts`), so scripts and people read one conclusion.
+
+The brief is rendered from the report that was already built: it does not rescan the project, does not change the default text output, and returns the same exit status as `--json`. With `--json` present, `--summary` is ignored.
 
 ## Sections
 

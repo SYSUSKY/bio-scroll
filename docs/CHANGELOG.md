@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.10.0 — 2026-12-14
+
+- Read transaction manifests and history snapshots once per command. `handoff` no longer enumerates `.bioscroll/transactions` twice or walks `.bioscroll/history` three times; a single `TransactionIndex` serves the revision chain, the orphan-directory check and the transaction listing, and `ProjectSnapshot` keeps it for the lifetime of one run. Counters (`transaction_index_builds`, `transaction_manifest_reads`, `history_dir_walks`) make the contract testable.
+- Compare each ledger row against its own record path. A stale loop variable made `plan_reconcile` report `LEDGER_PATH_CONFLICT` for every row but the last in any project with two or more records.
+- Add `handoff --summary`: a Chinese brief of at most twenty lines with the verdict, blockers grouped by code and path, records awaiting human review, and the next actions. `--json` carries the same content in a `brief` object rendered from the report that was already built, without a second scan, and the exit status is unchanged.
+- Extend the local benchmark: schema 1.1 adds interpreter, CPU, disk, git commit, dirty flag, exact parameters, every timed run, whole-command CLI wall clock, and the index counters while 1.0 reports stay valid; `--transactions` builds committed lifecycle transactions instead of revision snapshots.
+- The packaged suite covers 308 tests. The release remains local, lightweight, and pure CLI, with no model invocation, online judge, database, persistent index, service, account system, or GUI.
+
 ## 1.9.3 — 2026-12-14
 
 - Ledger reconciliation plans now lock the record title, date, experiment type, recorder, manifest link, and SHA-256 digest. Applying a plan after the record or ledger changed is rejected as stale instead of writing a row mixed from two snapshots.
