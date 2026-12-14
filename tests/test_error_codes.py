@@ -1,12 +1,17 @@
-"""1.8.3: emitted project-level error codes must be documented in the registry."""
+"""1.9.0: project-level error codes are aligned across source, constants, and docs."""
 from __future__ import annotations
 
 import re
 import unittest
 from pathlib import Path
 
+from bio_scroll.core.codes import CODE_PREFIXES, PROJECT_ERROR_CODES
+
 ROOT = Path(__file__).resolve().parents[1]
-CODE_PATTERN = re.compile(r'"((?:TRANSACTION|HISTORY|LEDGER|MANIFEST|FINAL)_[A-Z0-9_]+)"')
+
+_PREFIX = "|".join(CODE_PREFIXES)
+CODE_PATTERN = re.compile(rf'"((?:{_PREFIX})_[A-Z0-9_]+)"')
+DOC_CODE_PATTERN = re.compile(rf"`((?:{_PREFIX})_[A-Z0-9_]+)`")
 
 
 def emitted_codes() -> set[str]:
@@ -19,13 +24,31 @@ def emitted_codes() -> set[str]:
     return codes
 
 
+def documented_codes() -> set[str]:
+    registry = (ROOT / "docs/error-codes.md").read_text(encoding="utf-8")
+    return set(DOC_CODE_PATTERN.findall(registry))
+
+
 class ErrorCodeRegistryTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.registry = (ROOT / "docs/error-codes.md").read_text(encoding="utf-8")
+        self.emitted = emitted_codes()
+        self.constants = set(PROJECT_ERROR_CODES)
+        self.documented = documented_codes()
 
-    def test_emitted_codes_are_registered(self) -> None:
-        missing = sorted(code for code in emitted_codes() if code not in self.registry)
-        self.assertEqual(missing, [])
+    def test_emitted_codes_match_constants(self) -> None:
+        missing = sorted(self.emitted - self.constants)
+        extra = sorted(self.constants - self.emitted)
+        self.assertEqual(missing, [], "emitted codes missing from constant registry")
+        self.assertEqual(extra, [], "constants never emitted from source")
+
+    def test_constants_match_documentation(self) -> None:
+        missing = sorted(self.constants - self.documented)
+        extra = sorted(self.documented - self.constants)
+        self.assertEqual(missing, [], "constant codes missing from documentation")
+        self.assertEqual(extra, [], "documented codes missing from constant registry")
+
+    def test_emitted_codes_match_documentation(self) -> None:
+        self.assertEqual(sorted(self.emitted), sorted(self.documented))
 
     def test_registry_is_linked_from_doctor_doc(self) -> None:
         doctor_doc = (ROOT / "docs/project-doctor.md").read_text(encoding="utf-8")

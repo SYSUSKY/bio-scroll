@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.9.0 — 2026-12-14
+
+- Centralized project error codes in `bio_scroll/core/codes.py`; the registry, emitted source codes, and `docs/error-codes.md` are aligned by a three-way drift test. Manifest init (already exists, output/input conflict), plan date, and plan source-missing errors now carry stable `MANIFEST_*` / `PLAN_*` codes instead of plain text.
+- Project-level commands (`list`, `search`, `doctor`, `handoff`, `ledger check`, `history --project`, `validate`) consistently return `PROJECT_NOT_FOUND` with exit code 1 for a missing directory, instead of an empty chain or a generic value error.
+- Evaluation comparison records both sides' `skill_version` and `schema_version`; a cross-version or cross-schema comparison flags `version_mismatch` with a non-blocking note. The release-gate validator still enforces the installed version; only the comparison path relaxes that check.
+- Added guard, registry, and version-caliber regressions. The packaged suite covers 258 tests. The release remains local, lightweight, and pure CLI, with no model invocation, online judge, database, persistent index, service, account system, or GUI.
+
 ## 1.8.3 — 2026-12-14
 
 - The evaluation validator now cross-checks the top-level `reviewer` against `review.reviewer`; a mismatch is rejected. `date` and `review.reviewed_at` must not be a future date (the current day is allowed). Reference `source` is restricted: `input_ref.source` must be `case.input`, `output_ref.source` must be `model_output`, and the field remains optional. A repeated `criterion_id` inside one case is rejected instead of being overwritten in the evidence map.

@@ -6,9 +6,9 @@
 
 [Quick start](#three-minute-quickstart) · [Changelog](docs/CHANGELOG.md)
 
-**1.8.3 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11–3.15.
+**1.9.0 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11–3.15.
 
-Version 1.8.3 closes evaluation-gate and CLI robustness gaps: the reviewer must match the top-level reviewer, `date`/`reviewed_at` cannot be in the future, reference `source` is restricted to `case.input` / `model_output`, and duplicate criterion IDs within one case are rejected; an error-code registry with a drift guard and clean closed-pipe handling are added. The release stays pure CLI with lightweight dependencies; no database, persistent search index, server, account system, or GUI is introduced. See the [changelog](docs/CHANGELOG.md).
+Version 1.9.0 closes error-code and target-guard gaps: codes are centralized and aligned across source, registry, and docs; project-level commands consistently return `PROJECT_NOT_FOUND` with exit code 1 for a missing directory; evaluation comparison records both sides' `skill_version`/`schema_version` and flags a caliber mismatch without blocking. The release stays pure CLI with lightweight dependencies; no database, persistent search index, server, account system, or GUI is introduced. See the [changelog](docs/CHANGELOG.md).
 
 Single-section CSV exports default to `<record>.metadata.<section>.csv`. Pick a new output path for repeat exports. For projects with multiple old ledgers, back up the project and reconcile notes and cancelled IDs before consolidating the ledgers.
 

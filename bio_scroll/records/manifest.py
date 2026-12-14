@@ -19,6 +19,7 @@ import shutil
 import sys
 from pathlib import Path
 
+from bio_scroll.core.codes import raise_project_error
 from bio_scroll.core.frontmatter import parse_frontmatter, sample_ids
 from bio_scroll.core.lifecycle import atomic_write_bytes
 from bio_scroll.core.outputs import check_outputs, new_output
@@ -519,9 +520,15 @@ def main(argv: list[str] | None = None) -> None:
         record = Path(args.record).expanduser().resolve()
         out = Path(args.out).expanduser().resolve()
         if out == record:
-            raise SystemExit("Choose a manifest path different from the source record")
+            raise raise_project_error(
+                "MANIFEST_OUTPUT_INPUT_CONFLICT",
+                "Choose a manifest path different from the source record",
+            )
         if out.exists() and not args.force:
-            raise SystemExit(f"Manifest already exists: {out} (use --force to overwrite)")
+            raise raise_project_error(
+                "MANIFEST_EXISTS",
+                f"Manifest already exists: {out} (use --force to overwrite)",
+            )
         candidate = build_manifest(record, out)
         entries = candidate["entries"]
         if not entries:

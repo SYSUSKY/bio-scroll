@@ -9,7 +9,7 @@ import shlex
 import shutil
 import tempfile
 import unittest
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
@@ -228,11 +228,8 @@ class Maintenance(unittest.TestCase):
             suggestion = _next_command(code, str(self.root), "experiments/sample.v2.md")
             args = shlex.split(suggestion)[3:]
             self.assertEqual(self.command(*args)[0], 0)
-        err = io.StringIO()
-        with redirect_stderr(err):
-            status, _ = self.command("manifest", "init", "--record", self.record, "--out", self.manifest)
-        self.assertEqual(status, 1)
-        self.assertIn("Manifest already exists", err.getvalue())
+        with self.assertRaisesRegex(ValueError, "MANIFEST_EXISTS: Manifest already exists"):
+            self.command("manifest", "init", "--record", self.record, "--out", self.manifest)
 
     def test_backup_restores_empty_directories(self):
         empty = self.root / "analysis/空 目录/sub"

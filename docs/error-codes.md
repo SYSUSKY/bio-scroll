@@ -75,6 +75,8 @@ must be added here when they are introduced.
 | --- | --- |
 | `MANIFEST_MISSING` | A declared manifest file is absent. |
 | `MANIFEST_UNREADABLE` | The manifest cannot be decoded. |
+| `MANIFEST_EXISTS` | The manifest output path already exists; use `--force` to overwrite. |
+| `MANIFEST_OUTPUT_INPUT_CONFLICT` | The manifest path is the same file as the source record; choose another `--out`. |
 | `MANIFEST_FORMAT` | The manifest JSON shape does not match the expected structure. |
 | `MANIFEST_INVALID` | The manifest content is invalid. |
 | `MANIFEST_ID_MISSING` | A manifest entry or record ID is missing. |
@@ -103,3 +105,10 @@ must be added here when they are introduced.
 | `TRANSACTION_STATE_INVALID` | The transaction state is invalid. |
 | `TRANSACTION_NOT_FOUND` | The requested transaction ID was not found. |
 | `TRANSACTION_NOT_COMPLETABLE` | The live state does not match the intended committed state. |
+
+## Draft plan (`PLAN_*`)
+
+| Code | Meaning |
+| --- | --- |
+| `PLAN_DATE_INVALID` | The plan date is not a valid `YYYY-MM-DD` date. |
+| `PLAN_SOURCE_NOT_FOUND` | One or more referenced Protocol catalog IDs do not exist. |

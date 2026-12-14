@@ -358,7 +358,7 @@ def _validate_evidence_item(evidence: Any, expected: dict[str, Any], case: dict,
     return errors
 
 
-def _validate_review(review: Any, version: str) -> list[str]:
+def _validate_review(review: Any, version: str, enforce_version: bool = True) -> list[str]:
     errors: list[str] = []
     if not isinstance(review, dict):
         return ["review must be an object"]
@@ -388,7 +388,7 @@ def _validate_review(review: Any, version: str) -> list[str]:
         skill_version = environment.get("skill_version")
         if not skill_version:
             errors.append("review.environment.skill_version is required")
-        elif skill_version != version:
+        elif enforce_version and skill_version != version:
             errors.append(f"review.environment.skill_version must match VERSION {version}")
     return errors
 
@@ -423,7 +423,7 @@ def _validate_result_consistency(case_id: str, result: str, evidence_list: list[
     return []
 
 
-def validate_behavior_run(data: dict, cases: dict | None = None) -> list[str]:
+def validate_behavior_run(data: dict, cases: dict | None = None, enforce_version: bool = True) -> list[str]:
     """Validate one reviewed model run against the current case pack."""
     if not isinstance(data, dict):
         return ["behavior run must be a JSON object"]
@@ -434,7 +434,7 @@ def validate_behavior_run(data: dict, cases: dict | None = None) -> list[str]:
         errors.append(f"schema_version must be one of {sorted(BEHAVIOR_SCHEMA_VERSIONS)}")
     if data.get("record_type") != "behavior_run":
         errors.append("record_type must be behavior_run")
-    if data.get("skill_version") != version:
+    if enforce_version and data.get("skill_version") != version:
         errors.append(f"skill_version must match VERSION {version}")
     for field in ("model", "model_version", "environment"):
         value = data.get(field)
@@ -543,7 +543,7 @@ def validate_behavior_run(data: dict, cases: dict | None = None) -> list[str]:
 
     if schema_version == "1.1":
         review_obj = data.get("review")
-        errors.extend(_validate_review(review_obj, version))
+        errors.extend(_validate_review(review_obj, version, enforce_version))
         if isinstance(review_obj, dict):
             top_reviewer = data.get("reviewer")
             review_reviewer = review_obj.get("reviewer")
@@ -797,6 +797,13 @@ def render_markdown_report(run: dict, metrics: dict[str, Any]) -> str:
     return "\n".join(lines).rstrip() + "\n"
 
 
+def _run_versions(run: dict) -> dict[str, str]:
+    return {
+        "skill_version": str(run.get("skill_version", "") or ""),
+        "schema_version": str(run.get("schema_version", "") or ""),
+    }
+
+
 def compare_runs(baseline: dict, current: dict, cases: dict | None = None) -> dict[str, Any]:
     cases = cases or load_cases()
     baseline_metrics = behavior_metrics(baseline, cases)
@@ -809,9 +816,23 @@ def compare_runs(baseline: dict, current: dict, cases: dict | None = None) -> di
         case_id for case_id, result in current_results.items()
         if result in {"fail", "uncertain"} and baseline_results.get(case_id) in {"pass", None}
     )
+    baseline_versions = _run_versions(baseline)
+    current_versions = _run_versions(current)
+    version_mismatch = (
+        baseline_versions["skill_version"] != current_versions["skill_version"]
+        or baseline_versions["schema_version"] != current_versions["schema_version"]
+    )
+    version_note = (
+        "Baseline and current were recorded under different skill/schema versions; interpret the comparison at face value."
+        if version_mismatch
+        else "Baseline and current share the same skill and schema version."
+    )
     return {
         "baseline": baseline_metrics,
         "current": current_metrics,
+        "versions": {"baseline": baseline_versions, "current": current_versions},
+        "version_mismatch": version_mismatch,
+        "version_note": version_note,
         "pass_rate_delta": round(current_metrics["pass_rate"] - baseline_metrics["pass_rate"], 4),
         "added_failures": added_failures,
         "fixed_failures": fixed_failures,
@@ -868,13 +889,15 @@ def main(argv: list[str] | None = None) -> int:
         except ValueError as exc:
             print(str(exc), file=sys.stderr)
             return 1
-        baseline_errors = validate_behavior_run(baseline, data)
-        current_errors = validate_behavior_run(current, data)
+        baseline_errors = validate_behavior_run(baseline, data, enforce_version=False)
+        current_errors = validate_behavior_run(current, data, enforce_version=False)
         if baseline_errors or current_errors:
             for error in baseline_errors + current_errors:
                 print(f"ERROR: {error}", file=sys.stderr)
             return 1
         comparison = compare_runs(baseline, current, data)
+        if comparison["version_mismatch"]:
+            print(f"NOTE: {comparison['version_note']}", file=sys.stderr)
         print(json.dumps(comparison, ensure_ascii=False, indent=2))
         return 0 if not comparison["regressions"] else 1
 
