@@ -82,7 +82,7 @@ silently collide with the archive metadata.
 
 ## Read-only handoff verification
 
-[Handoff](handoff.md) accepts an external archive with `--backup`. An unreadable or invalid archive returns `BACKUP_INVALID`. An archive that passes verification but differs from the project reports `BACKUP_OUTDATED` and fails under `--strict`.
+[Handoff](handoff.md) accepts an external archive with `--backup`. An unreadable or invalid archive returns `BACKUP_INVALID`. An archive that passes verification but differs from the project reports `BACKUP_OUTDATED` and fails under `--strict`. Runtime lock and in-progress transaction entries are ignored by the comparison; restore still skips them with an explicit warning.
 
 ## Related commands
 

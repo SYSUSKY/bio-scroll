@@ -222,11 +222,16 @@ def verify_project_backup(root: Path, archive: Path) -> dict:
         files = [info.filename for info in source.infolist() if not info.is_dir()]
         if len(files) != len(set(files)):
             raise ValueError("Backup contains duplicate members")
-        directories = _verify_backup_manifest(source, set(files))
+        runtime = frozenset(name for name in files if _is_runtime_name(name))
+        directories = _verify_backup_manifest(source, set(files), ignored=runtime)
         manifest = json.loads(source.read(BACKUP_MANIFEST))
     members = _project_members(root)
     current = {p.relative_to(root).as_posix(): p for p in members if p.is_file()}
-    expected = {item["path"]: item["sha256"].lower() for item in manifest["files"]}
+    expected = {
+        Path(item["path"]).as_posix(): item["sha256"].lower()
+        for item in manifest["files"]
+        if not _is_runtime_name(item["path"])
+    }
     changed = set(current) ^ set(expected)
     for name in current.keys() & expected.keys():
         with current[name].open("rb") as handle:
@@ -235,7 +240,7 @@ def verify_project_backup(root: Path, archive: Path) -> dict:
     if "directories" in manifest:
         changed.update(
             {path.relative_to(root).as_posix() for path in members if path.is_dir()}
-            ^ {path.as_posix() for path in directories}
+            ^ {path.as_posix() for path in directories if not _is_runtime_name(path.as_posix())}
         )
     return {
         "archive": archive.name, "created_at": manifest.get("created_at", ""),

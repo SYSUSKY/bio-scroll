@@ -6,9 +6,9 @@
 
 [快速体验与升级说明](docs/PREVIEW.md) · [变更记录](docs/CHANGELOG.md)
 
-**1.9.1 · 稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11–3.15。
+**1.9.2 · 稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11–3.15。
 
-1.9.1 收口记录级目标守卫：记录级命令收到目录目标时统一返回 `RECORD_REQUIRED`、退出 1，缺失文件仍为 `FILE_NOT_FOUND`；错误码注册表纳入 `FINALIZATION_BLOCKED`，扫描兼容单引号并补齐 CLI 信封码文档；评测对比补写 `versions`/`version_mismatch` 与“只提示、不阻断”语义。版本仍保持纯 CLI、轻量依赖，不引入数据库、服务端、账号系统或图形界面。详见[变更记录](docs/CHANGELOG.md)。
+1.9.2 收口已合并的可靠性改动：命令内共享记录与事务索引，`handoff --backup` 可只读核验外部 ZIP；事务回滚/完成前校验 revision 字节、manifest 与 marker；重复记录编号阻断台账应用；扫描失败阻断 `validate`/`rebuild`；Manifest 输入保护与损坏清单拒绝。版本仍保持纯 CLI、轻量依赖，不引入数据库、服务端、账号系统或图形界面。详见[变更记录](docs/CHANGELOG.md)。
 
 单项 CSV 默认导出到 `<记录名>.metadata.<栏目>.csv`。导出前会检查目标文件，遇到同名文件请换用新路径。旧项目若已有多份台账，请先备份，核对备注和取消编号后再合并。升级不会自动合并旧台账。
 

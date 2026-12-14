@@ -84,7 +84,7 @@ are only accepted together with a line and must match the quoted text exactly.
     "runtime": "",
     "model_interface": "",
     "conversation_mode": "",
-    "skill_version": "1.9.1"
+    "skill_version": "1.9.2"
   }
 }
 ```

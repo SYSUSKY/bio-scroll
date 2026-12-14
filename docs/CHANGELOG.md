@@ -1,12 +1,13 @@
 # Changelog
 
-## Unreleased
+## 1.9.2 — 2026-12-14
 
-- Share in-memory record and transaction indexes within each command. Handoff reuses the history and manifest checks and can verify an external ZIP with `--backup`.
+- Share in-memory record and transaction indexes within each command. Handoff reuses the history and manifest checks and can verify an external ZIP with `--backup` without extracting it.
 - Verify revision bytes and saved markers before recovery. Support completion after an interrupted amendment and synchronize the ledger.
 - Protect manifest inputs, refuse ambiguous ledger updates, and stop validation and rebuild on incomplete scans.
 - Generate valid IDs across benchmark dates, include discovery in timing, and add optional history and manifest fixtures.
 - Separate uncertain results from confirmed fixes and prevent Markdown reports from overwriting existing files.
+- Added candidate acceptance coverage for verified/outdated/invalid/unchecked backups, CRLF and Chinese paths, legacy manifest links and history, and interrupted records, markers, ledgers, and transaction states. The packaged suite covers 290 tests. The release remains local, lightweight, and pure CLI, with no model invocation, online judge, database, persistent index, service, account system, or GUI.
 
 ## 1.9.1 — 2026-12-14
 
