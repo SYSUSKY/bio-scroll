@@ -21,8 +21,8 @@ jobs:
       fail-fast: false
       matrix:
         # Two operating systems x 5 Python versions = 10 jobs. Apple Silicon
-        # macOS runs as one sequential job below to avoid the hosted arm64
-        # queue timeout.
+        # macOS runs as one sequential job on macOS 26 below to avoid the
+        # hosted arm64 queue timeout.
         os: [ubuntu-latest, windows-latest]
         python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
 
@@ -97,7 +97,7 @@ jobs:
 
   test-macos:
     name: test-macos (Apple Silicon)
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 45
     env:
       PYTHONUTF8: '1'
@@ -130,6 +130,20 @@ jobs:
         with:
           python-version: "3.15"
 
+      # Keep the macOS archive build in the same job as the macOS tests.
+      # Two independent macOS jobs compete for the same constrained arm64
+      # runner pool; the second job can sit in the queue for hours.
+      - name: Build minimal Agent archive
+        run: python scripts/build_release.py --artifact agent --output-dir build-macos-26
+
+      - name: Save Agent archive
+        uses: actions/upload-artifact@v7
+        with:
+          name: agent-macos-26
+          path: build-macos-26/*
+          if-no-files-found: error
+          retention-days: 14
+
   build:
     name: build-${{ matrix.os }}
     runs-on: ${{ matrix.os }}
@@ -141,8 +155,6 @@ jobs:
             python-version: "3.12"
           - os: windows-latest
             python-version: "3.12"
-          - os: macos-15
-            python-version: "3.13"
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -170,7 +182,8 @@ jobs:
 
   build-ok:
     name: build-ok
-    needs: build
+    # wait for the macOS job as well: its archive is uploaded by test-macos
+    needs: [build, test-macos]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
