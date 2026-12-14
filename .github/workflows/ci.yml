@@ -21,8 +21,8 @@ jobs:
       fail-fast: false
       matrix:
         # Full cross-product: 3 operating systems x 5 Python versions = 15 jobs.
-        # Use the macOS Intel image: the arm64 `macos-latest` pool has long capacity queues.
-        os: [ubuntu-latest, windows-latest, macos-15-intel]
+        # Apple Silicon only: `macos-15` is the arm64 image; Intel runners are no longer used.
+        os: [ubuntu-latest, windows-latest, macos-15]
         python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
 
     steps:
@@ -105,7 +105,7 @@ jobs:
             python-version: "3.12"
           - os: windows-latest
             python-version: "3.12"
-          - os: macos-15-intel
+          - os: macos-15
             python-version: "3.13"
     steps:
       - name: Checkout

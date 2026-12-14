@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.2 — 2026-12-14 · Engineering stable patch
+
+- Add `--cleanup-legacy` and make `--apply` clean untouched official 1.x development files when the installation is already current. The legacy 1.10.1 updater rewrites the install inventory with only the new whitelist, so its leftover `tests/`, `evals/`, and `bench/` files are no longer visible through the current whitelist; the bundled 1.10.1 manifest now authenticates them directly. Unknown, private, and locally modified files remain.
+- Generate the `bio-scroll-v<version>-release.zip` compatibility asset automatically from the Agent archive, with its own `.sha256`. `release_check.py` now requires it from 2.0.1 onward and rejects a missing, modified, or byte-divergent copy.
+- Run the macOS CI matrix on Apple Silicon (`macos-15`) only. Intel macOS runners are no longer part of the test or build matrix.
+- The packaged suite covers 344 tests. Behavior status is unchanged: `bench/study-status.json` remains `not_evaluated`, with the behavior gate `hold`.
+
 ## 2.0.1 — 2026-12-14 · Engineering stable
 
 - **First engineering-stable release.** Promote the 2.0 packaging, migration, and regression baseline from the 2.0.0 engineering candidate. This is an engineering-stability claim only: the behavior gate remains `hold` with zero real model runs and no frozen real task set.
