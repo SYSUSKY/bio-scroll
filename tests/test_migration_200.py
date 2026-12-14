@@ -56,7 +56,8 @@ class Migration200(unittest.TestCase):
             "\n".join((*REQUIRED, *official)) + "\nscripts/release-files.txt\n",
             encoding="utf-8",
         )
-        inventory = update.build_install_inventory(target, set(official))
+        inventory_files = set(official) | set(REQUIRED) | {"scripts/release-files.txt"}
+        inventory = update.build_install_inventory(target, inventory_files)
         inventory_path = target / update.INSTALL_INVENTORY
         inventory_path.parent.mkdir(parents=True, exist_ok=True)
         inventory_path.write_text(json.dumps(inventory), encoding="utf-8")
@@ -116,6 +117,105 @@ class Migration200(unittest.TestCase):
         ):
             self.assertEqual((target / relative).read_text(encoding="utf-8"), "private local content\n")
         self.assertEqual(len(list(self.root.glob("target.backup-*"))), 1)
+
+    def test_official_hashes_keep_legacy_auth_after_inventory_rewrite(self):
+        target = self.root / "target"
+        target.mkdir()
+        (target / "VERSION").write_text(VERSION, encoding="utf-8")
+        inventory = {
+            "schema_version": "1.0",
+            "version": VERSION,
+            "files": [
+                {
+                    "path": "VERSION",
+                    "sha256": hashlib.sha256(VERSION.encode()).hexdigest(),
+                    "size_bytes": len(VERSION),
+                }
+            ],
+        }
+        (target / ".bioscroll").mkdir()
+        (target / update.INSTALL_INVENTORY).write_text(json.dumps(inventory), encoding="utf-8")
+        legacy = {"tests/test_official.py": "a" * 64}
+        with mock.patch.object(update, "read_legacy_manifest", return_value=legacy):
+            hashes = update.official_hashes(target)
+        self.assertIn("VERSION", hashes)
+        self.assertEqual(hashes["tests/test_official.py"], "a" * 64)
+
+    def test_cleanup_retires_only_authenticated_unmodified_legacy_files(self):
+        target = self.root / "target"
+        for relative, content in {
+            "tests/official.py": "# official old test\n",
+            "tests/modified.py": "# official before local edit\n",
+            "bench/results/private.json": "private result\n",
+            "records/local-record.md": "local record\n",
+        }.items():
+            path = target / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(content, encoding="utf-8")
+        official = {
+            "tests/official.py": hashlib.sha256((target / "tests/official.py").read_bytes()).hexdigest(),
+            "tests/modified.py": hashlib.sha256((target / "tests/modified.py").read_bytes()).hexdigest(),
+        }
+        (target / "tests/modified.py").write_text("# local edit\n", encoding="utf-8")
+        (target / "VERSION").write_text(VERSION, encoding="utf-8")
+        (target / ".bioscroll").mkdir()
+        (target / update.INSTALL_INVENTORY).write_text(
+            json.dumps(
+                {
+                    "schema_version": "1.0",
+                    "version": VERSION,
+                    "files": [
+                        {
+                            "path": "tests/official.py",
+                            "sha256": official["tests/official.py"],
+                            "size_bytes": (target / "tests/official.py").stat().st_size,
+                        }
+                    ],
+                }
+            ),
+            encoding="utf-8",
+        )
+        with mock.patch.object(update, "official_hashes", return_value=official):
+            preview = update.cleanup_retired_development_files(target, dry_run=True)
+            self.assertEqual(preview, ["tests/official.py"])
+            self.assertTrue((target / "tests/official.py").exists())
+            removed = update.cleanup_retired_development_files(target)
+        self.assertEqual(removed, ["tests/official.py"])
+        self.assertFalse((target / "tests/official.py").exists())
+        self.assertEqual((target / "tests/modified.py").read_text(encoding="utf-8"), "# local edit\n")
+        self.assertTrue((target / "bench/results/private.json").exists())
+        self.assertTrue((target / "records/local-record.md").exists())
+        inventory = json.loads((target / update.INSTALL_INVENTORY).read_text(encoding="utf-8"))
+        self.assertNotIn("tests/official.py", {entry["path"] for entry in inventory["files"]})
+
+    def test_cleanup_legacy_cli_reports_removed_files(self):
+        target = self.root / "target"
+        target.mkdir()
+        (target / "tests").mkdir()
+        (target / "tests/official.py").write_text("old\n", encoding="utf-8")
+        official = {"tests/official.py": hashlib.sha256((target / "tests/official.py").read_bytes()).hexdigest()}
+        output = io.StringIO()
+        with mock.patch.object(update, "official_hashes", return_value=official), redirect_stdout(output):
+            status = update.main(["--cleanup-legacy", "--install-dir", str(target)])
+        self.assertEqual(status, 0)
+        self.assertFalse((target / "tests/official.py").exists())
+        self.assertIn("Retired 1 untouched official 1.x development file(s).", output.getvalue())
+
+    def test_apply_dry_run_does_not_cleanup_current_install(self):
+        target = self.root / "target"
+        target.mkdir()
+        (target / "tests").mkdir()
+        (target / "tests/official.py").write_text("old\n", encoding="utf-8")
+        (target / "VERSION").write_text(VERSION, encoding="utf-8")
+        official = {"tests/official.py": hashlib.sha256((target / "tests/official.py").read_bytes()).hexdigest()}
+        output = io.StringIO()
+        with mock.patch.object(update, "official_hashes", return_value=official), mock.patch.object(
+            update, "remote_latest_tag", return_value=f"v{VERSION}"
+        ), redirect_stdout(output):
+            status = update.main(["--apply", "--dry-run", "--install-dir", str(target)])
+        self.assertEqual(status, 0)
+        self.assertTrue((target / "tests/official.py").exists())
+        self.assertIn("Would retire 1 untouched official 1.x development file(s).", output.getvalue())
 
     def test_dry_run_does_not_change_or_retire_live_files(self):
         source = self.make_source()

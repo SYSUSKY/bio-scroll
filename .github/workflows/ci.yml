@@ -20,9 +20,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Full cross-product: 3 operating systems x 5 Python versions = 15 jobs.
-        # Use the macOS Intel image: the arm64 `macos-latest` pool has long capacity queues.
-        os: [ubuntu-latest, windows-latest, macos-15-intel]
+        # Two operating systems x 5 Python versions = 10 jobs. Apple Silicon
+        # macOS runs as one sequential job below to avoid the hosted arm64
+        # queue timeout.
+        os: [ubuntu-latest, windows-latest]
         python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
 
     steps:
@@ -94,6 +95,41 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  test-macos:
+    name: test-macos (Apple Silicon)
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Test Python 3.11
+        uses: ./.github/actions/test-python
+        with:
+          python-version: "3.11"
+
+      - name: Test Python 3.12
+        uses: ./.github/actions/test-python
+        with:
+          python-version: "3.12"
+
+      - name: Test Python 3.13
+        uses: ./.github/actions/test-python
+        with:
+          python-version: "3.13"
+
+      - name: Test Python 3.14
+        uses: ./.github/actions/test-python
+        with:
+          python-version: "3.14"
+
+      - name: Test Python 3.15
+        uses: ./.github/actions/test-python
+        with:
+          python-version: "3.15"
+
   build:
     name: build-${{ matrix.os }}
     runs-on: ${{ matrix.os }}
@@ -105,7 +141,7 @@ jobs:
             python-version: "3.12"
           - os: windows-latest
             python-version: "3.12"
-          - os: macos-15-intel
+          - os: macos-15
             python-version: "3.13"
     steps:
       - name: Checkout
@@ -151,7 +187,7 @@ jobs:
 
   ci-ok:
     name: ci-ok
-    needs: [test, build-ok]
+    needs: [test, test-macos, build-ok]
     runs-on: ubuntu-latest
     steps:
       - name: Confirm the full matrix passed

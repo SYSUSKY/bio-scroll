@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "record_type": "study_status",
-  "skill_version": "2.0.1",
+  "skill_version": "2.0.2",
   "status": "not_evaluated",
   "as_of": "2026-12-14",
   "real_model_runs_executed": 0,
