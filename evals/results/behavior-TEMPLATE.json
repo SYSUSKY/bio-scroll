@@ -1,7 +1,7 @@
 {
   "schema_version": "1.1",
   "record_type": "behavior_run",
-  "skill_version": "1.9.2",
+  "skill_version": "1.9.3",
   "model": "",
   "model_version": "",
   "date": "",
@@ -19,7 +19,7 @@
       "runtime": "",
       "model_interface": "",
       "conversation_mode": "",
-      "skill_version": "1.9.2"
+      "skill_version": "1.9.3"
     }
   },
   "cases": [
