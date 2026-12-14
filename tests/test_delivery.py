@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import build_docx
 import build_release
+import release_check
 import update_skill
 
 
@@ -238,6 +239,27 @@ class Delivery(unittest.TestCase):
             for info in archive.infolist():
                 self.assertEqual(info.create_system, 3)
                 self.assertEqual((info.external_attr >> 16) & 0o777, 0o644)
+
+    def test_release_compatibility_archive_is_agent_copy(self):
+        source = self.root / "payload"
+        source.mkdir()
+        (source / "VERSION").write_text("2.0.1\n", encoding="utf-8")
+        (source / "SKILL.md").write_text("# Demo\n", encoding="utf-8")
+        agent = self.root / "bio-scroll-v2.0.1-agent.zip"
+        build_release.create_zip(source, agent)
+        with redirect_stdout(io.StringIO()):
+            compatibility = build_release.build_compatibility_archive(agent, "2.0.1", self.root)
+        self.assertEqual(compatibility.name, "bio-scroll-v2.0.1-release.zip")
+        self.assertEqual(compatibility.read_bytes(), agent.read_bytes())
+        self.assertEqual(release_check.check_compatibility(agent, compatibility), [])
+        sidecar = (self.root / "bio-scroll-v2.0.1-release.zip.sha256").read_text(encoding="utf-8").split()
+        self.assertEqual(sidecar[0], hashlib.sha256(agent.read_bytes()).hexdigest())
+        self.assertEqual(sidecar[1], compatibility.name)
+        self.assertTrue(release_check.compatibility_required("2.0.1"))
+        self.assertFalse(release_check.compatibility_required("2.0.0"))
+        compatibility.write_bytes(b"different")
+        errors = release_check.check_compatibility(agent, compatibility)
+        self.assertTrue(any("byte-identical" in error for error in errors))
 
     def test_bundled_links_and_json_parse(self):
         from bio_scroll.release import json_check, links
