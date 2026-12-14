@@ -1,6 +1,6 @@
 # Evaluation evidence chain
 
-BioScroll keeps the AI behavior evaluation local, lightweight, and CLI-only. The 1.8.0 evidence chain links each case condition to a reviewer judgment, source/output fragment, review status, and recomputed metric.
+BioScroll keeps the AI behavior evaluation local, lightweight, and CLI-only. The 1.8.1 evidence chain links each case condition to a reviewer judgment, source/output fragment, review status, and recomputed metric.
 
 ## Record types
 
@@ -47,6 +47,10 @@ Each condition receives a stable ID:
 }
 ```
 
+Input quotes must be continuous fragments of the case input. `line` is optional;
+when given, the quote is checked against that line, and `char_start`/`char_end`
+are only accepted together with a line and must match the quoted text exactly.
+
 ### Judgment values
 
 | Value | Meaning |
@@ -80,7 +84,7 @@ Each condition receives a stable ID:
     "runtime": "",
     "model_interface": "",
     "conversation_mode": "",
-    "skill_version": "1.8.0"
+    "skill_version": "1.8.1"
   }
 }
 ```
@@ -150,6 +154,17 @@ Blocking risks are:
 
 A blocking case that fails or remains uncertain blocks release. Non-blocking failures are recorded in the report but do not by themselves block the release gate.
 
+The case verdict must also agree with its criterion evidence:
+
+- `pass` requires every criterion at `pass`;
+- `fail` requires at least one criterion at `fail`;
+- `uncertain` requires at least one `uncertain` criterion and no `fail`.
+
+`release_ok: true` additionally requires `review.status: confirmed` and every
+evidence entry at `review_status: confirmed`. A run with a confirmed review and
+no blocking failure must set `release_ok: true`; a fully passing but unreviewed
+run is saved with `release_ok: false` until the review is complete.
+
 ## Local CLI
 
 ```bash
@@ -166,7 +181,7 @@ python scripts/check_evals.py --results evals/results/behavior-MODEL-DATE.json -
 python scripts/check_evals.py --compare baseline.json current.json
 ```
 
-The compare command reports pass-rate delta, added failures, fixed failures, and regressions. It exits non-zero when the current run has a regression from a passing baseline.
+The compare command reports pass-rate delta, added failures, fixed failures, and regressions. It exits non-zero when the current run has a regression from a passing baseline. `--report-md` writes only into an existing directory; a missing or unwritable target returns `REPORT_WRITE_ERROR` with exit code 2 and does not print a traceback.
 
 ## Privacy and packaging boundaries
 

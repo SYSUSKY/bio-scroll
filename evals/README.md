@@ -37,10 +37,14 @@ ignored with a note, so an upgrade is not blocked by historical files; newer
 or unrecognized snapshots are rejected. `--results` validates a reviewed
 behavior run: every case must appear once, every criterion must have evidence,
 model/version/reviewer must be filled, the date must be a real calendar date,
-and `release_ok` must agree with blocking failures or uncertain blocking
-cases. The validator recomputes pass rate, risk rates, numeric/unit retention,
-ownership ambiguity preservation, and routing accuracy. A run with
-`release_ok: false` exits nonzero after printing `release blocked`. The
+and each case verdict must agree with its criterion judgments. Input quotes must
+exist in the case input; a line number is optional but, when present, narrows the
+check to that line, and character offsets require a line. `release_ok: true`
+requires `review.status: confirmed` and every evidence entry at
+`review_status: confirmed`; a fully passing but not yet reviewed run must be
+saved with `release_ok: false`. The validator recomputes pass rate, risk rates,
+numeric/unit retention, ownership ambiguity preservation, and routing accuracy.
+A run with `release_ok: false` exits nonzero after printing `release blocked`. The
 validator never calls a model and never invents an output.
 
 ## Run one evaluation

@@ -35,7 +35,10 @@
       "items": {"type": "string"}
     },
     "metrics": {"$ref": "#/$defs/metrics"},
-    "release_ok": {"type": "boolean"}
+    "release_ok": {
+      "type": "boolean",
+      "description": "True only when no blocking case failed or is uncertain, review.status is confirmed, and every criterion evidence review_status is confirmed."
+    }
   },
   "additionalProperties": true,
   "$defs": {

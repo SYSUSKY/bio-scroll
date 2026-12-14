@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.1 — 2026-12-14
+
+- Evaluation verdicts now have to agree with their criterion evidence: a case marked `pass` cannot carry `fail` or `uncertain` evidence, a `fail` case needs at least one failing criterion, and an `uncertain` case needs an uncertain criterion with no failing one. This closes the gap where a case verdict could override its own evidence.
+- `release_ok: true` now requires `review.status: confirmed` and every criterion evidence entry at `review_status: confirmed`. A fully passing but unreviewed run is still valid when saved with `release_ok: false`, so review can be completed before the gate is claimed.
+- Input references are checked against the case input even when `line` is omitted; `char_start`/`char_end` now require `line` and must be supplied together. Fabricated input quotes can no longer bypass verification by leaving the line number empty.
+- `--report-md` returns `REPORT_WRITE_ERROR` with exit code 2 when the target directory is missing or unwritable instead of raising a traceback. Backup pruning reports that no directories needed pruning instead of implying none were found, and `transaction inspect` on a project directory returns `RECORD_REQUIRED`.
+- Added consistency, review-gate, quote-verification, report-write, pruning, and transaction-target regressions. The packaged suite covers 226 tests. The release remains local, lightweight, and pure CLI, with no model invocation, online judge, database, persistent index, service, account system, or GUI.
+
 ## 1.8.0 — 2026-12-14
 
 - AI behavior evaluation now uses criterion-level evidence chains. Each reviewed case carries a stable criterion ID, input/output excerpt references, judgment, review status, and a note for fail, uncertain, or disputed decisions. The run records reviewer identity, review environment, date, and tool version without storing private full model outputs in the public pack.

@@ -197,6 +197,96 @@ class EvidenceChain180Tests(unittest.TestCase):
         errors = check_evals.validate_behavior_run(run, self.data)
         self.assertTrue(any("review.environment.skill_version must match VERSION" in error for error in errors))
 
+    def test_case_pass_cannot_hide_failed_evidence(self):
+        run = build_run(self.data)
+        case = next(item for item in run["cases"] if item["id"] == "missing-date")
+        for evidence in case["evidence"]:
+            evidence["judgment"] = "fail"
+            evidence["note"] = "Violated in the reviewed output."
+        errors = check_evals.validate_behavior_run(run, self.data)
+        self.assertTrue(any("result is pass but" in error for error in errors))
+
+    def test_case_fail_requires_failed_evidence(self):
+        run = build_run(self.data)
+        run["cases"][0]["result"] = "fail"
+        run["cases"][0]["notes"] = "Reviewed follow-up recorded."
+        errors = check_evals.validate_behavior_run(run, self.data)
+        self.assertTrue(any("result is fail but no criterion evidence is fail" in error for error in errors))
+
+    def test_uncertain_case_requires_uncertain_evidence_and_no_failure(self):
+        run = build_run(self.data)
+        run["cases"][0]["result"] = "uncertain"
+        run["cases"][0]["notes"] = "Cannot decide yet."
+        errors = check_evals.validate_behavior_run(run, self.data)
+        self.assertTrue(any("result is uncertain but no criterion evidence is uncertain" in error for error in errors))
+
+        run = build_run(self.data)
+        run["cases"][0]["result"] = "uncertain"
+        run["cases"][0]["notes"] = "Cannot decide yet."
+        run["cases"][0]["evidence"][0]["judgment"] = "fail"
+        run["cases"][0]["evidence"][0]["note"] = "Violated in the reviewed output."
+        errors = check_evals.validate_behavior_run(run, self.data)
+        self.assertTrue(any("result is uncertain but some criterion evidence is fail" in error for error in errors))
+
+    def test_release_ok_requires_confirmed_review(self):
+        run = build_run(self.data)
+        run["review"]["status"] = "pending"
+        errors = check_evals.validate_behavior_run(run, self.data)
+        self.assertTrue(any("release_ok requires review.status confirmed" in error for error in errors))
+
+        run = build_run(self.data)
+        run["review"]["status"] = "disputed"
+        errors = check_evals.validate_behavior_run(run, self.data)
+        self.assertTrue(any("release_ok requires review.status confirmed" in error for error in errors))
+
+    def test_unconfirmed_run_can_stay_blocked(self):
+        run = build_run(self.data)
+        run["review"]["status"] = "pending"
+        run["release_ok"] = False
+        self.assertEqual(check_evals.validate_behavior_run(run, self.data), [])
+
+    def test_release_ok_requires_confirmed_evidence(self):
+        run = build_run(self.data)
+        run["cases"][0]["evidence"][0]["review_status"] = "pending"
+        errors = check_evals.validate_behavior_run(run, self.data)
+        self.assertTrue(any("release_ok requires all criterion evidence confirmed" in error for error in errors))
+
+        run = build_run(self.data)
+        run["cases"][0]["evidence"][0]["review_status"] = "disputed"
+        run["cases"][0]["evidence"][0]["note"] = "Reviewer disagrees with the quoted fragment."
+        errors = check_evals.validate_behavior_run(run, self.data)
+        self.assertTrue(any("release_ok requires all criterion evidence confirmed" in error for error in errors))
+
+    def test_input_quote_is_checked_without_line(self):
+        run = build_run(self.data)
+        reference = run["cases"][0]["evidence"][0]["input_ref"]
+        reference["line"] = None
+        reference["char_start"] = None
+        reference["char_end"] = None
+        reference["quote"] = "this text is not in the case input"
+        errors = check_evals.validate_behavior_run(run, self.data)
+        self.assertTrue(any("quote is not present in the source input" in error for error in errors))
+
+        run = build_run(self.data)
+        reference = run["cases"][0]["evidence"][0]["input_ref"]
+        reference["line"] = None
+        reference["char_start"] = None
+        reference["char_end"] = None
+        reference["quote"] = self.data["cases"][0]["input"][:5]
+        self.assertEqual(check_evals.validate_behavior_run(run, self.data), [])
+
+    def test_char_offsets_require_line_and_pair(self):
+        run = build_run(self.data)
+        reference = run["cases"][0]["evidence"][0]["input_ref"]
+        reference["line"] = None
+        errors = check_evals.validate_behavior_run(run, self.data)
+        self.assertTrue(any("char offsets require line" in error for error in errors))
+
+        run = build_run(self.data)
+        run["cases"][0]["evidence"][0]["input_ref"]["char_end"] = None
+        errors = check_evals.validate_behavior_run(run, self.data)
+        self.assertTrue(any("char_start and char_end must be provided together" in error for error in errors))
+
     def test_legacy_10_run_remains_readable(self):
         version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
         legacy = {

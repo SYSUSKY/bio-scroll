@@ -6,9 +6,9 @@
 
 [Quick start](#three-minute-quickstart) · [Changelog](docs/CHANGELOG.md)
 
-**1.8.0 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11–3.15.
+**1.8.1 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11–3.15.
 
-Version 1.8.0 adds criterion-level evidence chains for AI behavior review: stable IDs, input/output fragment references, review environment and status, validator-recomputed metrics, local reports, and two-run comparisons. The release stays pure CLI with lightweight dependencies; no database, persistent search index, server, account system, or GUI is introduced. See the [changelog](docs/CHANGELOG.md).
+Version 1.8.1 adds criterion-level evidence chains for AI behavior review: stable IDs, input/output fragment references, review environment and status, validator-recomputed metrics, local reports, and two-run comparisons. The validator now keeps each case verdict aligned with its evidence, requires a confirmed review and confirmed evidence before `release_ok`, and checks input quotes even when no line number is given. The release stays pure CLI with lightweight dependencies; no database, persistent search index, server, account system, or GUI is introduced. See the [changelog](docs/CHANGELOG.md).
 
 Single-section CSV exports default to `<record>.metadata.<section>.csv`. Pick a new output path for repeat exports. For projects with multiple old ledgers, back up the project and reconcile notes and cancelled IDs before consolidating the ledgers.
 

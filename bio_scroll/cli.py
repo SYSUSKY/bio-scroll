@@ -188,8 +188,10 @@ def run(argv: list[str]) -> int:
                 for issue in item.get("issues", [])
             ) else 0
         else:
-            if not args.target.is_file():
+            if not args.target.exists():
                 raise ValueError("PROJECT_NOT_FOUND: transaction actions need an existing record file")
+            if not args.target.is_file():
+                raise ValueError("RECORD_REQUIRED: transaction actions need a record file, not a project directory")
             if not args.transaction_id:
                 raise ValueError("TRANSACTION_NOT_FOUND: provide --transaction-id")
             if args.action == "inspect":
