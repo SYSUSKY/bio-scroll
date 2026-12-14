@@ -338,6 +338,8 @@ def cleanup_retired_development_files(target: Path, *, dry_run: bool = False) ->
         if not dry_run:
             source.unlink()
             _remove_empty_parents(source, target)
+    if removed and not dry_run and (target / INSTALL_INVENTORY).exists():
+        write_install_inventory(target)
     return removed
 
 

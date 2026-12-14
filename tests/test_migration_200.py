@@ -153,6 +153,24 @@ class Migration200(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content, encoding="utf-8")
         (target / "tests/modified.py").write_text("# local edit\n", encoding="utf-8")
+        (target / "VERSION").write_text(VERSION, encoding="utf-8")
+        (target / ".bioscroll").mkdir()
+        (target / update.INSTALL_INVENTORY).write_text(
+            json.dumps(
+                {
+                    "schema_version": "1.0",
+                    "version": VERSION,
+                    "files": [
+                        {
+                            "path": "tests/official.py",
+                            "sha256": hashlib.sha256(b"# official old test\n").hexdigest(),
+                            "size_bytes": len(b"# official old test\n"),
+                        }
+                    ],
+                }
+            ),
+            encoding="utf-8",
+        )
         official = {
             "tests/official.py": hashlib.sha256(b"# official old test\n").hexdigest(),
             "tests/modified.py": hashlib.sha256(b"# official before local edit\n").hexdigest(),
@@ -167,6 +185,8 @@ class Migration200(unittest.TestCase):
         self.assertEqual((target / "tests/modified.py").read_text(encoding="utf-8"), "# local edit\n")
         self.assertTrue((target / "bench/results/private.json").exists())
         self.assertTrue((target / "records/local-record.md").exists())
+        inventory = json.loads((target / update.INSTALL_INVENTORY).read_text(encoding="utf-8"))
+        self.assertNotIn("tests/official.py", {entry["path"] for entry in inventory["files"]})
 
     def test_cleanup_legacy_cli_reports_removed_files(self):
         target = self.root / "target"
