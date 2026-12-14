@@ -274,12 +274,24 @@ def _validate_reference(ref: Any, source_text: str | None, label: str, require_q
             errors.append(f"{label}.line {line} is outside the source input")
         elif isinstance(quote, str) and quote and quote not in lines[line - 1]:
             errors.append(f"{label}.quote is not present on line {line}")
+    elif (
+        source_text is not None
+        and isinstance(quote, str)
+        and quote.strip()
+        and quote not in source_text
+    ):
+        # Without a line number the quote still has to exist somewhere in the source.
+        errors.append(f"{label}.quote is not present in the source input")
     start = ref.get("char_start")
     end = ref.get("char_end")
     if start is not None and not _is_integer(start):
         errors.append(f"{label}.char_start must be an integer")
     if end is not None and not _is_integer(end):
         errors.append(f"{label}.char_end must be an integer")
+    if line is None and (start is not None or end is not None):
+        errors.append(f"{label}.char offsets require line")
+    if (start is None) != (end is None):
+        errors.append(f"{label}.char_start and char_end must be provided together")
     if _is_integer(start) and _is_integer(end) and start > end:
         errors.append(f"{label}.char_start cannot exceed char_end")
     if source_text is not None and isinstance(quote, str) and line is not None and _is_integer(line):
@@ -368,6 +380,28 @@ def _expected_quantities(case: dict) -> list[dict[str, str]]:
     ]
 
 
+def _validate_result_consistency(case_id: str, result: str, evidence_list: list[Any]) -> list[str]:
+    """Keep the case verdict aligned with the criterion-level evidence behind it."""
+    judgments = [evidence.get("judgment") for evidence in evidence_list if isinstance(evidence, dict)]
+    if len(judgments) != len(evidence_list) or any(judgment not in JUDGMENTS for judgment in judgments):
+        return []
+    failed = [judgment for judgment in judgments if judgment == "fail"]
+    uncertain = [judgment for judgment in judgments if judgment == "uncertain"]
+    if result == "pass":
+        mismatched = [judgment for judgment in judgments if judgment != "pass"]
+        if mismatched:
+            return [f"{case_id}: result is pass but {len(mismatched)} criterion evidence entries are not pass"]
+    elif result == "fail":
+        if not failed:
+            return [f"{case_id}: result is fail but no criterion evidence is fail"]
+    else:
+        if failed:
+            return [f"{case_id}: result is uncertain but some criterion evidence is fail"]
+        if not uncertain:
+            return [f"{case_id}: result is uncertain but no criterion evidence is uncertain"]
+    return []
+
+
 def validate_behavior_run(data: dict, cases: dict | None = None) -> list[str]:
     """Validate one reviewed model run against the current case pack."""
     if not isinstance(data, dict):
@@ -438,6 +472,7 @@ def validate_behavior_run(data: dict, cases: dict | None = None) -> list[str]:
                         evidence_by_criterion[ev_id] = evidence
                 if ev_index - 1 < len(expected):
                     errors.extend(_validate_evidence_item(evidence, expected[ev_index - 1], case, ev_label))
+            errors.extend(_validate_result_consistency(case_id, result, evidence_list))
             quantities = item.get("quantities")
             expected_quantities = _expected_quantities(case)
             if quantities is not None:
@@ -473,12 +508,29 @@ def validate_behavior_run(data: dict, cases: dict | None = None) -> list[str]:
 
     metrics = compute_metrics(seen, expected_cases)
     blocking_failed = metrics["blocking_failures"]
+    review_confirmed = True
+    pending_evidence = 0
+    if schema_version == "1.1":
+        review = data.get("review")
+        review_confirmed = isinstance(review, dict) and review.get("status") == "confirmed"
+        pending_evidence = sum(
+            1 for evidence in evidence_by_criterion.values()
+            if evidence.get("review_status") != "confirmed"
+        )
+    release_ready = not blocking_failed and review_confirmed and pending_evidence == 0
     release_ok = data.get("release_ok")
     if not isinstance(release_ok, bool):
         errors.append("release_ok must be a boolean")
     elif release_ok and blocking_failed:
         errors.append("release_ok cannot be true with blocking failures: " + ", ".join(blocking_failed))
-    elif not release_ok and not blocking_failed:
+    elif release_ok and not review_confirmed:
+        errors.append("release_ok requires review.status confirmed")
+    elif release_ok and pending_evidence:
+        errors.append(
+            "release_ok requires all criterion evidence confirmed; "
+            f"{pending_evidence} entries are pending or disputed"
+        )
+    elif not release_ok and release_ready:
         errors.append("release_ok is false but no blocking case failed or is uncertain")
     declared = data.get("blocking_failures")
     if "blocking_failures" in data:
@@ -772,7 +824,12 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         metrics = behavior_metrics(run, data)
         if args.report_md:
-            Path(args.report_md).write_text(render_markdown_report(run, metrics), encoding="utf-8")
+            report_path = Path(args.report_md)
+            try:
+                report_path.write_text(render_markdown_report(run, metrics), encoding="utf-8")
+            except OSError as exc:
+                print(f"REPORT_WRITE_ERROR: {report_path}: {exc}", file=sys.stderr)
+                return 2
         if args.summary:
             print(json.dumps({"passed": True, "metrics": metrics}, ensure_ascii=False, indent=2))
         else:

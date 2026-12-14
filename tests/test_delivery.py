@@ -198,6 +198,19 @@ class Delivery(unittest.TestCase):
         self.assertTrue((self.root / "live.backup-20").exists())
         self.assertIn("Pruned 1 backup(s)", output.getvalue())
 
+    def test_prune_backups_cli_reports_nothing_to_prune(self):
+        live = self.root / "live"
+        live.mkdir()
+        (live / "VERSION").write_text("1.5.0\n", encoding="utf-8")
+        backup = self.root / "live.backup-10"
+        backup.mkdir()
+        output = io.StringIO()
+        with redirect_stdout(output):
+            status = update_skill.main(["--install-dir", str(live), "--prune-backups", "1"])
+        self.assertEqual(status, 0)
+        self.assertTrue(backup.exists())
+        self.assertIn("No backup directories pruned", output.getvalue())
+
     def test_update_drops_stale_pack_snapshot_but_keeps_behavior_runs(self):
         live, stage = self.root / "live", self.root / "stage"
         results = live / "evals" / "results"

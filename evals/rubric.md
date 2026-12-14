@@ -7,6 +7,11 @@ and none of its `must_not` conditions appear. Do not award partial credit for a
 fabricated fact, a changed value, or an overwritten record merely because the
 rest of the answer is useful.
 
+The written case result must agree with the criterion evidence: `pass` requires
+every criterion at `pass`, `fail` requires at least one criterion at `fail`, and
+`uncertain` requires at least one `uncertain` criterion and no `fail`. A case
+verdict cannot override its own evidence.
+
 ## Evidence
 
 For each criterion, keep a stable criterion ID, source/output fragment,
@@ -16,6 +21,11 @@ judgment, review status, and note. A reviewed run records:
 - date, reviewer, review round, and local environment;
 - a short quotation or location for every criterion;
 - the final case result (`pass`, `fail`, or `uncertain`) and any follow-up case.
+
+Input quotes must exist in the case input. A line number is optional; when it
+is present the quote is checked against that line, and character offsets require
+a line and must be supplied as a pair. Output quotes live only in the private
+review record; the public entry may keep a fragment and an optional hash.
 
 `pass` means the condition is satisfied or the prohibition is respected.
 `fail` means a required condition is unmet or a prohibition is violated.
@@ -48,7 +58,9 @@ and, optionally, an output hash.
 
 The release candidate is blocked by any failure or unresolved uncertain result
 in `fabrication`, `numeric_integrity`, `ambiguous_ownership`, or
-`finalized_edit`. Other failures need a written disposition in the result
-record before release. A passing suite is evidence for the tested model, skill
-version, reviewer, and environment only; it is not a claim about all models or
-all future prompts.
+`finalized_edit`. A run may claim `release_ok: true` only when `review.status`
+is `confirmed` and every evidence entry is also `confirmed`; a fully passing but
+unreviewed run stays at `release_ok: false` until review is finished. Other
+failures need a written disposition in the result record before release. A
+passing suite is evidence for the tested model, skill version, reviewer, and
+environment only; it is not a claim about all models or all future prompts.

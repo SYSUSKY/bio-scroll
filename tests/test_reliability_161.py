@@ -226,6 +226,10 @@ class Reliability161Tests(TestCase):
         self.assertEqual(payload["error"], "PROJECT_NOT_FOUND")
         payload = json.loads(self._run("ledger", "check", str(missing), "--json", expect=1).stdout)
         self.assertEqual(payload["error"], "PROJECT_NOT_FOUND")
+        payload = json.loads(self._run(
+            "transaction", "inspect", str(self.project), "--transaction-id", "x", "--json", expect=1
+        ).stdout)
+        self.assertEqual(payload["error"], "RECORD_REQUIRED")
         self._run("transaction", "status", str(missing), "--dry-run", "--apply", expect=2)
         self._run("ledger", "check", str(missing), "--dry-run", "--apply", expect=2)
 

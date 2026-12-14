@@ -43,6 +43,19 @@ class EvalReport180Tests(unittest.TestCase):
         self.assertIn("Pass rate", text)
         self.assertIn("Unit retention", text)
 
+    def test_markdown_report_missing_directory_is_clean_error(self):
+        run = build_run(self.data)
+        with tempfile.TemporaryDirectory() as tmp:
+            report = Path(tmp) / "missing" / "report.md"
+            output = io.StringIO()
+            errors = io.StringIO()
+            with redirect_stdout(output), redirect_stderr(errors):
+                status = check_evals.main(["--results", str(_write_run(run)), "--report-md", str(report)])
+        self.assertEqual(status, 2)
+        self.assertIn("REPORT_WRITE_ERROR", errors.getvalue())
+        self.assertNotIn("Traceback", errors.getvalue())
+        self.assertFalse(report.exists())
+
     def test_compare_reports_fixed_failure_and_no_regression(self):
         baseline = build_run(self.data, result="fail")
         baseline["release_ok"] = False

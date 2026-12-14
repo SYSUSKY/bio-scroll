@@ -624,7 +624,7 @@ def main(argv: list[str] | None = None) -> int:
         if removed:
             print(f"Pruned {len(removed)} backup(s); kept the newest {args.prune_backups}.")
         else:
-            print("No matching backup directories to prune.")
+            print(f"No backup directories pruned; the keep limit of {args.prune_backups} is already satisfied.")
         return 0
 
     try:
