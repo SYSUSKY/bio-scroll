@@ -1,0 +1,72 @@
+{
+  "schema_version": "1.1",
+  "skill_version": "1.10.0",
+  "generated_at": "2026-12-14T00:00:00+00:00",
+  "environment": {
+    "python": "3.12.11",
+    "platform": "Linux-6.6.0-x86_64-with-glibc2.35",
+    "implementation": "CPython",
+    "machine": "x86_64",
+    "processor": "x86_64",
+    "cpu_count": 4,
+    "disk": "ext4"
+  },
+  "repository": {
+    "commit": "0000000000000000000000000000000000000000",
+    "describe": "v1.10.0",
+    "dirty": false
+  },
+  "parameters": {
+    "records": [
+      3
+    ],
+    "runs": 3,
+    "warmups": 1,
+    "history_every": 0,
+    "transactions": 0,
+    "cli": true
+  },
+  "root": "/tmp/bioscroll-bench-sample/records-3-0",
+  "history_every": 0,
+  "transactions": 0,
+  "includes_discovery": true,
+  "scales": [
+    {
+      "records": 3,
+      "manifests": 0,
+      "snapshots": 0,
+      "transactions": 0,
+      "history_every": 0,
+      "runs": 3,
+      "warmups": 1,
+      "commands": [
+        {
+          "command": "handoff",
+          "success": true,
+          "error": "",
+          "warmups": 1,
+          "elapsed_seconds_median": 0.0104,
+          "elapsed_seconds_runs": [
+            0.0101,
+            0.0104,
+            0.0112
+          ],
+          "tracemalloc_peak_kb": 41.2,
+          "rss_kb": 12544,
+          "text_reads": 3,
+          "bytes_reads": 6,
+          "cache_hits": 9,
+          "cli_measured": true,
+          "cli_success": true,
+          "cli_error": "",
+          "cli_elapsed_seconds_median": 0.2031,
+          "cli_elapsed_seconds_runs": [
+            0.2011,
+            0.2031,
+            0.2088
+          ]
+        }
+      ]
+    }
+  ]
+}

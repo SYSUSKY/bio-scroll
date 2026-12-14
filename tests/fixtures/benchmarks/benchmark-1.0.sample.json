@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0",
+  "skill_version": "1.9.2",
+  "generated_at": "2026-12-12T00:00:00+00:00",
+  "environment": {
+    "python": "3.12.11",
+    "platform": "Linux-6.6.0-x86_64-with-glibc2.35"
+  },
+  "root": "/tmp/bioscroll-bench-sample/records-3-0",
+  "history_every": 0,
+  "includes_discovery": true,
+  "scales": [
+    {
+      "records": 3,
+      "manifests": 0,
+      "snapshots": 0,
+      "runs": 3,
+      "commands": [
+        {
+          "command": "list",
+          "success": true,
+          "error": "",
+          "elapsed_seconds_median": 0.0021,
+          "tracemalloc_peak_kb": 12.9,
+          "rss_kb": 12544,
+          "text_reads": 0,
+          "bytes_reads": 3,
+          "cache_hits": 0
+        },
+        {
+          "command": "handoff",
+          "success": true,
+          "error": "",
+          "elapsed_seconds_median": 0.0104,
+          "tracemalloc_peak_kb": 41.2,
+          "rss_kb": 12544,
+          "text_reads": 3,
+          "bytes_reads": 6,
+          "cache_hits": 9
+        }
+      ]
+    }
+  ]
+}

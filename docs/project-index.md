@@ -133,15 +133,32 @@ The JSON Schema is
 
 `scripts/benchmark_project.py` generates anonymous synthetic records and measures
 the read-only list, search, doctor, history chain, and handoff scans. It records
-median elapsed time, Python allocation peak, RSS when available, text/byte
-reads, cache hits, declared manifest count, and committed history-snapshot count.
+median elapsed time, every timed run, Python allocation peak, RSS when available,
+text/byte reads, cache hits, declared manifest count, committed history-snapshot
+count, and committed transaction count.
 
 Record paths and IDs are indexed in memory for one command. Duplicate IDs retain every matching path. History checks group committed transaction references once per project root. Handoff reuses the history and manifest scans for deep checks.
 
 ```bash
 python scripts/benchmark_project.py --records 100,1000,10000 --runs 3 --out ../performance.json
 python scripts/benchmark_project.py --records 1000 --history-every 10 --runs 3 --out ../with-history.json
+python scripts/benchmark_project.py --records 100 --transactions 100 --runs 3 --out ../with-transactions.json
 ```
+
+Schema 1.1 reports also record the interpreter, CPU and disk type, the git commit
+and whether the tree was dirty, the exact arguments, one warm-up run, and the
+wall-clock time of the whole CLI command, so a measurement can be reproduced from
+the report alone. `--transactions` builds the third dataset with real
+`finalize`/`amend` transactions instead of borrowing revision snapshots; it
+generates records that pass strict validation and reconciles the ledger
+afterwards. The target count is honoured where the lifecycle allows it, and the
+report always states the count that actually reached disk.
+
+The 1.10.0 measurements in `docs/benchmarks/performance-1.10.0.md` also record
+what was measured and deliberately not changed: `handoff` reads each transaction
+manifest twice and walks `.bioscroll/history` three times, but at 1,000
+transactions that duplication stays below 10% of wall-clock time, so this release
+keeps the simpler implementation.
 
 Each date covers 99 sequential IDs. The timer starts before project discovery and excludes data generation. Compare only runs with matching settings and timing boundaries. The optional history interval creates a CSV, manifest and snapshot for every Nth record. `--root` retains generated data in a new isolated subdirectory for each run.
 

@@ -104,6 +104,101 @@ def _backup_status(root: Path) -> dict[str, object]:
     return state
 
 
+def _build_brief(
+    *,
+    passed: bool,
+    strict: bool,
+    issues: list[dict[str, object]],
+    actions: list[str],
+    review_records: list[dict[str, str]],
+    summary: dict[str, object],
+) -> dict[str, object]:
+    """Derive the short handoff brief from the report that was already built."""
+    blocking = [
+        issue
+        for issue in issues
+        if issue.get("severity") == "error" or (strict and issue.get("severity") == "warning")
+    ]
+    groups: dict[str, dict[str, object]] = {}
+    for issue in blocking:
+        code = str(issue.get("code", "ISSUE"))
+        group = groups.setdefault(
+            code,
+            {
+                "code": code,
+                "severity": str(issue.get("severity", "error")),
+                "count": 0,
+                "message": str(issue.get("message", "")),
+                "paths": [],
+            },
+        )
+        group["count"] = int(group["count"]) + 1
+        location = str(issue.get("location", "")).strip()
+        paths = group["paths"]
+        if location and location not in paths and len(paths) < 3:  # type: ignore[arg-type]
+            paths.append(location)  # type: ignore[union-attr]
+    blockers = sorted(groups.values(), key=lambda item: (-int(item["count"]), str(item["code"])))
+    verdict = "blocked" if not passed else ("review" if summary["warnings"] else "ready")
+    return {
+        "verdict": verdict,
+        "blockers": blockers,
+        "review_required": review_records,
+        "actions": list(actions),
+        "counts": {
+            "records": summary["records"],
+            "finalized": summary["finalized"],
+            "drafts": summary["drafts"],
+            "review_required": summary["review_required"],
+            "snapshots": summary["snapshots"],
+            "transactions": summary["transactions"],
+            "pending_transactions": summary["pending_transactions"],
+            "errors": summary["errors"],
+            "warnings": summary["warnings"],
+            "infos": summary["infos"],
+        },
+    }
+
+
+def brief_text(report: dict[str, object]) -> str:
+    """Render the short Chinese handoff summary from an existing report."""
+    brief = report["brief"]
+    counts = brief["counts"]
+    verdict = {"ready": "可交接", "review": "可交接，但有警告", "blocked": "不可交接"}[brief["verdict"]]
+    lines = [
+        f"交接结论：{verdict}（错误 {counts['errors']}，警告 {counts['warnings']}）",
+        (
+            f"记录 {counts['records']} 条：定稿 {counts['finalized']}、草稿 {counts['drafts']}、"
+            f"待复核 {counts['review_required']}；快照 {counts['snapshots']}；"
+            f"事务 {counts['transactions']}（未完成 {counts['pending_transactions']}）"
+        ),
+    ]
+    if brief["blockers"]:
+        lines.append(f"阻断项（{len(brief['blockers'])} 类）：")
+        for group in brief["blockers"][:4]:
+            where = "、".join(group["paths"]) or group["message"]
+            lines.append(f"  - {group['code']} ×{group['count']}：{where}")
+        if len(brief["blockers"]) > 4:
+            lines.append(f"  - 另有 {len(brief['blockers']) - 4} 类，见 --json 的 blockers")
+    else:
+        lines.append("阻断项：无")
+
+    if brief["review_required"]:
+        lines.append(f"需人工确认（{len(brief['review_required'])} 条）：")
+        for item in brief["review_required"][:3]:
+            lines.append(f"  - {item['record_id']}：{item['path']}")
+        if len(brief["review_required"]) > 3:
+            lines.append(f"  - 另有 {len(brief['review_required']) - 3} 条，见 --json 的 review_required")
+    else:
+        lines.append("需人工确认：无")
+
+    lines.append("建议动作：")
+    for number, action in enumerate(brief["actions"][:4], 1):
+        lines.append(f"  {number}. {action}")
+    if len(brief["actions"]) > 4:
+        lines.append(f"  {5}. 其余 {len(brief['actions']) - 4} 项见 report.actions")
+    return "\n".join(lines)
+
+
 def build_report(
     directory: Path,
     *,
@@ -198,6 +293,25 @@ def build_report(
         actions.append("No blocking handoff issue was reported by the read-only checks.")
 
     passed = errors == 0 and (not strict or warnings == 0)
+    brief = _build_brief(
+        passed=passed,
+        strict=strict,
+        issues=issues,
+        actions=actions,
+        review_records=review_records,
+        summary={
+            "records": len(records),
+            "finalized": finalized,
+            "drafts": drafts,
+            "review_required": review_required,
+            "snapshots": chain["summary"]["snapshots"],
+            "transactions": len(transactions["transactions"]),
+            "pending_transactions": len(pending_transactions),
+            "errors": errors,
+            "warnings": warnings,
+            "infos": infos,
+        },
+    )
 
     return {
         "schema_version": "1.0",
@@ -243,4 +357,5 @@ def build_report(
         },
         "issues": issues,
         "actions": actions,
+        "brief": brief,
     }

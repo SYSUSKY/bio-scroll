@@ -96,7 +96,9 @@ class Reliability170Tests(unittest.TestCase):
         )
         self.assertEqual(completed.returncode, 0, completed.stderr or completed.stdout)
         report = json.loads(out.read_text(encoding="utf-8"))
-        self.assertEqual(report["schema_version"], "1.0")
+        self.assertEqual(report["schema_version"], "1.1")
+        self.assertIn("commit", report["repository"])
+        self.assertEqual(report["parameters"]["runs"], 1)
         scale = report["scales"][0]
         self.assertEqual(scale["records"], 5)
         self.assertTrue(report["includes_discovery"])
@@ -108,6 +110,8 @@ class Reliability170Tests(unittest.TestCase):
             self.assertTrue(item["success"], item["error"])
             self.assertGreaterEqual(item["elapsed_seconds_median"], 0)
             self.assertGreaterEqual(item["tracemalloc_peak_kb"], 0)
+            self.assertEqual(len(item["elapsed_seconds_runs"]), 1)
+
 
 
 if __name__ == "__main__":

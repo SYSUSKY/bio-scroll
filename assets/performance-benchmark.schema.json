@@ -2,14 +2,44 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/SYSUSKY/bio-scroll/assets/performance-benchmark.schema.json",
   "title": "BioScroll local performance benchmark",
-  "description": "Local read-only benchmark report for list, search, doctor, history, and handoff commands.",
-  "type": "object",
-  "required": ["schema_version", "skill_version", "generated_at", "environment", "scales"],
-  "properties": {
-    "schema_version": {"const": "1.0"},
-    "skill_version": {"type": "string"},
-    "generated_at": {"type": "string"},
-    "environment": {
+  "description": "Local read-only benchmark report for list, search, doctor, history, and handoff commands. Schema 1.0 reports stay valid; 1.1 adds environment, repository, parameter, per-run, CLI wall-clock, and index-counter fields.",
+  "oneOf": [
+    {"$ref": "#/$defs/report-1.0"},
+    {"$ref": "#/$defs/report-1.1"}
+  ],
+  "$defs": {
+    "report-1.0": {
+      "type": "object",
+      "required": ["schema_version", "skill_version", "generated_at", "environment", "scales"],
+      "properties": {
+        "schema_version": {"const": "1.0"},
+        "skill_version": {"type": "string"},
+        "generated_at": {"type": "string"},
+        "environment": {"$ref": "#/$defs/environment-1.0"},
+        "root": {"type": "string"},
+        "scales": {"type": "array", "items": {"$ref": "#/$defs/scale-1.0"}}
+      },
+      "additionalProperties": true
+    },
+    "report-1.1": {
+      "type": "object",
+      "required": ["schema_version", "skill_version", "generated_at", "environment", "repository", "parameters", "scales"],
+      "properties": {
+        "schema_version": {"const": "1.1"},
+        "skill_version": {"type": "string"},
+        "generated_at": {"type": "string"},
+        "environment": {"$ref": "#/$defs/environment-1.1"},
+        "repository": {"$ref": "#/$defs/repository"},
+        "parameters": {"$ref": "#/$defs/parameters"},
+        "root": {"type": "string"},
+        "history_every": {"type": "integer", "minimum": 0},
+        "transactions": {"type": "integer", "minimum": 0},
+        "includes_discovery": {"type": "boolean"},
+        "scales": {"type": "array", "items": {"$ref": "#/$defs/scale-1.1"}}
+      },
+      "additionalProperties": true
+    },
+    "environment-1.0": {
       "type": "object",
       "required": ["python", "platform"],
       "properties": {
@@ -18,15 +48,44 @@
       },
       "additionalProperties": true
     },
-    "root": {"type": "string"},
-    "scales": {
-      "type": "array",
-      "items": {"$ref": "#/$defs/scale"}
-    }
-  },
-  "additionalProperties": true,
-  "$defs": {
-    "scale": {
+    "environment-1.1": {
+      "type": "object",
+      "required": ["python", "platform", "implementation", "cpu_count", "disk"],
+      "properties": {
+        "python": {"type": "string"},
+        "platform": {"type": "string"},
+        "implementation": {"type": "string"},
+        "machine": {"type": "string"},
+        "processor": {"type": "string"},
+        "cpu_count": {"type": ["integer", "null"], "minimum": 0},
+        "disk": {"type": ["string", "null"]}
+      },
+      "additionalProperties": true
+    },
+    "repository": {
+      "type": "object",
+      "required": ["commit", "describe", "dirty"],
+      "properties": {
+        "commit": {"type": "string"},
+        "describe": {"type": "string"},
+        "dirty": {"type": "boolean"}
+      },
+      "additionalProperties": true
+    },
+    "parameters": {
+      "type": "object",
+      "required": ["records", "runs", "warmups", "history_every", "transactions", "cli"],
+      "properties": {
+        "records": {"type": "array", "items": {"type": "integer", "minimum": 1}},
+        "runs": {"type": "integer", "minimum": 1},
+        "warmups": {"type": "integer", "minimum": 0},
+        "history_every": {"type": "integer", "minimum": 0},
+        "transactions": {"type": "integer", "minimum": 0},
+        "cli": {"type": "boolean"}
+      },
+      "additionalProperties": true
+    },
+    "scale-1.0": {
       "type": "object",
       "required": ["records", "manifests", "snapshots", "runs", "commands"],
       "properties": {
@@ -34,14 +93,26 @@
         "manifests": {"type": "integer", "minimum": 0},
         "snapshots": {"type": "integer", "minimum": 0},
         "runs": {"type": "integer", "minimum": 1},
-        "commands": {
-          "type": "array",
-          "items": {"$ref": "#/$defs/command"}
-        }
+        "commands": {"type": "array", "items": {"$ref": "#/$defs/command-1.0"}}
       },
       "additionalProperties": true
     },
-    "command": {
+    "scale-1.1": {
+      "type": "object",
+      "required": ["records", "manifests", "snapshots", "transactions", "history_every", "runs", "warmups", "commands"],
+      "properties": {
+        "records": {"type": "integer", "minimum": 0},
+        "manifests": {"type": "integer", "minimum": 0},
+        "snapshots": {"type": "integer", "minimum": 0},
+        "transactions": {"type": "integer", "minimum": 0},
+        "history_every": {"type": "integer", "minimum": 0},
+        "runs": {"type": "integer", "minimum": 1},
+        "warmups": {"type": "integer", "minimum": 0},
+        "commands": {"type": "array", "items": {"$ref": "#/$defs/command-1.1"}}
+      },
+      "additionalProperties": true
+    },
+    "command-1.0": {
       "type": "object",
       "required": ["command", "success", "elapsed_seconds_median", "tracemalloc_peak_kb", "text_reads", "bytes_reads", "cache_hits"],
       "properties": {
@@ -54,6 +125,43 @@
         "text_reads": {"type": "integer", "minimum": 0},
         "bytes_reads": {"type": "integer", "minimum": 0},
         "cache_hits": {"type": "integer", "minimum": 0}
+      },
+      "additionalProperties": true
+    },
+    "command-1.1": {
+      "type": "object",
+      "required": [
+        "command",
+        "success",
+        "warmups",
+        "elapsed_seconds_median",
+        "elapsed_seconds_runs",
+        "tracemalloc_peak_kb",
+        "text_reads",
+        "bytes_reads",
+        "cache_hits",
+        "cli_measured",
+        "cli_success",
+        "cli_elapsed_seconds_median",
+        "cli_elapsed_seconds_runs"
+      ],
+      "properties": {
+        "command": {"type": "string"},
+        "success": {"type": "boolean"},
+        "error": {"type": "string"},
+        "warmups": {"type": "integer", "minimum": 0},
+        "elapsed_seconds_median": {"type": "number", "minimum": 0},
+        "elapsed_seconds_runs": {"type": "array", "items": {"type": "number", "minimum": 0}},
+        "tracemalloc_peak_kb": {"type": "number", "minimum": 0},
+        "rss_kb": {"type": ["integer", "null"], "minimum": 0},
+        "text_reads": {"type": "integer", "minimum": 0},
+        "bytes_reads": {"type": "integer", "minimum": 0},
+        "cache_hits": {"type": "integer", "minimum": 0},
+        "cli_measured": {"type": "boolean"},
+        "cli_success": {"type": "boolean"},
+        "cli_error": {"type": "string"},
+        "cli_elapsed_seconds_median": {"type": ["number", "null"], "minimum": 0},
+        "cli_elapsed_seconds_runs": {"type": "array", "items": {"type": "number", "minimum": 0}}
       },
       "additionalProperties": true
     }

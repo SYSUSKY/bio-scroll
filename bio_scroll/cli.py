@@ -143,6 +143,11 @@ def run(argv: list[str]) -> int:
     p.add_argument("directory", type=Path)
     p.add_argument("--json", action="store_true")
     p.add_argument("--strict", action="store_true")
+    p.add_argument(
+        "--summary",
+        action="store_true",
+        help="Print only the short handoff brief (ignored with --json)",
+    )
     args = parser.parse_args(argv)
     if args.cmd == "init":
         project = init_project(args.directory)
@@ -234,6 +239,8 @@ def run(argv: list[str]) -> int:
         report = handoff_report.build_report(args.directory, strict=args.strict, backup_path=args.backup)
         if args.json:
             print(json.dumps(report, ensure_ascii=False, indent=2))
+        elif args.summary:
+            print(handoff_report.brief_text(report))
         else:
             summary = report["summary"]
             print(f"Handoff: {'passed' if report['passed'] else 'needs review'}")
