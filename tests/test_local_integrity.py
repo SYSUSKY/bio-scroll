@@ -11,7 +11,14 @@ from pathlib import Path
 from unittest.mock import patch
 
 from bio_scroll import cli
-from bio_scroll.records import handoff, ledger_reconcile, lifecycle, manifest, project, transactions
+from bio_scroll.records import (
+    handoff,
+    ledger_reconcile,
+    lifecycle,
+    manifest,
+    project,
+    transactions,
+)
 from bio_scroll.records.history_chain import project_chain
 from bio_scroll.records.project_snapshot import load_snapshot
 from bio_scroll.records.workspace import LEDGER_NAME
