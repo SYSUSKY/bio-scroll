@@ -9,6 +9,7 @@ claiming the local copy is current.
 Usage:
     python scripts/update_skill.py --check
     python scripts/update_skill.py --apply
+    python scripts/update_skill.py --cleanup-legacy
     python scripts/update_skill.py --repo SYSUSKY/bio-scroll --apply
 """
 from __future__ import annotations
@@ -266,6 +267,7 @@ RETIRED_DEVELOPMENT_FILES = {
     "assets/eval-run.schema.json",
     "assets/eval-evidence.schema.json",
 }
+LEGACY_MANIFEST_VERSION = "1.10.1"
 
 
 def is_retired_development_file(rel: Path) -> bool:
@@ -310,6 +312,33 @@ def prune_retired_development_files(target: Path, stage: Path, copy: bool = True
             staged.unlink(missing_ok=True)
             _remove_empty_parents(staged, stage)
     return retired
+
+
+def cleanup_retired_development_files(target: Path, *, dry_run: bool = False) -> list[str]:
+    """Remove untouched official 1.x development files from a live install.
+
+    This is the explicit repair path for an installation that was first
+    replaced by the legacy 1.10.1 updater.  That updater writes a 2.x inventory
+    containing only the new whitelist, so the stale development files are no
+    longer visible through ``whitelist_files``.  The bundled 1.10.1 manifest
+    still authenticates them; unknown, private, and locally modified files are
+    left untouched.
+    """
+    removed: list[str] = []
+    for rel, expected in sorted(official_hashes(target).items()):
+        path = Path(rel)
+        if path.is_absolute() or ".." in path.parts:
+            continue
+        source = target / path
+        if not is_retired_development_file(path) or not source.is_file() or source.is_symlink():
+            continue
+        if expected != _sha256(source):
+            continue
+        removed.append(rel)
+        if not dry_run:
+            source.unlink()
+            _remove_empty_parents(source, target)
+    return removed
 
 
 def preserve_local_files(target: Path, stage: Path, copy: bool = True) -> list[str]:
@@ -424,11 +453,18 @@ def official_hashes(root: Path) -> dict[str, str]:
     """Return hashes for files known to belong to the installed release."""
     inventory = _inventory_hashes(read_install_inventory(root) or {})
     if inventory:
-        return {
+        hashes = {
             relative: entry["sha256"]
             for relative, entry in inventory.items()
             if isinstance(entry.get("sha256"), str)
         }
+        # A legacy 1.10.1 updater overwrites the inventory with only the new
+        # whitelist.  Keep the old manifest as an authentication source for
+        # files that the inventory no longer mentions, so a later --apply or
+        # --cleanup-legacy can still retire them safely.
+        for relative, digest in read_legacy_manifest(LEGACY_MANIFEST_VERSION).items():
+            hashes.setdefault(relative, digest)
+        return hashes
     return read_legacy_manifest(read_local_version(root))
 
 
@@ -681,6 +717,9 @@ def install_skill(
             preserved = preserve_local_files(target, stage, copy=not dry_run)
             retired = prune_retired_development_files(target, stage, copy=not dry_run)
             preserved = [rel for rel in preserved if rel not in retired]
+            if retired and diff is not None:
+                diff["removed"] = sorted(set(diff["removed"]) | retired)
+                diff["preserved"] = [rel for rel in diff["preserved"] if rel not in retired]
         if dry_run:
             unknown = [rel for rel in preserved if not is_known_local(Path(rel))]
             if diff is None:
@@ -753,12 +792,29 @@ def apply_update(
         )
 
 
+def print_legacy_cleanup(removed: list[str], *, dry_run: bool = False) -> None:
+    if not removed:
+        print("No untouched official 1.x development files were found.")
+        return
+    verb = "Would retire" if dry_run else "Retired"
+    print(f"{verb} {len(removed)} untouched official 1.x development file(s).")
+    for rel in removed[:10]:
+        print(f"  - {rel}")
+    if len(removed) > 10:
+        print(f"  ... and {len(removed) - 10} more")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Check or install the latest bio-scroll release")
     parser.add_argument("--repo", default=DEFAULT_REPO, help="GitHub owner/repository")
     parser.add_argument("--install-dir", default=str(SKILL_DIR), help="Skill directory to update")
     parser.add_argument("--check", action="store_true", help="Only check for a newer release")
     parser.add_argument("--apply", action="store_true", help="Download and install the newer release")
+    parser.add_argument(
+        "--cleanup-legacy",
+        action="store_true",
+        help="Remove untouched official 1.x development files from the installed tree",
+    )
     parser.add_argument("--dry-run", action="store_true", help="Show what an update would change without installing")
     parser.add_argument(
         "--accept-official-overwrites",
@@ -778,11 +834,22 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--dry-run and --check cannot be combined")
     if args.accept_official_overwrites and args.check:
         parser.error("--accept-official-overwrites cannot be combined with --check")
+    if args.cleanup_legacy and (
+        args.check or args.apply or args.accept_official_overwrites or args.prune_backups is not None
+    ):
+        parser.error("--cleanup-legacy cannot be combined with update or backup-pruning flags")
     if args.prune_backups is not None and (args.dry_run or args.check):
         parser.error("--prune-backups cannot be combined with --dry-run or --check")
 
     install_dir = Path(args.install_dir).expanduser().resolve()
     local_version = read_local_version(install_dir)
+    if args.cleanup_legacy:
+        if not install_dir.is_dir():
+            print(f"Install directory does not exist: {install_dir}", file=sys.stderr)
+            return 1
+        removed = cleanup_retired_development_files(install_dir, dry_run=args.dry_run)
+        print_legacy_cleanup(removed, dry_run=args.dry_run)
+        return 0
     if args.prune_backups is not None and not args.apply:
         removed = prune_old_backups(install_dir, args.prune_backups)
         if removed:
@@ -799,6 +866,9 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"Local version v{local_version} is ahead of the latest release {remote_tag}.")
             else:
                 print(f"Already on the latest version: {remote_tag}")
+            if args.apply:
+                removed = cleanup_retired_development_files(install_dir)
+                print_legacy_cleanup(removed)
             return 0
         print(f"Update available: {remote_tag} (current: v{local_version})")
         if args.check:
