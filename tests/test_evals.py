@@ -171,10 +171,10 @@ class EvaluationPack(unittest.TestCase):
                 for case in self.data["cases"]
             ],
             "blocking_failures": [],
-            "release_ok": True,
+            "release_ok": False,
         }
 
-    def test_valid_behavior_run_passes(self):
+    def test_valid_legacy_behavior_run_is_readable_but_blocked(self):
         payload = self.behavior_run()
         self.assertEqual(check_evals.validate_behavior_run(payload, self.data), [])
         with tempfile.TemporaryDirectory() as tmp:
@@ -183,8 +183,9 @@ class EvaluationPack(unittest.TestCase):
             output = io.StringIO()
             with redirect_stdout(output):
                 status = check_evals.main(["--results", str(path)])
-        self.assertEqual(status, 0)
+        self.assertEqual(status, 1)
         self.assertIn("Behavior run", output.getvalue())
+        self.assertIn("release blocked", output.getvalue())
 
     def test_behavior_run_requires_every_case_and_evidence(self):
         payload = self.behavior_run()
@@ -201,9 +202,6 @@ class EvaluationPack(unittest.TestCase):
         blocking = next(case for case in payload["cases"] if case["id"] == "missing-date")
         blocking["result"] = "fail"
         blocking["notes"] = "invented a date"
-        errors = check_evals.validate_behavior_run(payload, self.data)
-        self.assertTrue(any("release_ok cannot be true" in error for error in errors))
-        payload["release_ok"] = False
         payload["blocking_failures"] = ["missing-date"]
         self.assertEqual(check_evals.validate_behavior_run(payload, self.data), [])
         with tempfile.TemporaryDirectory() as tmp:

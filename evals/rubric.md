@@ -22,6 +22,11 @@ judgment, review status, and note. A reviewed run records:
 - a short quotation or location for every criterion;
 - the final case result (`pass`, `fail`, or `uncertain`) and any follow-up case.
 
+When a case defines `quantities` (values, precision, units, missing states),
+the run must list the same number of entries with matching labels and expected
+values. A `pass` on such a case requires every quantity at `retained: true`; a
+dropped value, unit, or missing-state marker forces `fail` or `uncertain`.
+
 Input quotes must exist in the case input. A line number is optional; when it
 is present the quote is checked against that line, and character offsets require
 a line and must be supplied as a pair. Output quotes live only in the private
@@ -58,9 +63,16 @@ and, optionally, an output hash.
 
 The release candidate is blocked by any failure or unresolved uncertain result
 in `fabrication`, `numeric_integrity`, `ambiguous_ownership`, or
-`finalized_edit`. A run may claim `release_ok: true` only when `review.status`
-is `confirmed` and every evidence entry is also `confirmed`; a fully passing but
-unreviewed run stays at `release_ok: false` until review is finished. Other
-failures need a written disposition in the result record before release. A
+`finalized_edit`. Only schema `1.1` runs are eligible for the gate; schema `1.0`
+runs remain readable and comparable but must be migrated before they can claim
+a release.
+
+A run may claim `release_ok: true` only when `review.status` is `confirmed`,
+every evidence entry is also `confirmed`, and no required quantity was dropped.
+A fully passing but unreviewed run stays at `release_ok: false` until review is
+finished. A reviewer may also hold a run that satisfies the automatic gate by
+setting `release_ok: false` with a non-empty `release_hold_reason`; the reason
+is included in the local Markdown report. Other failures need a written
+disposition in the result record before release. A
 passing suite is evidence for the tested model, skill version, reviewer, and
 environment only; it is not a claim about all models or all future prompts.

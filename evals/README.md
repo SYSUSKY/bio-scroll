@@ -42,7 +42,13 @@ exist in the case input; a line number is optional but, when present, narrows th
 check to that line, and character offsets require a line. `release_ok: true`
 requires `review.status: confirmed` and every evidence entry at
 `review_status: confirmed`; a fully passing but not yet reviewed run must be
-saved with `release_ok: false`. The validator recomputes pass rate, risk rates,
+saved with `release_ok: false`. Legacy schema `1.0` runs stay readable and
+comparable, but they cannot claim `release_ok: true`; migrate them to `1.1`
+before using them as release evidence. When a case declares `quantities`, the
+run must supply the same number of entries, and a `pass` verdict requires every
+quantity at `retained: true`. A reviewer who wants to hold a run that already
+meets the automatic gate records a non-empty `release_hold_reason`; it is only
+valid together with `release_ok: false`. The validator recomputes pass rate, risk rates,
 numeric/unit retention, ownership ambiguity preservation, and routing accuracy.
 A run with `release_ok: false` exits nonzero after printing `release blocked`. The
 validator never calls a model and never invents an output.

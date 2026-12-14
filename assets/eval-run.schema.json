@@ -37,10 +37,50 @@
     "metrics": {"$ref": "#/$defs/metrics"},
     "release_ok": {
       "type": "boolean",
-      "description": "True only when no blocking case failed or is uncertain, review.status is confirmed, and every criterion evidence review_status is confirmed."
+      "description": "True only when the run uses schema_version 1.1, no blocking case failed or is uncertain, review.status is confirmed, and every criterion evidence review_status is confirmed. Schema 1.0 runs are readable but cannot pass the current release gate."
+    },
+    "release_hold_reason": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Reviewer's reason for holding a release that satisfies the automatic gate. Required when release_ok is false and no blocking case failed or is uncertain."
     }
   },
   "additionalProperties": true,
+  "allOf": [
+    {
+      "if": {
+        "properties": {"schema_version": {"const": "1.1"}},
+        "required": ["schema_version"]
+      },
+      "then": {
+        "required": ["review"],
+        "properties": {
+          "cases": {
+            "items": {
+              "required": ["evidence"],
+              "properties": {"evidence": {"type": "array", "minItems": 1}}
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {"schema_version": {"const": "1.0"}},
+        "required": ["schema_version"]
+      },
+      "then": {
+        "properties": {
+          "release_ok": {"const": false},
+          "cases": {
+            "items": {
+              "required": ["must_evidence", "must_not_evidence"]
+            }
+          }
+        }
+      }
+    }
+  ],
   "$defs": {
     "case_result": {
       "type": "object",

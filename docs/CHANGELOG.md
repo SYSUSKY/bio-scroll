@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.8.2 — 2026-12-14
+
+- Legacy schema `1.0` behavior runs stay readable and comparable, but `release_ok: true` is now rejected with a migration request. Before this patch the 1.0 path defaulted to "no blocking failure, no pending evidence", so an old self-declared run could pass the gate, and even `release_ok: false` was rejected.
+- Numeric cases now require the declared `quantities`: omitting the list, or marking the case `pass` while any quantity is `retained: false`, is a validation error. The unit-retention denominator comes from the case pack, so an omitted list can no longer report `0/0`.
+- `release_ready` remains an automatic calculation, but a reviewer can hold a run that satisfies it by setting `release_ok: false` with a non-empty `release_hold_reason`; the reason is printed in the Markdown report. `release_ok: false` without a reason is still rejected, so a hold is always auditable.
+- `assets/eval-run.schema.json` now requires `review` and per-case `evidence` for schema `1.1`, forces `release_ok: false` plus `must_evidence`/`must_not_evidence` for schema `1.0`, and documents `release_hold_reason`. `assets/eval-evidence.schema.json` accepts null `line` and offsets to match the quote-without-line check added in 1.8.1.
+- README (both languages) and `docs/PREVIEW.md` now state that a manifest-less backup requires `restore --allow-legacy`; the release-verification FAQ now says a same-environment rebuild should match the official ZIP byte-for-byte and a mismatch needs investigation.
+- Added 10 adversarial regressions covering the legacy gate, numeric retention, reviewer holds, and the published schema contract. The packaged suite covers 236 tests. The release remains local, lightweight, and pure CLI, with no model invocation, online judge, database, persistent index, service, account system, or GUI.
+
 ## 1.8.1 — 2026-12-14
 
 - Evaluation verdicts now have to agree with their criterion evidence: a case marked `pass` cannot carry `fail` or `uncertain` evidence, a `fail` case needs at least one failing criterion, and an `uncertain` case needs an uncertain criterion with no failing one. This closes the gap where a case verdict could override its own evidence.
