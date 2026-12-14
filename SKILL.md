@@ -2,7 +2,7 @@
 name: bio-scroll
 license: "Apache-2.0 AND CC-BY-4.0"
 metadata:
-  version: "1.9.0"
+  version: "1.9.1"
 description: 面向生物学湿实验的实验记录、结果分析、Protocol 检索与实验计划。用于把纸质笔记、语音、照片和仪器导出整理成实验记录或记录本，补写和修订记录；校验关键资源、原始数据、manifest 与 SHA-256，导出 JSON/CSV 元数据；分析 Western blot、qPCR、流式、ELISA、ELISpot、IHC/IF、多重组化染色、Co-IP、显微成像、细胞、动物、电镜、克隆、蛋白纯化或细胞功能实验的结果与失败原因；检索和管理 Protocol 版本，设计分组、对照、重复、盲法和统计安排，撰写预实验方案或教学 SOP；查询湿实验知识库、基础理论笔记及 MIQE/MIFlowCyt/ARRIVE/REMBI/MDAR 报告项。仅用于湿实验；纯生信分析、临床病历、论文方法学写作、与湿实验无关的通用写作，以及脱离实验记录语境的去 AI 痕迹任务不使用。
 ---
 
@@ -112,6 +112,7 @@ description: 面向生物学湿实验的实验记录、结果分析、Protocol �
 - 1.8.2 起，schema 1.0 旧行为记录只读可比较，但不能再声明 `release_ok: true`；数值用例必须提供与用例定义等量的 `quantities`，结论为 `pass` 时所有数量必须保留；评审者可在硬门槛已满足时用 `release_hold_reason` 主动暂缓发布。
 - 1.8.3 起，评测运行校验评审人与顶层评审人一致，`date`/`reviewed_at` 不得为未来日期，引用 `source` 限定为 `case.input` / `model_output`，同一用例内重复 `criterion_id` 会被拦截；新增错误码注册表与防漂移测试，管道关闭时 CLI 不再打印堆栈。
 - 1.9.0 起，错误码集中登记到 `core/codes.py` 并与源码、文档三向对齐；项目级命令对缺失目录统一返回 `PROJECT_NOT_FOUND` 与退出码 1；两次运行对比标注两侧 `skill_version`/`schema_version`，跨版本只提示 `version_mismatch` 不阻断；计划与清单初始化的日期、来源、冲突错误均携带稳定错误码。
+- 1.9.1 起，记录级命令收到目录目标时统一返回 `RECORD_REQUIRED` 与退出码 1，缺失文件仍为 `FILE_NOT_FOUND`；错误码注册表纳入 `FINALIZATION_BLOCKED`，扫描兼容单引号，并补齐 CLI 信封码与遗留纯文本退出的文档口径。
 - 台账 `lab-ledger.csv` 字段：记录编号、日期、实验类型、实验名称、实验人、状态、文件路径、备注。
 - 汇编：
 

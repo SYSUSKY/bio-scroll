@@ -19,10 +19,11 @@ import shutil
 import sys
 from pathlib import Path
 
-from bio_scroll.core.codes import raise_project_error
+from bio_scroll.core.codes import project_error
 from bio_scroll.core.frontmatter import parse_frontmatter, sample_ids
 from bio_scroll.core.lifecycle import atomic_write_bytes
 from bio_scroll.core.outputs import check_outputs, new_output
+from bio_scroll.core.paths import require_record_file
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
@@ -516,16 +517,19 @@ def main(argv: list[str] | None = None) -> None:
 
     args = parser.parse_args(argv)
 
+    if getattr(args, "record", None) and args.command in {"init", "refresh", "link", "verify"}:
+        require_record_file(Path(args.record)).expanduser()
+
     if args.command == "init":
         record = Path(args.record).expanduser().resolve()
         out = Path(args.out).expanduser().resolve()
         if out == record:
-            raise raise_project_error(
+            raise project_error(
                 "MANIFEST_OUTPUT_INPUT_CONFLICT",
                 "Choose a manifest path different from the source record",
             )
         if out.exists() and not args.force:
-            raise raise_project_error(
+            raise project_error(
                 "MANIFEST_EXISTS",
                 f"Manifest already exists: {out} (use --force to overwrite)",
             )

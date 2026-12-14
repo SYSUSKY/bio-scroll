@@ -6,9 +6,9 @@
 
 [Quick start](#three-minute-quickstart) · [Changelog](docs/CHANGELOG.md)
 
-**1.9.0 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11–3.15.
+**1.9.1 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11–3.15.
 
-Version 1.9.0 closes error-code and target-guard gaps: codes are centralized and aligned across source, registry, and docs; project-level commands consistently return `PROJECT_NOT_FOUND` with exit code 1 for a missing directory; evaluation comparison records both sides' `skill_version`/`schema_version` and flags a caliber mismatch without blocking. The release stays pure CLI with lightweight dependencies; no database, persistent search index, server, account system, or GUI is introduced. See the [changelog](docs/CHANGELOG.md).
+Version 1.9.1 closes the record-level target-guard gap: record commands now return `RECORD_REQUIRED` with exit code 1 for a directory target, while a missing file stays `FILE_NOT_FOUND`; the error registry includes `FINALIZATION_BLOCKED`, scans single-quoted literals, and documents the CLI envelope codes; evaluation comparison documents `versions`/`version_mismatch` and the non-blocking note. The release stays pure CLI with lightweight dependencies; no database, persistent search index, server, account system, or GUI is introduced. See the [changelog](docs/CHANGELOG.md).
 
 Single-section CSV exports default to `<record>.metadata.<section>.csv`. Pick a new output path for repeat exports. For projects with multiple old ledgers, back up the project and reconcile notes and cancelled IDs before consolidating the ledgers.
 

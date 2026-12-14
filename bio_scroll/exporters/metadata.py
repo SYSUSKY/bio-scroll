@@ -17,7 +17,7 @@ from pathlib import Path
 from bio_scroll.core.export_guard import check_exportable
 from bio_scroll.core.frontmatter import parse_frontmatter, split_sections
 from bio_scroll.core.outputs import check_outputs, new_output, staged_batch
-from bio_scroll.core.paths import SKILL_DIR
+from bio_scroll.core.paths import SKILL_DIR, require_record_file
 from bio_scroll.core.profiles import resolve_profile
 from bio_scroll.core.resources import RESOURCE_COLUMN_ALIASES, match_column
 from bio_scroll.core.tables import parse_tables
@@ -262,7 +262,7 @@ def main(argv: list[str] | None = None) -> None:
     )
     args = parser.parse_args(argv)
 
-    record = Path(args.record).expanduser().resolve()
+    record = require_record_file(Path(args.record)).expanduser().resolve()
     manifest_path = Path(args.manifest).expanduser().resolve() if args.manifest else None
     check_exportable(record, allow_unverified=args.allow_unverified)
     metadata = build_metadata(record, manifest_path)

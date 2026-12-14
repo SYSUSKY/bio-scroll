@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.9.1 — 2026-12-14
+
+- Record-level commands (`history`, `snapshot`, `finalize`, `amend`, `restore-record`, `export --record`, `manifest init --record`) now reject a directory target with `RECORD_REQUIRED` and exit code 1, matching the existing `transaction` behavior. A missing file still returns `FILE_NOT_FOUND`, so automation can distinguish "wrong target type" from "target absent".
+- The error registry now includes `FINALIZATION_BLOCKED`, which strict finalization already emitted but the prefix-based drift test could not see. The registry scan accepts single- and double-quoted literals and records standalone codes explicitly.
+- Documented the CLI guard/envelope codes (`PROJECT_NOT_FOUND`, `RECORD_REQUIRED`, `OUTPUT_EXISTS`, `OUTPUT_CONFLICT`, `NO_RECORDS`, `VALUE_ERROR`, `INTERNAL_ERROR`, `REPORT_WRITE_ERROR`) and the known plain-text legacy exits. Evaluation comparison docs now describe `versions.baseline/current`, `version_mismatch`, and the non-blocking note; `plan` is included in the registry overview.
+- Renamed the internal error builder to `project_error()` and removed the unused `is_project_code()` helper. Added record-target, single-quote scanning, and standalone-code regressions. The packaged suite covers 265 tests. The release remains local, lightweight, and pure CLI, with no model invocation, online judge, database, persistent index, service, account system, or GUI.
+
 ## 1.9.0 — 2026-12-14
 
 - Centralized project error codes in `bio_scroll/core/codes.py`; the registry, emitted source codes, and `docs/error-codes.md` are aligned by a three-way drift test. Manifest init (already exists, output/input conflict), plan date, and plan source-missing errors now carry stable `MANIFEST_*` / `PLAN_*` codes instead of plain text.

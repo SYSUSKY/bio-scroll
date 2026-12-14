@@ -28,6 +28,11 @@ python scripts/check_evals.py --results evals/results/behavior-MODEL-DATE.json -
 python scripts/check_evals.py --compare baseline.json current.json
 ```
 
+`--compare` keeps both sides' versions under `versions.baseline` and
+`versions.current`, and sets `version_mismatch: true` with a `version_note` when
+the skill or schema versions differ. A mismatch is informational, not a failure:
+the exit code follows regressions only.
+
 `check_evals.py` verifies the case count, required fields, unique IDs, risk
 coverage, routes, and pass conditions. It requires the current
 `pack-validation-<VERSION>.json` snapshot and checks that it is a structural

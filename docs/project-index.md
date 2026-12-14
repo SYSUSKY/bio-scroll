@@ -148,10 +148,12 @@ record counts to avoid platform noise.
 
 ## Errors
 
-Invalid input exits with code 1 and prints `PROJECT_NOT_FOUND` or
-`SEARCH_QUERY_EMPTY` with a short message. JSON output is only printed for a
-successful scan; unreadable discovery files are counted in the summary rather
-than aborting the whole index.
+Invalid input exits with code 1 and prints `PROJECT_NOT_FOUND` for a missing
+directory or `SEARCH_QUERY_EMPTY` for a blank query. The same
+`PROJECT_NOT_FOUND` guard applies to the other project-level commands
+(`doctor`, `handoff`, `ledger`, `history --project`, `validate`). JSON output is
+only printed for a successful scan; unreadable discovery files are counted in
+the summary rather than aborting the whole index.
 
 ## Compatibility
 
