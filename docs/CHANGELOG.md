@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.3 — 2026-12-15 · CI patch
+
+- Move the macOS Agent archive build into the single `test-macos` job, after the Python 3.11–3.15 checks. Run that job on `macos-26` (Apple Silicon, the current GitHub-hosted macOS image) and keep the `build` matrix on Ubuntu and Windows only. A separate macOS build job no longer competes with `test-macos` for the constrained Apple Silicon runner pool.
+- Make `build-ok` wait for both the Linux/Windows build matrix and `test-macos`, so the cross-platform hash check sees all three Agent archives.
+- No runtime code, package-boundary, migration, or updater behavior changes. The packaged suite still covers 345 tests. Behavior status is unchanged: `bench/study-status.json` remains `not_evaluated`, with the behavior gate `hold`.
+
 ## 2.0.2 — 2026-12-14 · Engineering stable patch
 
 - Add `--cleanup-legacy` and make `--apply` clean untouched official 1.x development files when the installation is already current. The legacy 1.10.1 updater rewrites the install inventory with only the new whitelist, so its leftover `tests/`, `evals/`, and `bench/` files are no longer visible through the current whitelist; the bundled 1.10.1 manifest now authenticates them directly. Unknown, private, and locally modified files remain.
