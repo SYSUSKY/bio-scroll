@@ -22,7 +22,7 @@ The `summary` object reports record counts (`records`, `finalized`, `drafts`, `r
 python -m bio_scroll handoff ../demo --summary
 ```
 
-It has four parts and stays within twenty lines: the verdict (`可交接` / `可交接，但有警告` / `不可交接`), blockers grouped by issue code with their paths, records that still need human review, and the suggested next actions. `--json` carries the same content in the `brief` object (`verdict`, `blockers`, `review_required`, `actions`, `counts`), so scripts and people read one conclusion.
+It has four parts and stays within twenty lines: the verdict (`可交接` / `可交接，但有警告` / `不可交接`), blockers grouped by issue code with their paths, records that still need human review, and the suggested next actions. Actions are rendered in Chinese in the text brief, while the `brief.actions` array in `--json` keeps the original English strings, so scripts see a stable contract. When a blocker group lists three paths but stands for more issues, the line ends with the total (`（共 N 处）`). `--json` carries the same content in the `brief` object (`verdict`, `blockers`, `review_required`, `actions`, `counts`), so scripts and people read one conclusion.
 
 The brief is rendered from the report that was already built: it does not rescan the project, does not change the default text output, and returns the same exit status as `--json`. With `--json` present, `--summary` is ignored.
 
