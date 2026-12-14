@@ -219,7 +219,7 @@ def build_report(
         chains={item["path"]: item for item in chain["records"]},
     )
     ledger_plan = plan_reconcile(root, snapshot=snapshot)
-    transactions = list_transactions(root, index=snapshot.transaction_index(root))
+    transactions = list_transactions(root)
     backup = _backup_status(root)
     unresolved_samples, external_links, manifest_issues = _manifest_details(root, manifests)
 

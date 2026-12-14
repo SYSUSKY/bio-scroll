@@ -190,7 +190,9 @@ def project_chain(
         issues.extend(chain.get("issues", []))
 
     orphan_dirs: list[str] = []
-    history_dirs = list(snapshot.transaction_index(root).history_record_dirs)
+    history_dirs: list[Path] = []
+    for history_root in (path for path in root.rglob(".bioscroll/history") if path.is_dir()):
+        history_dirs.extend(path for path in history_root.iterdir() if path.is_dir())
     for record_dir in sorted(history_dirs):
         if record_dir.name not in record_ids:
             orphan_dirs.append(record_dir.name)

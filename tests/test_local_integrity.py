@@ -170,23 +170,12 @@ class LocalIntegrityTests(unittest.TestCase):
         lifecycle.finalize(self.record, "Test", "Review")
         other = self.record.with_name("second.md")
         other.write_text("---\nrecord_id: LAB-20261212-02\n---\n", encoding="utf-8")
-        with patch("bio_scroll.records.project_snapshot.build_transaction_index",
-                   wraps=transactions.build_transaction_index) as build:
+        with patch("bio_scroll.records.project_snapshot.committed_versions",
+                   wraps=transactions.committed_versions) as build:
             project_chain(self.root)
             self.assertEqual(build.call_count, 1)
             project_chain(self.root)
             self.assertEqual(build.call_count, 2)
-
-    def test_handoff_reads_each_manifest_once_per_run(self):
-        lifecycle.finalize(self.record, "Test", "Review")
-        with self.record.open("a", encoding="utf-8") as handle:
-            handle.write("\n补充说明。\n")
-        lifecycle.amend(self.record, "Test", "Review", allow_drift=True)
-        snapshot = load_snapshot(self.root)
-        handoff.build_report(self.root, snapshot=snapshot)
-        self.assertEqual(snapshot.transaction_index_builds, 1)
-        self.assertEqual(snapshot.transaction_manifest_reads, 2)
-        self.assertEqual(snapshot.history_dir_walks, 1)
 
     def test_bad_marker_is_local_to_one_record_in_handoff(self):
         marker = lifecycle.finalize(self.record, "Test", "Review")

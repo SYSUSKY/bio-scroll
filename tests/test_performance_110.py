@@ -124,7 +124,6 @@ class HandoffBriefTests(unittest.TestCase):
             report = handoff.build_report(self.root, snapshot=snapshot)
             handoff.brief_text(report)
         reload.assert_not_called()
-        self.assertEqual(snapshot.transaction_index_builds, 1)
 
     def test_cli_summary_exit_code_matches_json(self):
         status, output = self._run("--summary")

@@ -17,7 +17,9 @@
     "dirty": false
   },
   "parameters": {
-    "records": [3],
+    "records": [
+      3
+    ],
     "runs": 3,
     "warmups": 1,
     "history_every": 0,
@@ -44,20 +46,25 @@
           "error": "",
           "warmups": 1,
           "elapsed_seconds_median": 0.0104,
-          "elapsed_seconds_runs": [0.0101, 0.0104, 0.0112],
+          "elapsed_seconds_runs": [
+            0.0101,
+            0.0104,
+            0.0112
+          ],
           "tracemalloc_peak_kb": 41.2,
           "rss_kb": 12544,
           "text_reads": 3,
           "bytes_reads": 6,
           "cache_hits": 9,
-          "transaction_index_builds": 1,
-          "transaction_manifest_reads": 0,
-          "history_dir_walks": 1,
           "cli_measured": true,
           "cli_success": true,
           "cli_error": "",
           "cli_elapsed_seconds_median": 0.2031,
-          "cli_elapsed_seconds_runs": [0.2011, 0.2031, 0.2088]
+          "cli_elapsed_seconds_runs": [
+            0.2011,
+            0.2031,
+            0.2088
+          ]
         }
       ]
     }

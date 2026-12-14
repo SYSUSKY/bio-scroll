@@ -135,8 +135,7 @@ The JSON Schema is
 the read-only list, search, doctor, history chain, and handoff scans. It records
 median elapsed time, every timed run, Python allocation peak, RSS when available,
 text/byte reads, cache hits, declared manifest count, committed history-snapshot
-count, committed transaction count, and the index counters
-(`transaction_index_builds`, `transaction_manifest_reads`, `history_dir_walks`).
+count, and committed transaction count.
 
 Record paths and IDs are indexed in memory for one command. Duplicate IDs retain every matching path. History checks group committed transaction references once per project root. Handoff reuses the history and manifest scans for deep checks.
 
@@ -154,6 +153,12 @@ the report alone. `--transactions` builds the third dataset with real
 generates records that pass strict validation and reconciles the ledger
 afterwards. The target count is honoured where the lifecycle allows it, and the
 report always states the count that actually reached disk.
+
+The 1.10.0 measurements in `docs/benchmarks/performance-1.10.0.md` also record
+what was measured and deliberately not changed: `handoff` reads each transaction
+manifest twice and walks `.bioscroll/history` three times, but at 1,000
+transactions that duplication stays below 10% of wall-clock time, so this release
+keeps the simpler implementation.
 
 Each date covers 99 sequential IDs. The timer starts before project discovery and excludes data generation. Compare only runs with matching settings and timing boundaries. The optional history interval creates a CSV, manifest and snapshot for every Nth record. `--root` retains generated data in a new isolated subdirectory for each run.
 
