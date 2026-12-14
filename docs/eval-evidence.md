@@ -1,6 +1,6 @@
 # Evaluation evidence chain
 
-BioScroll keeps the AI behavior evaluation local, lightweight, and CLI-only. The 1.8.2 evidence chain links each case condition to a reviewer judgment, source/output fragment, review status, and recomputed metric.
+BioScroll keeps the AI behavior evaluation local, lightweight, and CLI-only. The 1.8.3 evidence chain links each case condition to a reviewer judgment, source/output fragment, review status, and recomputed metric.
 
 ## Record types
 
@@ -84,12 +84,19 @@ are only accepted together with a line and must match the quoted text exactly.
     "runtime": "",
     "model_interface": "",
     "conversation_mode": "",
-    "skill_version": "1.8.2"
+    "skill_version": "1.8.3"
   }
 }
 ```
 
 The validator records the local environment fields as strings. The skill version must match the installed `VERSION`.
+
+Additional run-level checks:
+
+- The top-level `reviewer` and `review.reviewer` must match after trimming whitespace.
+- `date` and `review.reviewed_at` must not be later than the local today; the same day is allowed.
+- An `input_ref.source` must be `"case.input"`; an `output_ref.source` must be `"model_output"`. The field stays optional.
+- A case's evidence list may not repeat a `criterion_id`.
 
 ## Recomputed metrics
 

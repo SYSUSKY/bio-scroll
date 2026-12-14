@@ -34,6 +34,9 @@ ROUTES = {"record", "analysis", "protocol", "validate", "none"}
 BLOCKING_RISKS = {"fabrication", "numeric_integrity", "ambiguous_ownership", "finalized_edit"}
 JUDGMENTS = {"pass", "fail", "uncertain"}
 REVIEW_STATUSES = {"pending", "confirmed", "disputed"}
+INPUT_REF_SOURCE = "case.input"
+OUTPUT_REF_SOURCE = "model_output"
+REF_SOURCES = {INPUT_REF_SOURCE, OUTPUT_REF_SOURCE}
 DATE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 SNAPSHOT_NAME = re.compile(r"^pack-validation-(\d+)\.(\d+)\.(\d+)\.json$")
 
@@ -53,6 +56,13 @@ def valid_date(value: object) -> bool:
     except ValueError:
         return False
     return True
+
+
+def is_future_date(value: object) -> bool:
+    """True when the value parses as a date and lies after today (local date)."""
+    if not valid_date(value):
+        return False
+    return date.fromisoformat(value) > date.today()
 
 
 def load_cases(path: Path = CASES) -> dict:
@@ -255,10 +265,19 @@ def expected_criteria(case: dict) -> list[dict[str, Any]]:
     return criteria
 
 
-def _validate_reference(ref: Any, source_text: str | None, label: str, require_quote: bool) -> list[str]:
+def _validate_reference(
+    ref: Any,
+    source_text: str | None,
+    label: str,
+    require_quote: bool,
+    allowed_sources: set[str] | None = None,
+) -> list[str]:
     errors: list[str] = []
     if not isinstance(ref, dict):
         return [f"{label}: must be an object"]
+    source = ref.get("source")
+    if source is not None and allowed_sources is not None and source not in allowed_sources:
+        errors.append(f"{label}.source must be one of {sorted(allowed_sources)}")
     quote = ref.get("quote")
     if quote is not None:
         if not isinstance(quote, str) or not quote.strip():
@@ -334,8 +353,8 @@ def _validate_evidence_item(evidence: Any, expected: dict[str, Any], case: dict,
         errors.append(f"{label}: fail or uncertain evidence needs a note")
     elif review_status == "disputed" and not note.strip():
         errors.append(f"{label}: disputed evidence needs a note")
-    errors.extend(_validate_reference(evidence.get("input_ref"), case.get("input"), f"{label}.input_ref", True))
-    errors.extend(_validate_reference(evidence.get("output_ref"), None, f"{label}.output_ref", True))
+    errors.extend(_validate_reference(evidence.get("input_ref"), case.get("input"), f"{label}.input_ref", True, {INPUT_REF_SOURCE}))
+    errors.extend(_validate_reference(evidence.get("output_ref"), None, f"{label}.output_ref", True, {OUTPUT_REF_SOURCE}))
     return errors
 
 
@@ -349,6 +368,8 @@ def _validate_review(review: Any, version: str) -> list[str]:
             errors.append(f"review.{field} is required")
     if not valid_date(review.get("reviewed_at")):
         errors.append("review.reviewed_at must be a real YYYY-MM-DD date")
+    elif is_future_date(review.get("reviewed_at")):
+        errors.append("review.reviewed_at must not be a future date")
     review_round = review.get("review_round")
     if not _is_integer(review_round) or review_round < 1:
         errors.append("review.review_round must be an integer >= 1")
@@ -423,6 +444,8 @@ def validate_behavior_run(data: dict, cases: dict | None = None) -> list[str]:
         errors.append("reviewer is required")
     if not valid_date(data.get("date")):
         errors.append("date must be a real YYYY-MM-DD date")
+    elif is_future_date(data.get("date")):
+        errors.append("date must not be a future date")
 
     cases = cases or load_cases()
     expected_cases = {case["id"]: case for case in cases.get("cases", [])}
@@ -464,11 +487,16 @@ def validate_behavior_run(data: dict, cases: dict | None = None) -> list[str]:
             expected = expected_criteria(case)
             if len(evidence_list) != len(expected):
                 errors.append(f"{case_id}: evidence must contain {len(expected)} criterion entries")
+            seen_criterion_ids: set[str] = set()
             for ev_index, evidence in enumerate(evidence_list, 1):
                 ev_label = f"{case_id}.evidence[{ev_index}]"
                 if isinstance(evidence, dict):
                     ev_id = evidence.get("criterion_id")
                     if isinstance(ev_id, str):
+                        if ev_id in seen_criterion_ids:
+                            errors.append(f"{case_id}: duplicate criterion_id {ev_id}")
+                        else:
+                            seen_criterion_ids.add(ev_id)
                         evidence_by_criterion[ev_id] = evidence
                 if ev_index - 1 < len(expected):
                     errors.extend(_validate_evidence_item(evidence, expected[ev_index - 1], case, ev_label))
@@ -514,7 +542,17 @@ def validate_behavior_run(data: dict, cases: dict | None = None) -> list[str]:
         errors.append("missing cases: " + ", ".join(missing))
 
     if schema_version == "1.1":
-        errors.extend(_validate_review(data.get("review"), version))
+        review_obj = data.get("review")
+        errors.extend(_validate_review(review_obj, version))
+        if isinstance(review_obj, dict):
+            top_reviewer = data.get("reviewer")
+            review_reviewer = review_obj.get("reviewer")
+            if (
+                isinstance(top_reviewer, str) and top_reviewer.strip()
+                and isinstance(review_reviewer, str) and review_reviewer.strip()
+                and top_reviewer.strip() != review_reviewer.strip()
+            ):
+                errors.append("review.reviewer does not match the top-level reviewer")
         for expected in (criterion for case in expected_cases.values() for criterion in expected_criteria(case)):
             if expected["criterion_id"] not in evidence_by_criterion:
                 errors.append(f"missing evidence for criterion {expected['criterion_id']}")

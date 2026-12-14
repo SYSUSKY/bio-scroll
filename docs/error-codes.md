@@ -1,0 +1,105 @@
+# Error code registry
+
+This registry lists the project-level relationship error codes emitted by `doctor`,
+`history`, `ledger`, `manifest`, `transaction`, and `handoff`. Codes for record
+content validation (for example missing sections, placeholders, or vague procedure
+text) are reported by the record validator and documented with the record rules;
+they are not listed here.
+
+The test suite scans the Python source for codes matching the domain prefixes
+below and fails if an emitted code is missing from this registry, so new codes
+must be added here when they are introduced.
+
+## Finalization (`FINAL_*`)
+
+| Code | Meaning |
+| --- | --- |
+| `FINAL_MARKER_MISSING` | A finalized record has no final marker. |
+| `FINAL_MARKER_INVALID` | The marker JSON or its required fields are invalid. |
+| `FINAL_HASH_MISMATCH` | The live record changed after finalization. |
+| `FINAL_STATUS_MISMATCH` | The record status and the marker disagree. |
+| `FINAL_MANIFEST_MISMATCH` | The finalized record's manifest hash or link does not match. |
+| `FINAL_MARKER_ORPHAN` | A marker has no matching record. |
+| `FINALIZATION_BLOCKED` | The record cannot be finalized; see the validation report. |
+
+## Revision history (`HISTORY_*`)
+
+| Code | Meaning |
+| --- | --- |
+| `HISTORY_ORPHAN` | A history directory or snapshot is orphaned from its record. |
+| `HISTORY_MARKER_UNLINKED` | The final marker does not point at a committed snapshot. |
+| `HISTORY_MISSING_INTERMEDIATE` | A finalize or committed transaction references a pre/post snapshot that is absent. |
+| `HISTORY_HASH_MISMATCH` | A snapshot hash does not match its stored digest. |
+| `HISTORY_HASH_MISSING` | A snapshot digest is missing. |
+| `HISTORY_ID_MISMATCH` | Snapshot metadata `record_id` disagrees with the record or directory. |
+| `HISTORY_MANIFEST_MISMATCH` | The committed transaction manifest hash does not match. |
+| `HISTORY_METADATA_MISSING` | Snapshot metadata is absent. |
+| `HISTORY_METADATA_INVALID` | Snapshot metadata is malformed. |
+| `HISTORY_STATE_INVALID` | A snapshot state is not one of the valid history states. |
+| `HISTORY_TRANSACTION_PENDING` | A snapshot is tied to a still-pending transaction. |
+| `HISTORY_TRANSACTION_ABORTED` | A snapshot is tied to an aborted transaction. |
+| `HISTORY_VERIFICATION_FAILED` | Snapshot hash verification failed. |
+| `HISTORY_MISSING` | An expected history snapshot is absent. |
+| `HISTORY_VERSION_NOT_FOUND` | The requested history version does not exist. |
+| `HISTORY_VERSION_AMBIGUOUS` | The requested history version matches more than one snapshot. |
+
+## Ledger (`LEDGER_*`)
+
+| Code | Meaning |
+| --- | --- |
+| `LEDGER_MISSING` | Records exist but no `lab-ledger.csv` was found. |
+| `LEDGER_MULTIPLE` | More than one ledger was found in the project. |
+| `LEDGER_READ_ERROR` | The ledger cannot be decoded or read. |
+| `LEDGER_DUPLICATE_ID` | The same record ID appears in more than one ledger row. |
+| `LEDGER_FIELD_CONFLICT` | A ledger field conflicts with the matching record. |
+| `LEDGER_DATE_MISMATCH` | The ledger date disagrees with the record experiment date. |
+| `LEDGER_STATUS_MISMATCH` | The ledger status disagrees with the record status. |
+| `LEDGER_RECORDER_MISMATCH` | The ledger recorder disagrees with the record recorder. |
+| `LEDGER_HEADER_DUPLICATE` | The header repeats a column. |
+| `LEDGER_HEADER_INCOMPLETE` | A required header column is missing. |
+| `LEDGER_ID_MISSING` | A ledger row has no record ID. |
+| `LEDGER_ID_UNKNOWN` | A ledger row references a record that does not exist. |
+| `LEDGER_INVALID` | The ledger row or content is invalid. |
+| `LEDGER_PATH_MISSING` | The record path in a ledger row is missing. |
+| `LEDGER_PATH_MISMATCH` | The ledger path does not match the record path. |
+| `LEDGER_PATH_ABSOLUTE` | The ledger path is absolute where a relative path is expected. |
+| `LEDGER_PATH_CONFLICT` | The ledger path resolves to another existing record. |
+| `LEDGER_ROW_INVALID` | A row has the wrong width or header mismatch; reconcile `--apply` is blocked. |
+| `LEDGER_CONFLICT` | Generic ledger conflict surfaced to the handoff report. |
+| `LEDGER_RECONCILE_CONFLICT` | Conflicts remain; reconcile `--apply` is blocked. |
+| `LEDGER_RECONCILE_STALE` | The ledger changed after the plan was built; rebuild the plan. |
+
+## Manifest (`MANIFEST_*`)
+
+| Code | Meaning |
+| --- | --- |
+| `MANIFEST_MISSING` | A declared manifest file is absent. |
+| `MANIFEST_UNREADABLE` | The manifest cannot be decoded. |
+| `MANIFEST_FORMAT` | The manifest JSON shape does not match the expected structure. |
+| `MANIFEST_INVALID` | The manifest content is invalid. |
+| `MANIFEST_ID_MISSING` | A manifest entry or record ID is missing. |
+| `MANIFEST_ID_MISMATCH` | The manifest record ID does not match the record. |
+| `MANIFEST_PATH_MISMATCH` | A manifest entry path does not resolve under the manifest directory. |
+| `MANIFEST_SAMPLE_UNRESOLVED` | An entry sample ID is not resolved or assigned. |
+| `MANIFEST_UNLINKED` | A manifest is not linked from any record. |
+| `MANIFEST_EMPTY` | The manifest has no recognizable entries. |
+| `MANIFEST_READ_ERROR` | A generic manifest read error occurred. |
+| `MANIFEST_ALREADY_LINKED` | The record already links to another manifest. |
+| `MANIFEST_CHANGED` | The manifest changed; retry after reviewing the manifest. |
+| `MANIFEST_MANUAL_CONFLICT` | Manual manifest fields conflict; review before applying the refresh. |
+| `MANIFEST_REFRESH_FINALIZED` | A finalized record cannot be refreshed; amend it first. |
+| `MANIFEST_REFRESH_TARGET` | Provide `--out` or link an existing manifest before refreshing. |
+| `MANIFEST_UNRESOLVED` | Assign `sample_id` before applying the manifest refresh. |
+
+## Transaction (`TRANSACTION_*`)
+
+| Code | Meaning |
+| --- | --- |
+| `TRANSACTION_CONFLICT` | The live record, marker, or manifest matches neither the pre-state nor the intended state; no automatic action is taken. |
+| `TRANSACTION_MANIFEST_MISSING` | The committed transaction manifest is absent. |
+| `TRANSACTION_MANIFEST_INVALID` | The committed transaction manifest is malformed. |
+| `TRANSACTION_PENDING` | An unfinished transaction remains open. |
+| `TRANSACTION_FORMAT` | The transaction manifest must be a JSON object. |
+| `TRANSACTION_STATE_INVALID` | The transaction state is invalid. |
+| `TRANSACTION_NOT_FOUND` | The requested transaction ID was not found. |
+| `TRANSACTION_NOT_COMPLETABLE` | The live state does not match the intended committed state. |

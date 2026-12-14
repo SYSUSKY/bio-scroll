@@ -647,6 +647,9 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         print("Re-run with --apply to install this update.")
         return 0
+    except BrokenPipeError:
+        # Downstream of a closed pipe should not print a traceback or failure banner.
+        return 0
     except Exception as exc:
         if args.apply and not args.check and "remote_tag" in locals():
             print(f"Update could not be installed: {exc}", file=sys.stderr)

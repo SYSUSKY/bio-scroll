@@ -368,6 +368,9 @@ def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     try:
         return run(args)
+    except BrokenPipeError:
+        # Downstream of a closed pipe (for example `head`) should not print a traceback.
+        return 0
     except SystemExit as exc:
         code = exc.code
         if code is None:
