@@ -19,6 +19,9 @@ jobs:
       PYTHONUTF8: '1'
     strategy:
       fail-fast: false
+      # Keep the macOS queue below the hosted arm64 queue timeout: only two
+      # matrix jobs run at once, so no job waits behind the whole matrix.
+      max-parallel: 2
       matrix:
         # Full cross-product: 3 operating systems x 5 Python versions = 15 jobs.
         # Apple Silicon only: `macos-15` is the arm64 image; Intel runners are no longer used.
