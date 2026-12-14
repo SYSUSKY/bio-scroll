@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import sys
 import tempfile
 import zipfile
@@ -65,6 +66,24 @@ def check_sidecar(zip_path: Path) -> list[str]:
     if expected != actual:
         return [f"checksum mismatch for {zip_path.name}: expected {expected}, got {actual}"]
     return []
+
+
+def compatibility_required(version: str) -> bool:
+    """The 1.x updater asset is part of the contract from 2.0.1 onward."""
+    match = re.match(r"^(\d+)\.(\d+)\.(\d+)", version.lstrip("vV"))
+    if not match:
+        return False
+    return tuple(int(part) for part in match.groups()) >= (2, 0, 1)
+
+
+def check_compatibility(agent: Path, compatibility: Path) -> list[str]:
+    """Require the legacy asset to be byte-identical to the Agent archive."""
+    errors = check_sidecar(compatibility)
+    if not agent.is_file():
+        return errors
+    if compatibility.stat().st_size != agent.stat().st_size or sha256_file(compatibility) != sha256_file(agent):
+        errors.append(f"{compatibility.name}: must be byte-identical to {agent.name}")
+    return errors
 
 
 def safe_extract(archive: zipfile.ZipFile, destination: Path) -> None:
@@ -165,6 +184,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--tag", default=None, help="release tag to compare with VERSION")
     parser.add_argument("--agent", type=Path, help="Agent archive path")
     parser.add_argument("--source", type=Path, help="source archive path")
+    parser.add_argument(
+        "--compat",
+        type=Path,
+        help="legacy 1.x compatibility archive; defaults to bio-scroll-v<version>-release.zip",
+    )
     args = parser.parse_args(argv)
 
     version = args.version or (ROOT / "VERSION").read_text(encoding="utf-8").strip()
@@ -174,6 +198,7 @@ def main(argv: list[str] | None = None) -> int:
     dist = args.dist.expanduser().resolve()
     agent = args.agent or dist / f"bio-scroll-v{version}-agent.zip"
     source = args.source or dist / f"bio-scroll-v{version}-source.zip"
+    compatibility = args.compat or dist / f"bio-scroll-v{version}-release.zip"
     errors: list[str] = []
     for archive in (agent, source):
         if not archive.is_file():
@@ -184,12 +209,19 @@ def main(argv: list[str] | None = None) -> int:
         errors.extend(check_agent(agent, version))
     if source.is_file():
         errors.extend(check_source(source, version))
+    if compatibility.is_file():
+        errors.extend(check_compatibility(agent, compatibility))
+        errors.extend(check_agent(compatibility, version))
+    elif compatibility_required(version):
+        errors.append(f"missing compatibility archive: {compatibility}")
     if errors:
         print("Release check failed:", file=sys.stderr)
         for error in errors:
             print(f"- {error}", file=sys.stderr)
         return 1
-    print(f"Release check passed: v{version} Agent and source archives are consistent.")
+    print(
+        f"Release check passed: v{version} Agent, compatibility, and source archives are consistent."
+    )
     return 0
 
 

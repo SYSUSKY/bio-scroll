@@ -409,6 +409,23 @@ def build_source_release(version: str, output_dir: Path) -> Path:
     return _build(version, output_dir, "source")
 
 
+def build_compatibility_archive(agent_zip: Path, version: str, output_dir: Path) -> Path:
+    """Emit the byte-identical ``-release.zip`` asset used by 1.x updaters.
+
+    The 1.10.1 updater only looks for ``bio-scroll-*-release.zip``.  Keeping a
+    second copy under that name avoids a second build path: the compatibility
+    asset is the Agent archive, byte for byte, with its own checksum sidecar.
+    """
+    tag = version if version.startswith("v") else f"v{version}"
+    compatibility = output_dir / f"bio-scroll-{tag}-release.zip"
+    shutil.copyfile(agent_zip, compatibility)
+    checksum_path = output_dir / f"{compatibility.name}.sha256"
+    checksum_path.write_text(f"{sha256_file(compatibility)}  {compatibility.name}\n", encoding="utf-8")
+    print(f"Compatibility archive: {compatibility}")
+    print(f"Checksum file: {checksum_path}")
+    return compatibility
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Build tested BioScroll Agent and source archives")
     parser.add_argument("--version", help="Release version; defaults to VERSION file")
@@ -418,10 +435,13 @@ def main() -> int:
     version = args.version or (SOURCE_ROOT / "VERSION").read_text(encoding="utf-8").strip()
     output_dir = Path(args.output_dir).expanduser().resolve()
     try:
+        agent_zip: Path | None = None
         if args.artifact in {"agent", "all"}:
-            build_release(version, output_dir)
+            agent_zip = build_release(version, output_dir)
         if args.artifact in {"source", "all"}:
             build_source_release(version, output_dir)
+        if agent_zip is not None:
+            build_compatibility_archive(agent_zip, version, output_dir)
     except RuntimeError as exc:
         print(f"Release build failed: {exc}", file=sys.stderr)
         return 1
