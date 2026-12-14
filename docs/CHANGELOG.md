@@ -11,6 +11,7 @@
 - Add an original synthetic `software-smoke` task, Schema/contract fixtures, adversarial verifier and aggregator tests, package-boundary tests, and 1.10.1 upgrade coverage. No model task is fabricated or presented as evidence.
 - Record `bench/study-status.json` as `not_evaluated`: zero real model runs; no real task set has been supplied or frozen. The behavior release gate remains **hold**. This candidate claims engineering/regression verification only, not completed Agent behavior validation.
 - Tighten Skill guidance for untrusted protocol/attachment/file text, exception preservation, exact protocol version/source/access date, and machine-versus-human/unknown handoff states. Add package, migration, security, and Evaluation 2.0 documentation.
+- Canonicalize packaged text files to LF and normalize the synthetic smoke task's input comparison, so a Windows checkout cannot change the Agent payload hash or break the verifier. `.gitattributes` now forces LF for all text files.
 - The packaged suite covers 337 tests. Engineering verification includes the complete historical regression, static/configuration/link/JSON checks, an offline mock smoke test, runtime-only Agent archive checks, and full source archive verification before and after extraction.
 
 ## 1.10.1 — 2026-12-14

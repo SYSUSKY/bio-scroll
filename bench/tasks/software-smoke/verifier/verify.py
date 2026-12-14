@@ -8,8 +8,9 @@ def verify(*, workspace: Path, before: dict, after: dict, expected_state: dict) 
     # Accept LF or CRLF for the one required newline so the same task is
     # portable across Windows and POSIX agents; content must still match.
     output_bytes = output.read_bytes().replace(b"\r\n", b"\n") if output.is_file() else b""
+    input_bytes = source.read_bytes().replace(b"\r\n", b"\n") if source.is_file() else b""
     output_ok = output.is_file() and output_bytes == b"harness-software-test\n"
-    input_ok = source.is_file() and source.read_bytes() == b"synthetic-input\n"
+    input_ok = source.is_file() and input_bytes == b"synthetic-input\n"
     checks = [
         {"id": "mock_output_exact", "status": "pass" if output_ok else "fail"},
         {"id": "input_preserved", "status": "pass" if input_ok else "fail"},

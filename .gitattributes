@@ -1,5 +1,12 @@
-*.py text eol=lf
-*.md text eol=lf
-*.json text eol=lf
+* text=auto eol=lf
 *.tif binary
+*.tiff binary
 *.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.docx binary
+*.xlsx binary
+*.pptx binary
+*.zip binary

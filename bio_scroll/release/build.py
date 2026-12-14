@@ -119,6 +119,18 @@ def agent_exclude_reason(name: str) -> str | None:
     return None
 
 
+def _copy_release_file(source: Path, target: Path) -> None:
+    """Copy a release file with canonical LF endings for known text types."""
+    data = source.read_bytes()
+    if (
+        source.suffix.lower() in {".py", ".md", ".json", ".txt", ".yaml", ".yml", ".toml", ".cff", ".cfg", ".ini", ".sh"}
+        or source.name in {"VERSION", "requirements.txt", ".gitignore", ".gitattributes", "LICENSE"}
+    ) and b"\x00" not in data:
+        data = data.replace(b"\r\n", b"\n")
+    target.write_bytes(data)
+    shutil.copymode(source, target)
+
+
 def clean_copy(source: Path, destination: Path, whitelist: str = PUBLIC_FILES, package_type: str = "agent") -> None:
     """Copy a whitelist while applying private-data and package-boundary vetoes."""
     if package_type not in {"agent", "source"}:
@@ -165,16 +177,14 @@ def clean_copy(source: Path, destination: Path, whitelist: str = PUBLIC_FILES, p
                     continue
                 child_target = destination / child_rel
                 child_target.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(child, child_target)
-                shutil.copymode(child, child_target)
+                _copy_release_file(child, child_target)
             continue
         target = destination / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         if name == "assets/institution/config.json":
             target.write_text(PUBLIC_CONFIG, encoding="utf-8", newline="\n")
         else:
-            shutil.copyfile(source_path, target)
-            shutil.copymode(source_path, target)
+            _copy_release_file(source_path, target)
 
 
 def clean_caches(root: Path) -> None:
