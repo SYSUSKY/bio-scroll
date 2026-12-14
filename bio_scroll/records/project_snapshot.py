@@ -7,7 +7,7 @@ from pathlib import Path
 
 from bio_scroll.core.frontmatter import parse_frontmatter
 from bio_scroll.records.lifecycle import history_entries
-from bio_scroll.records.transactions import committed_versions
+from bio_scroll.records.transactions import TransactionIndex, build_transaction_index
 
 PLAN_TYPES = {"experiment-plan", "plan"}
 BODY_POLICIES = {"metadata", "text", "bytes"}
@@ -94,8 +94,12 @@ class ProjectSnapshot:
     text_reads: int = 0
     bytes_reads: int = 0
     cache_hits: int = 0
+    transaction_index_builds: int = 0
+    transaction_manifest_reads: int = 0
+    history_dir_walks: int = 0
 
     _versions: dict[Path, dict[str, list[tuple[str, str]]]] = field(default_factory=dict, init=False, repr=False)
+    _txn_indexes: dict[Path, TransactionIndex] = field(default_factory=dict, init=False, repr=False)
 
     @cached_property
     def records_by_id(self) -> dict[str, list[RecordSnapshot]]:
@@ -118,10 +122,22 @@ class ProjectSnapshot:
     def record_by_path(self, path: Path) -> RecordSnapshot | None:
         return self._by_path.get(path.expanduser().resolve())
 
+    def transaction_index(self, project: Path) -> TransactionIndex:
+        """Build the transaction index once per project, scoped to this scan."""
+        project = project.expanduser().resolve()
+        index = self._txn_indexes.get(project)
+        if index is None:
+            index = build_transaction_index(project)
+            self._txn_indexes[project] = index
+            self.transaction_index_builds += 1
+            self.transaction_manifest_reads += index.manifest_reads
+            self.history_dir_walks += index.history_walks
+        return index
+
     def transaction_versions(self, project: Path, relative: str) -> list[tuple[str, str]]:
         """Build the transaction lookup once per project, scoped to this scan."""
         if project not in self._versions:
-            self._versions[project] = committed_versions(project)
+            self._versions[project] = self.transaction_index(project).committed
         return self._versions[project].get(relative, [])
 
     def discovery_dict(self) -> dict[str, object]:

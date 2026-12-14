@@ -13,6 +13,8 @@ import hashlib
 import json
 import os
 from contextlib import nullcontext
+from dataclasses import dataclass, field
+from functools import cached_property
 from pathlib import Path
 
 from bio_scroll.core.frontmatter import RECORD_ID, parse_frontmatter
@@ -131,14 +133,63 @@ def update_transaction_intended(root: Path, transaction_id: str, intended_state:
     atomic_write_bytes(manifest, (json.dumps(payload, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
 
 
-def _snapshot_entries(root: Path) -> dict[str, list[dict]]:
-    """Group history snapshots by transaction_id, including legacy manifests."""
-    grouped: dict[str, list[dict]] = {}
+@dataclass
+class TransactionIndex:
+    """One read-only pass over transaction manifests and history snapshots.
+
+    The index lives for a single command only. It is never written to disk and
+    never reused across commands, so a new commit is visible to the next run.
+    """
+
+    root: Path
+    manifests: dict[str, dict] = field(default_factory=dict)
+    invalid: dict[str, str] = field(default_factory=dict)
+    snapshot_groups: dict[str, list[dict]] = field(default_factory=dict)
+    history_record_dirs: list[Path] = field(default_factory=list)
+    manifest_reads: int = 0
+    history_walks: int = 0
+
+    @cached_property
+    def committed(self) -> dict[str, list[tuple[str, str]]]:
+        """Index history references by project-relative record path."""
+        grouped: dict[str, list[tuple[str, str]]] = {}
+        for txn_id, payload in self.manifests.items():
+            if payload.get("state") != "committed":
+                continue
+            relative = str(payload.get("record_path", "")).replace("\\", "/")
+            refs = payload.get("snapshots", [])
+            if not isinstance(refs, list):
+                continue
+            for ref in refs:
+                if isinstance(ref, dict) and ref.get("version"):
+                    grouped.setdefault(relative, []).append(
+                        (str(payload.get("transaction_id", txn_id)), str(ref["version"]))
+                    )
+        return grouped
+
+
+def build_transaction_index(root: Path) -> TransactionIndex:
+    """Read every transaction manifest and history revision exactly once."""
+    root = root.expanduser().resolve()
+    index = TransactionIndex(root=root)
+    txn_dir = txn_directory(root)
+    if txn_dir.is_dir():
+        for path in sorted(txn_dir.glob("*.json")):
+            index.manifest_reads += 1
+            try:
+                payload = _read_json(path)
+            except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as exc:
+                index.invalid[path.stem] = str(exc)
+                continue
+            index.manifests[str(payload.get("transaction_id", path.stem))] = payload
+
     history_roots = [path for path in root.rglob(".bioscroll/history") if path.is_dir()]
+    index.history_walks += 1
     for history_root in history_roots:
         for record_dir in sorted(history_root.iterdir()):
             if not record_dir.is_dir():
                 continue
+            index.history_record_dirs.append(record_dir)
             for folder in sorted(record_dir.iterdir()):
                 if not folder.is_dir():
                     continue
@@ -153,7 +204,7 @@ def _snapshot_entries(root: Path) -> dict[str, list[dict]]:
                 txn_id = str(info.get("transaction_id", "")).strip()
                 if not txn_id:
                     continue
-                grouped.setdefault(txn_id, []).append(
+                index.snapshot_groups.setdefault(txn_id, []).append(
                     {
                         "version": folder.name,
                         "record_id": str(info.get("record_id", "")),
@@ -164,62 +215,50 @@ def _snapshot_entries(root: Path) -> dict[str, list[dict]]:
                         "path": record_path.as_posix(),
                     }
                 )
-    return grouped
+    return index
 
 
-def committed_versions(root: Path) -> dict[str, list[tuple[str, str]]]:
+def committed_versions(
+    root: Path,
+    *,
+    index: TransactionIndex | None = None,
+) -> dict[str, list[tuple[str, str]]]:
     """Index history references by project-relative record path."""
-    grouped: dict[str, list[tuple[str, str]]] = {}
-    for path in sorted(txn_directory(root).glob("*.json")):
-        try:
-            payload = _read_json(path)
-        except (OSError, ValueError):
-            continue
-        if payload.get("state") != "committed":
-            continue
-        relative = str(payload.get("record_path", "")).replace("\\", "/")
-        refs = payload.get("snapshots", [])
-        if not isinstance(refs, list):
-            continue
-        for ref in refs:
-            if isinstance(ref, dict) and ref.get("version"):
-                grouped.setdefault(relative, []).append(
-                    (str(payload.get("transaction_id", path.stem)), str(ref["version"]))
-                )
-    return grouped
+    resolved = index if index is not None else build_transaction_index(root)
+    return resolved.committed
 
 
-def list_transactions(root: Path) -> dict[str, object]:
+def list_transactions(
+    root: Path,
+    *,
+    index: TransactionIndex | None = None,
+) -> dict[str, object]:
     """List transaction manifests and snapshot-derived transaction IDs."""
     root = root.expanduser().resolve()
-    snapshot_groups = _snapshot_entries(root)
+    if index is None:
+        index = build_transaction_index(root)
+    snapshot_groups = index.snapshot_groups
     manifests: dict[str, dict] = {}
-    txn_dir = txn_directory(root)
-    if txn_dir.is_dir():
-        for path in sorted(txn_dir.glob("*.json")):
-            try:
-                payload = _read_json(path)
-            except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as exc:
-                manifests[path.stem] = {
-                    "transaction_id": path.stem,
-                    "state": "unknown",
-                    "source": "manifest",
-                    "issues": [{"code": "TRANSACTION_MANIFEST_INVALID", "severity": "error", "message": str(exc)}],
-                    "snapshots": [],
-                }
-                continue
-            txn_id = str(payload.get("transaction_id", path.stem))
-            manifests[txn_id] = {
-                "transaction_id": txn_id,
-                "record_path": str(payload.get("record_path", "")),
-                "operation": str(payload.get("operation", "")),
-                "state": str(payload.get("state", "unknown")),
-                "source": "manifest",
-                "started_at": str(payload.get("started_at", "")),
-                "completed_at": payload.get("completed_at"),
-                "snapshots": snapshot_groups.get(txn_id, []),
-                "conflicts": list(payload.get("conflicts", [])),
-            }
+    for txn_id, reason in index.invalid.items():
+        manifests[txn_id] = {
+            "transaction_id": txn_id,
+            "state": "unknown",
+            "source": "manifest",
+            "issues": [{"code": "TRANSACTION_MANIFEST_INVALID", "severity": "error", "message": reason}],
+            "snapshots": [],
+        }
+    for txn_id, payload in index.manifests.items():
+        manifests[txn_id] = {
+            "transaction_id": txn_id,
+            "record_path": str(payload.get("record_path", "")),
+            "operation": str(payload.get("operation", "")),
+            "state": str(payload.get("state", "unknown")),
+            "source": "manifest",
+            "started_at": str(payload.get("started_at", "")),
+            "completed_at": payload.get("completed_at"),
+            "snapshots": snapshot_groups.get(txn_id, []),
+            "conflicts": list(payload.get("conflicts", [])),
+        }
 
     result: list[dict] = []
     for txn_id, snapshots in snapshot_groups.items():
