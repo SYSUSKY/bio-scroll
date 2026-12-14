@@ -160,7 +160,8 @@ class Delivery(unittest.TestCase):
         self.assertEqual(unknown, ["docs/old.md", "notes.local.md"])
         printed = output.getvalue()
         self.assertIn("added 1", printed)
-        self.assertIn("removed 1", printed)
+        self.assertIn("retired 0", printed)
+        self.assertIn("preserve old: docs/old.md", printed)
         self.assertIn("notes.local.md", printed)
         self.assertIn("Nothing was changed", printed)
 

@@ -1,2 +1,4 @@
-# BioScroll runtime dependency for Word export
+# BioScroll runtime dependencies for Word export.
+# Pin the direct dependency and its XML backend so release builds are reproducible.
 python-docx==1.2.0
+lxml==6.1.3

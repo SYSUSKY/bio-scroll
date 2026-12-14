@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "record_type": "study_status",
-  "skill_version": "2.0.0",
+  "skill_version": "2.0.1",
   "status": "not_evaluated",
   "as_of": "2026-12-14",
   "real_model_runs_executed": 0,
@@ -11,5 +11,5 @@
     "role": "development_only"
   },
   "release_behavior_gate": "hold",
-  "notes": "Engineering candidate only. No real model rollout, credential, result, exclusion, or release pass is claimed. The bundled software-smoke task tests only the harness."
+  "notes": "Engineering-stable packaging/regression release only. The behavior gate is not evaluated: no real model rollout, credential, result, exclusion, or behavior pass is claimed. The bundled software-smoke task tests only the harness."
 }

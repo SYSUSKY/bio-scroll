@@ -1,11 +1,13 @@
-"""BioScroll 1.10.1 to 2.0.0 result and installation migration contracts."""
+"""BioScroll 1.10.x to the current 2.x result and installation migration contracts."""
 from __future__ import annotations
 
 import copy
 import hashlib
+import io
 import json
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 
@@ -14,6 +16,7 @@ from bio_scroll.release import update
 
 ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = ("VERSION", "SKILL.md", "README.md", "README.en.md", "requirements.txt")
+VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
 
 
 class Migration200(unittest.TestCase):
@@ -26,7 +29,7 @@ class Migration200(unittest.TestCase):
         source = self.root / name
         source.mkdir()
         for relative in REQUIRED:
-            (source / relative).write_text("2.0.0\n" if relative == "VERSION" else "new\n", encoding="utf-8")
+            (source / relative).write_text(f"{VERSION}\n" if relative == "VERSION" else "new\n", encoding="utf-8")
         (source / "scripts").mkdir()
         (source / "scripts/release-files.txt").write_text("\n".join(REQUIRED) + "\nscripts/release-files.txt\n", encoding="utf-8")
         if failing_cli:
@@ -99,10 +102,11 @@ class Migration200(unittest.TestCase):
         source = self.make_source()
         target = self.make_legacy_target()
         update.install_skill(source, target)
-        self.assertEqual((target / "VERSION").read_text(encoding="utf-8"), "2.0.0\n")
+        self.assertEqual((target / "VERSION").read_text(encoding="utf-8"), f"{VERSION}\n")
         self.assertFalse((target / "tests/test_official.py").exists())
         self.assertFalse((target / "scripts/check_evals.py").exists())
         self.assertFalse((target / "docs/eval-evidence.md").exists())
+        self.assertFalse((target / "docs").exists())
         self.assertEqual((target / "tests/test_modified.py").read_text(encoding="utf-8"), "# local edit must survive\n")
         for relative in (
             "bench/results/private/result.json",
@@ -139,6 +143,97 @@ class Migration200(unittest.TestCase):
         self.assertTrue((target / "tests/test_official.py").is_file())
         self.assertTrue((target / "bench/results/private/result.json").is_file())
         self.assertFalse(list(self.root.glob("target.backup-*")))
+
+    def make_no_inventory_target(self):
+        target = self.root / "legacy-no-inventory"
+        target.mkdir()
+        official_files = {
+            "README.md": "official readme\n",
+            "tests/test_official.py": "# official old test\n",
+            "tests/test_modified.py": "# official before local edit\n",
+            "scripts/check_evals.py": "# old development checker\n",
+        }
+        for relative in REQUIRED:
+            (target / relative).write_text("1.10.1\n" if relative == "VERSION" else "old\n", encoding="utf-8")
+        for relative, content in official_files.items():
+            path = target / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(content, encoding="utf-8")
+        (target / "scripts/release-files.txt").write_text(
+            "\n".join((*REQUIRED, *official_files, "scripts/release-files.txt")) + "\n",
+            encoding="utf-8",
+        )
+        (target / "tests/test_modified.py").write_text("# local edit must survive\n", encoding="utf-8")
+        (target / "README.md").write_text("locally modified readme\n", encoding="utf-8")
+        (target / "local-record.md").write_text("local-only content\n", encoding="utf-8")
+        official = {
+            relative: hashlib.sha256(content.encode("utf-8")).hexdigest()
+            for relative, content in official_files.items()
+        }
+        official.update({
+            relative: hashlib.sha256((target / relative).read_bytes()).hexdigest()
+            for relative in (*REQUIRED, "scripts/release-files.txt")
+        })
+        official["README.md"] = hashlib.sha256(b"official readme\n").hexdigest()
+        return target, official
+
+    def test_legacy_manifest_is_available_and_well_formed(self):
+        manifest = update.read_legacy_manifest("1.10.1")
+        self.assertGreaterEqual(len(manifest), 250)
+        self.assertIn("README.md", manifest)
+        for digest in manifest.values():
+            self.assertEqual(len(digest), 64)
+            int(digest, 16)
+        self.assertEqual(update.read_legacy_manifest("9.9.9"), {})
+        self.assertEqual(update.read_legacy_manifest("not-a-version"), {})
+
+    def test_no_inventory_upgrade_blocks_modified_official_file_and_preserves_local_state(self):
+        source = self.make_source()
+        target, official = self.make_no_inventory_target()
+        with mock.patch.object(update, "official_hashes", return_value=official):
+            diff = update.release_diff(source, target)
+            self.assertIn("README.md", diff["modified"])
+            self.assertIn("tests/test_official.py", diff["removed"])
+            self.assertIn("tests/test_modified.py", diff["preserved"])
+            self.assertIn("scripts/check_evals.py", diff["removed"])
+
+            before = {
+                path.relative_to(target).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+                for path in target.rglob("*")
+                if path.is_file()
+            }
+            output = io.StringIO()
+            with redirect_stdout(output):
+                update.install_skill(source, target, dry_run=True)
+            after = {
+                path.relative_to(target).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+                for path in target.rglob("*")
+                if path.is_file()
+            }
+            self.assertEqual(after, before)
+            text = output.getvalue()
+            self.assertIn("modified official: README.md", text)
+            self.assertIn("retire: tests/test_official.py", text)
+            self.assertIn("keep: local-record.md", text)
+            self.assertIn("--accept-official-overwrites", text)
+
+            with self.assertRaisesRegex(RuntimeError, "Locally modified official files"):
+                update.install_skill(source, target)
+            self.assertEqual((target / "VERSION").read_text(encoding="utf-8"), "1.10.1\n")
+            self.assertFalse(list(self.root.glob("legacy-no-inventory.backup-*")))
+
+            with redirect_stdout(io.StringIO()):
+                update.install_skill(source, target, accept_official_overwrites=True)
+        self.assertEqual((target / "VERSION").read_text(encoding="utf-8"), f"{VERSION}\n")
+        self.assertEqual((target / "README.md").read_text(encoding="utf-8"), "new\n")
+        self.assertFalse((target / "tests/test_official.py").exists())
+        self.assertFalse((target / "scripts/check_evals.py").exists())
+        self.assertEqual(
+            (target / "tests/test_modified.py").read_text(encoding="utf-8"),
+            "# local edit must survive\n",
+        )
+        self.assertEqual((target / "local-record.md").read_text(encoding="utf-8"), "local-only content\n")
+        self.assertEqual(len(list(self.root.glob("legacy-no-inventory.backup-*"))), 1)
 
     def test_legacy_release_asset_remains_a_download_fallback(self):
         calls = []

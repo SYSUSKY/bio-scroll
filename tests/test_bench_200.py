@@ -18,6 +18,7 @@ from bench.results import validate_result, verify_evidence
 from bench.runner import run_task
 
 ROOT = Path(__file__).resolve().parents[1]
+VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
 TASK = ROOT / "bench/tasks/software-smoke"
 
 
@@ -151,7 +152,7 @@ class Bench200(unittest.TestCase):
             "schema_version": "1.0",
             "matrix_id": "offline-negative-test",
             "status": "frozen",
-            "skill_version": "2.0.0",
+            "skill_version": VERSION,
             "expected_runs": [{
                 "task_id": "software-smoke",
                 "task_revision": "1.0",

@@ -146,13 +146,16 @@ scripts/build_release.py
 scripts/check_record.py
 scripts/check_evals.py
 scripts/check_json.py
+scripts/check_cross_platform_hashes.py
 scripts/check_links.py
 scripts/benchmark_project.py
 scripts/export_metadata.py
+scripts/generate_legacy_manifest.py
 scripts/manifest.py
 scripts/new_plan.py
 scripts/new_record.py
 scripts/record_io.py
+scripts/release_check.py
 scripts/resource_schema.py
 scripts/search_knowledge.py
 scripts/search_protocols.py
@@ -239,4 +242,4 @@ docs/evaluation-2.0.md
 tests/test_agent_payload_200.py
 tests/test_bench_200.py
 tests/test_migration_200.py
-evals/results/pack-validation-2.0.0.json
+evals/results/pack-validation-2.0.1.json

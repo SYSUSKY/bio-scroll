@@ -1,15 +1,15 @@
-# BioScroll 2.0 package boundary
+# BioScroll 2.0.1 package boundary
 
-BioScroll 2.0 separates the artifact an Agent installs from the artifact researchers use to develop and evaluate it.
+BioScroll 2.0.1 separates the artifact an Agent installs from the artifact researchers use to develop and evaluate it.
 
 ## Artifacts
 
 `python scripts/build_release.py` builds both:
 
-- `bio-scroll-v2.0.0-agent.zip`: the default minimal Agent payload and update asset.
-- `bio-scroll-v2.0.0-source.zip`: public source, tests, development evals, independent bench harness, synthetic task, schemas, and study templates.
+- `bio-scroll-v2.0.1-agent.zip`: the default minimal Agent payload and update asset.
+- `bio-scroll-v2.0.1-source.zip`: public source, tests, development evals, independent bench harness, synthetic task, schemas, and study templates.
 
-Use `--artifact agent` or `--artifact source` to build only one. Every ZIP has a `.sha256` sidecar and fixed member timestamps and permissions. A source build runs the full suite before and after extraction. An Agent build runs manifest, configuration, link/JSON, CLI, and quickstart runtime checks; it never expects development files to exist.
+Use `--artifact agent` or `--artifact source` to build only one. Every ZIP has a `.sha256` sidecar and fixed member timestamps and permissions. A source build runs the full suite before and after extraction. An Agent build runs manifest, configuration, link/JSON, CLI, and quickstart runtime checks; it never expects development files to exist. Before publishing, run `python scripts/release_check.py --dist release-dist` to verify sidecars, the Agent boundary and manifest, and the current source snapshot.
 
 ## Default Agent payload
 
@@ -35,6 +35,6 @@ The runtime CLI never imports `bench`. The bench harness imports release copying
 
 ## Upgrade behavior
 
-The updater prefers the `agent.zip` asset and retains compatibility with pre-2.0 `release.zip` assets. Existing record projects, raw data, local configuration, private templates, and local inventories remain outside the shipped set and are preserved by the backup/rollback installer. During a 1.x-to-2.0 update, an old development file is retired only when the previous install inventory authenticates it as an official file and its current SHA-256 still matches that inventory. Locally modified files, unknown files, and private eval/bench results are preserved. `--dry-run` reports the exact additions, changes, retirements, and preserved paths without modifying the installation.
+The updater prefers the `agent.zip` asset and retains compatibility with pre-2.0 `release.zip` assets. Existing record projects, raw data, local configuration, private templates, and local inventories remain outside the shipped set and are preserved by the backup/rollback installer. During a 1.x-to-2.x update, an old development file is retired only when the previous install inventory or the bundled 1.10.1 official-file hash manifest authenticates it and its current SHA-256 still matches. Local-only files, private eval/bench results, and modified retired development files are preserved. Locally modified official files are detected; the update stops before changing the installation unless `--accept-official-overwrites` is supplied, and the pre-update backup retains the old bytes. `--dry-run` reports additions, retirements, overwrites, modified official files, and preserved paths without modifying the installation; its classification matches the apply path.
 
-See the repository's `docs/evaluation-2.0.md` in the source artifact for the independent behavior gate. No real model matrix has been executed for this engineering candidate.
+See the repository's `docs/evaluation-2.0.md` in the source artifact for the independent behavior gate. This is an engineering-stable packaging release; the behavior gate is not evaluated and no real model matrix has been executed.

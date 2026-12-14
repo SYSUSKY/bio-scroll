@@ -11,6 +11,7 @@ from unittest import mock
 from bio_scroll.release import build, update
 
 ROOT = Path(__file__).resolve().parents[1]
+VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
 
 
 class AgentPayload200(unittest.TestCase):
@@ -56,6 +57,7 @@ class AgentPayload200(unittest.TestCase):
             "bio_scroll/__main__.py",
             "scripts/update_skill.py",
             "scripts/release-files.txt",
+            "bio_scroll/release/legacy-1.10.1.json",
             "docs/package-boundary.md",
             "docs/migration-2.0.md",
             "agent-payload-manifest.json",
@@ -67,7 +69,28 @@ class AgentPayload200(unittest.TestCase):
         self.assertIn("## Source-only re-verification", preview)
         boundary = (stage / "docs/package-boundary.md").read_text(encoding="utf-8")
         self.assertIn("previous install inventory", boundary)
-        self.assertIn("Locally modified files", boundary)
+        self.assertIn("Locally modified official files", boundary)
+        self.assertIn("bundled 1.10.1 official-file hash manifest", boundary)
+        self.assertIn("--accept-official-overwrites", boundary)
+
+    def test_release_metadata_and_asset_names_match_version(self):
+        readme_zh = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        self.assertIn(f"**{VERSION} · 工程稳定版**", readme_zh)
+        self.assertIn(f"**{VERSION} · Engineering stable**", readme_en)
+        self.assertNotIn("工程候选版", readme_zh)
+        self.assertNotIn("Engineering candidate", readme_en)
+        boundary = (ROOT / "docs/package-boundary.md").read_text(encoding="utf-8")
+        self.assertIn(f"bio-scroll-v{VERSION}-agent.zip", boundary)
+        self.assertIn(f"bio-scroll-v{VERSION}-source.zip", boundary)
+        self.assertIn("--accept-official-overwrites", boundary)
+        changelog = (ROOT / "docs/CHANGELOG.md").read_text(encoding="utf-8")
+        self.assertIn(f"## {VERSION} —", changelog)
+        citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
+        self.assertIn(f'version: "{VERSION}"', citation)
+        status = json.loads((ROOT / "bench/study-status.json").read_text(encoding="utf-8"))
+        self.assertEqual(status["skill_version"], VERSION)
+        self.assertEqual(status["release_behavior_gate"], "hold")
 
     def test_manifest_is_deterministic_and_complete(self):
         first = self.stage_agent("first")
@@ -78,7 +101,7 @@ class AgentPayload200(unittest.TestCase):
         )
         manifest = json.loads((first / "agent-payload-manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["package_type"], "minimal-agent")
-        self.assertEqual(manifest["skill_version"], "2.0.0")
+        self.assertEqual(manifest["skill_version"], VERSION)
         self.assertEqual(manifest["file_count"], len(manifest["files"]))
         for entry in manifest["files"]:
             self.assertEqual(len(entry["sha256"]), 64)
@@ -88,9 +111,9 @@ class AgentPayload200(unittest.TestCase):
     def test_manifest_detects_tampering_and_unlisted_files(self):
         stage = self.stage_agent()
         version = stage / "VERSION"
-        version.write_text("2.0.0-tampered\n", encoding="utf-8")
+        version.write_text(f"{VERSION}-tampered\n", encoding="utf-8")
         self.assertTrue(any("VERSION" in error for error in build.validate_agent_payload(stage)))
-        version.write_text("2.0.0\n", encoding="utf-8")
+        version.write_text(f"{VERSION}\n", encoding="utf-8")
         (stage / "tests").mkdir()
         (stage / "tests" / "secret-test.py").write_text("# forbidden\n", encoding="utf-8")
         errors = build.validate_agent_payload(stage)
@@ -106,9 +129,12 @@ class AgentPayload200(unittest.TestCase):
         entries = (ROOT / "scripts/source-release-files.txt").read_text(encoding="utf-8").splitlines()
         self.assertIn("bench/", entries)
         self.assertIn("tests/test_bench_200.py", entries)
-        self.assertIn("evals/results/pack-validation-2.0.0.json", entries)
+        self.assertIn(f"evals/results/pack-validation-{VERSION}.json", entries)
         self.assertIn("docs/evaluation-2.0.md", entries)
         self.assertIn("scripts/bioscroll_bench.py", entries)
+        self.assertIn("scripts/generate_legacy_manifest.py", entries)
+        self.assertIn("scripts/release_check.py", entries)
+        self.assertIn("scripts/check_cross_platform_hashes.py", entries)
 
     def test_runtime_does_not_import_bench(self):
         for path in (ROOT / "bio_scroll").rglob("*.py"):
@@ -123,15 +149,15 @@ class AgentPayload200(unittest.TestCase):
             calls.append(command)
             pattern = command[command.index("--pattern") + 1]
             if pattern == "bio-scroll-*-agent.zip":
-                (self.root / "bio-scroll-v2.0.0-agent.zip").write_bytes(b"agent")
+                (self.root / f"bio-scroll-v{VERSION}-agent.zip").write_bytes(b"agent")
             elif pattern == "*.sha256":
-                (self.root / "bio-scroll-v2.0.0-agent.zip.sha256").write_text("abc  bio-scroll-v2.0.0-agent.zip\n", encoding="utf-8")
+                (self.root / f"bio-scroll-v{VERSION}-agent.zip.sha256").write_text(f"abc  bio-scroll-v{VERSION}-agent.zip\n", encoding="utf-8")
             return mock.Mock(returncode=0)
 
         with mock.patch.object(update.subprocess, "run", side_effect=fake_run):
-            archive, checksum = update.download_release("SYSUSKY/bio-scroll", "v2.0.0", self.root)
-        self.assertEqual(archive.name, "bio-scroll-v2.0.0-agent.zip")
-        self.assertEqual(checksum.name, "bio-scroll-v2.0.0-agent.zip.sha256")
+            archive, checksum = update.download_release("SYSUSKY/bio-scroll", f"v{VERSION}", self.root)
+        self.assertEqual(archive.name, f"bio-scroll-v{VERSION}-agent.zip")
+        self.assertEqual(checksum.name, f"bio-scroll-v{VERSION}-agent.zip.sha256")
         first_pattern = calls[0][calls[0].index("--pattern") + 1]
         self.assertEqual(first_pattern, "bio-scroll-*-agent.zip")
         self.assertFalse(any("bio-scroll-*-release.zip" in call for call in calls))
@@ -142,7 +168,7 @@ class AgentPayload200(unittest.TestCase):
         before = json.loads(manifest_path.read_text(encoding="utf-8"))["payload_sha256"]
         # Byte-level write keeps this contract test identical on Windows,
         # where text mode would otherwise insert CRLF into VERSION.
-        (stage / "VERSION").write_bytes(b"2.0.0\n")
+        (stage / "VERSION").write_bytes(f"{VERSION}\n".encode())
         build.write_agent_payload_manifest(stage)
         after = json.loads(manifest_path.read_text(encoding="utf-8"))["payload_sha256"]
         self.assertEqual(before, after)
