@@ -103,6 +103,8 @@ class AgentPayload200(unittest.TestCase):
         self.assertEqual(manifest["package_type"], "minimal-agent")
         self.assertEqual(manifest["skill_version"], VERSION)
         self.assertEqual(manifest["file_count"], len(manifest["files"]))
+        paths = [entry["path"] for entry in manifest["files"]]
+        self.assertEqual(paths, sorted(paths))
         for entry in manifest["files"]:
             self.assertEqual(len(entry["sha256"]), 64)
             self.assertIsInstance(entry["runtime_required"], bool)

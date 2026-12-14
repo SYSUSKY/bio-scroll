@@ -226,7 +226,9 @@ def _runtime_required(relative: str) -> bool:
 
 def _payload_entries(root: Path) -> list[dict[str, object]]:
     entries = []
-    for path in sorted(root.rglob("*")):
+    # Sort by the POSIX relative path, not by ``Path``: WindowsPath ordering
+    # is case-insensitive, which made the manifest order OS-dependent.
+    for path in sorted(root.rglob("*"), key=lambda item: item.relative_to(root).as_posix()):
         if not path.is_file() or path.name == AGENT_MANIFEST or "__pycache__" in path.parts or path.suffix in EXCLUDE_SUFFIXES:
             continue
         relative = path.relative_to(root).as_posix()
