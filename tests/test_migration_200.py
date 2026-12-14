@@ -201,6 +201,22 @@ class Migration200(unittest.TestCase):
         self.assertFalse((target / "tests/official.py").exists())
         self.assertIn("Retired 1 untouched official 1.x development file(s).", output.getvalue())
 
+    def test_apply_dry_run_does_not_cleanup_current_install(self):
+        target = self.root / "target"
+        target.mkdir()
+        (target / "tests").mkdir()
+        (target / "tests/official.py").write_text("old\n", encoding="utf-8")
+        (target / "VERSION").write_text(VERSION, encoding="utf-8")
+        official = {"tests/official.py": hashlib.sha256((target / "tests/official.py").read_bytes()).hexdigest()}
+        output = io.StringIO()
+        with mock.patch.object(update, "official_hashes", return_value=official), mock.patch.object(
+            update, "remote_latest_tag", return_value=f"v{VERSION}"
+        ), redirect_stdout(output):
+            status = update.main(["--apply", "--dry-run", "--install-dir", str(target)])
+        self.assertEqual(status, 0)
+        self.assertTrue((target / "tests/official.py").exists())
+        self.assertIn("Would retire 1 untouched official 1.x development file(s).", output.getvalue())
+
     def test_dry_run_does_not_change_or_retire_live_files(self):
         source = self.make_source()
         target = self.make_legacy_target()

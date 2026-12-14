@@ -869,8 +869,8 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 print(f"Already on the latest version: {remote_tag}")
             if args.apply:
-                removed = cleanup_retired_development_files(install_dir)
-                print_legacy_cleanup(removed)
+                removed = cleanup_retired_development_files(install_dir, dry_run=args.dry_run)
+                print_legacy_cleanup(removed, dry_run=args.dry_run)
             return 0
         print(f"Update available: {remote_tag} (current: v{local_version})")
         if args.check:

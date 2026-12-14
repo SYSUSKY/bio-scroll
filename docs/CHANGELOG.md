@@ -5,7 +5,7 @@
 - Add `--cleanup-legacy` and make `--apply` clean untouched official 1.x development files when the installation is already current. The legacy 1.10.1 updater rewrites the install inventory with only the new whitelist, so its leftover `tests/`, `evals/`, and `bench/` files are no longer visible through the current whitelist; the bundled 1.10.1 manifest now authenticates them directly. Unknown, private, and locally modified files remain.
 - Generate the `bio-scroll-v<version>-release.zip` compatibility asset automatically from the Agent archive, with its own `.sha256`. `release_check.py` now requires it from 2.0.1 onward and rejects a missing, modified, or byte-divergent copy.
 - Run the macOS CI matrix on Apple Silicon (`macos-15`) only. Intel macOS runners are no longer part of the test or build matrix.
-- The packaged suite covers 344 tests. Behavior status is unchanged: `bench/study-status.json` remains `not_evaluated`, with the behavior gate `hold`.
+- The packaged suite covers 345 tests. Behavior status is unchanged: `bench/study-status.json` remains `not_evaluated`, with the behavior gate `hold`.
 
 ## 2.0.1 — 2026-12-14 · Engineering stable
 
