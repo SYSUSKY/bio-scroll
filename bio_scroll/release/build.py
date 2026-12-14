@@ -226,7 +226,9 @@ def _runtime_required(relative: str) -> bool:
 
 def _payload_entries(root: Path) -> list[dict[str, object]]:
     entries = []
-    for path in sorted(root.rglob("*")):
+    # Sort by the POSIX relative path, not by ``Path``: WindowsPath ordering
+    # is case-insensitive, which made the manifest order OS-dependent.
+    for path in sorted(root.rglob("*"), key=lambda item: item.relative_to(root).as_posix()):
         if not path.is_file() or path.name == AGENT_MANIFEST or "__pycache__" in path.parts or path.suffix in EXCLUDE_SUFFIXES:
             continue
         relative = path.relative_to(root).as_posix()
@@ -350,6 +352,10 @@ def create_zip(staging_root: Path, zip_path: Path) -> None:
             arcname = Path("bio-scroll") / file.relative_to(staging_root)
             info = zipfile.ZipInfo(arcname.as_posix(), date_time=(1980, 1, 1, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
+            # Pin the ZIP creator field so Windows and POSIX builds produce
+            # the same bytes. ``ZipInfo`` defaults to FAT (0) on Windows and
+            # Unix (3) elsewhere, which otherwise changes the archive hash.
+            info.create_system = 3
             info.external_attr = ARCHIVE_FILE_MODE << 16
             archive.writestr(info, file.read_bytes())
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.0.1 — 2026-12-14 · Engineering stable
+
+- **First engineering-stable release.** Promote the 2.0 packaging, migration, and regression baseline from the 2.0.0 engineering candidate. This is an engineering-stability claim only: the behavior gate remains `hold` with zero real model runs and no frozen real task set.
+- Bundle the official 1.10.1 file hash manifest and teach the updater to distinguish untouched official files, locally modified official files, local-only files, and retired development files. The manifest is generated from the published `bio-scroll-v1.10.1-release.zip`; `scripts/generate_legacy_manifest.py` reproduces it.
+- Add `--accept-official-overwrites`. If a locally modified official file is detected, the updater now stops before changing the installation; the flag explicitly allows replacement after keeping the pre-update backup. `--dry-run` reports the same classification that `--apply` uses.
+- Retire exact official 1.10.1 tests, evals, and development-only files during an upgrade, so an upgraded installation stays close to the minimal Agent payload. Locally modified and unknown files remain.
+- Add release metadata drift checks, cross-OS build verification, and a release preflight check so the tag, version, asset names, manifests, and hashes cannot drift silently.
+- The packaged suite covers 340 tests. Behavior status is unchanged: `bench/study-status.json` remains `not_evaluated`, with the behavior gate `hold`.
+
 ## 2.0.0 — 2026-12-14 · Engineering candidate
 
 - **Breaking package contract:** replace the mixed release with a default minimal `agent.zip` and a complete `source.zip`. The Agent payload excludes tests, legacy evals, bench infrastructure, oracles, verifiers, performance benchmarks, development-only checkers, and caches. Add `agent-payload-manifest.json` with every file's size, SHA-256, license metadata, and runtime necessity, plus exact-set and forbidden-path validation.

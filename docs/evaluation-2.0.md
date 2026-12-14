@@ -4,7 +4,7 @@
 
 BioScroll 2.0 evaluates what changes when a real Agent uses the skill. The core BioScroll runtime remains local and model-free. Adapters, task oracles, verifiers, and release aggregation live only in the source/bench artifact.
 
-This repository state is an **engineering candidate**. `bench/study-status.json` records zero real model runs and a behavior gate of `hold`. The existing 16 Schema 1.x cases are development cases. No real task set has been supplied or frozen. The bundled `software-smoke` task tests only the harness with a deterministic mock.
+This repository state is an **engineering-stable release** for packaging and regression behavior; it is not a completed Agent behavior evaluation. `bench/study-status.json` records zero real model runs and a behavior gate of `hold`. The existing 16 Schema 1.x cases are development cases. No real task set has been supplied or frozen. The bundled `software-smoke` task tests only the harness with a deterministic mock.
 
 ## Conditions and attribution
 

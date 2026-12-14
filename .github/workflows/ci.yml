@@ -21,7 +21,8 @@ jobs:
       fail-fast: false
       matrix:
         # Full cross-product: 3 operating systems x 5 Python versions = 15 jobs.
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # Use the macOS Intel image: the arm64 `macos-latest` pool has long capacity queues.
+        os: [ubuntu-latest, windows-latest, macos-15-intel]
         python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
 
     steps:
@@ -40,6 +41,12 @@ jobs:
 
       - name: Install lint and schema test tools
         run: pip install ruff==0.17.7 jsonschema==4.26.0
+
+      - name: Audit runtime dependencies
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        run: |
+          python -m pip install pip-audit
+          python -m pip_audit -r requirements.txt
 
       - name: Lint
         run: python -m ruff check .
@@ -72,9 +79,13 @@ jobs:
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
         run: python scripts/build_release.py
 
+      - name: Check release archive contracts
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        run: python scripts/release_check.py --dist release-dist
+
       - name: Save the verified ZIP and SHA-256
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: bio-scroll-release
           path: |
@@ -83,10 +94,65 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  build:
+    name: build-${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            python-version: "3.12"
+          - os: windows-latest
+            python-version: "3.12"
+          - os: macos-15-intel
+            python-version: "3.13"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: 'pip'
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Build minimal Agent archive
+        run: python scripts/build_release.py --artifact agent --output-dir build-${{ matrix.os }}
+
+      - name: Save Agent archive
+        uses: actions/upload-artifact@v7
+        with:
+          name: agent-${{ matrix.os }}
+          path: build-${{ matrix.os }}/*
+          if-no-files-found: error
+          retention-days: 14
+
+  build-ok:
+    name: build-ok
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Download Agent archives
+        uses: actions/download-artifact@v8
+        with:
+          pattern: agent-*
+          path: agents
+
+      - name: Compare Agent archive hashes across operating systems
+        run: python scripts/check_cross_platform_hashes.py --dir agents --min-count 3
+
   ci-ok:
     name: ci-ok
-    needs: test
+    needs: [test, build-ok]
     runs-on: ubuntu-latest
     steps:
       - name: Confirm the full matrix passed
-        run: echo "All test matrix jobs passed."
+        run: echo "All test and build matrix jobs passed."

@@ -6,9 +6,9 @@
 
 [Quick start](#three-minute-quickstart) · [Changelog](docs/CHANGELOG.md) · [Package boundary](docs/package-boundary.md) · [2.0 migration](docs/migration-2.0.md)
 
-**2.0.0 · Engineering candidate** Use the bundled examples; write outputs outside the skill directory. Python 3.11–3.15.
+**2.0.1 · Engineering stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11–3.15.
 
-Version 2.0.0 separates the default minimal Agent payload from source/tests/independent evaluation, adds a file-level payload manifest, Evaluation Result Schema 2.0, B0/B1/B2/F and ablation scaffolding, read-only legacy import, and an independent frozen-matrix release gate. The core remains pure CLI with lightweight dependencies and no model invocation, database, server, account system, or GUI. **Zero real model runs have been executed; no real task set has been frozen, and the behavior gate remains on hold. Software tests do not establish model behavior.** See the [changelog](docs/CHANGELOG.md).
+Version 2.0.1 is the first engineering-stable release: the default minimal Agent payload is separated from source/tests/independent evaluation, with a file-level payload manifest, Evaluation Result Schema 2.0, B0/B1/B2/F and ablation scaffolding, read-only legacy import, and an independent frozen-matrix release gate. The core remains pure CLI with lightweight dependencies and no model invocation, database, server, account system, or GUI. **The behavior gate is not evaluated: zero real model runs have been executed and no real task set has been frozen. Software tests do not establish model behavior.** See the [changelog](docs/CHANGELOG.md).
 
 Single-section CSV exports default to `<record>.metadata.<section>.csv`. Pick a new output path for repeat exports. For projects with multiple old ledgers, back up the project and reconcile notes and cancelled IDs before consolidating the ledgers.
 
@@ -165,7 +165,7 @@ python scripts/build_release.py --artifact all
 - Release verification: use `agent.zip` for installation and `source.zip` for development/evaluation, each with its own `.sha256`. A same-version rebuild in the same environment should match the corresponding official ZIP byte-for-byte; investigate a mismatch rather than editing the official digest.
 - Word fields look stale: press `F9` in Word to update the table of contents and page fields; automatic update is enabled.
 - Keep local equipment, catalog numbers, or recipes in `references/institution/lab-inventory.local.md`; do not edit the public inventory. The local file is excluded from release archives and preserved across updates.
-- Auto-update: run `python scripts/update_skill.py --dry-run` to preview file changes, then `--apply`. Bundled documentation follows the new version, while local configuration, private templates, and personal files are preserved; the installer verifies required files, runs config validation and a CLI smoke test, and rolls back on failure.
+- Auto-update: run `python scripts/update_skill.py --dry-run` to preview additions, retirements, overwrites, modified official files, and preserved paths, then `--apply`. If a locally modified official file is detected, `--apply` stops before changing the installation unless `--accept-official-overwrites` is supplied; the pre-update backup retains the old bytes. Bundled documentation follows the new version, while local configuration, private templates, and personal files are preserved; the installer verifies required files, runs config validation and a CLI smoke test, and rolls back on failure.
 - Uninstall by deleting the standalone BioScroll copy. Record projects outside the program directory are unaffected; back up records, manifests, and history snapshots first.
 
 ## Material boundary

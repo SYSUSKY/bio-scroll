@@ -160,7 +160,8 @@ class Delivery(unittest.TestCase):
         self.assertEqual(unknown, ["docs/old.md", "notes.local.md"])
         printed = output.getvalue()
         self.assertIn("added 1", printed)
-        self.assertIn("removed 1", printed)
+        self.assertIn("retired 0", printed)
+        self.assertIn("preserve old: docs/old.md", printed)
         self.assertIn("notes.local.md", printed)
         self.assertIn("Nothing was changed", printed)
 
@@ -235,6 +236,7 @@ class Delivery(unittest.TestCase):
         self.assertEqual(first.read_bytes(), second.read_bytes())
         with zipfile.ZipFile(first) as archive:
             for info in archive.infolist():
+                self.assertEqual(info.create_system, 3)
                 self.assertEqual((info.external_attr >> 16) & 0o777, 0o644)
 
     def test_bundled_links_and_json_parse(self):

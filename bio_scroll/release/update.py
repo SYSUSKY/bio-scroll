@@ -277,24 +277,38 @@ def is_retired_development_file(rel: Path) -> bool:
     )
 
 
+def _remove_empty_parents(path: Path, root: Path) -> None:
+    """Remove empty directories left behind by a retired file."""
+    parent = path.parent
+    while parent != root and parent.is_dir():
+        try:
+            parent.rmdir()
+        except OSError:
+            break
+        parent = parent.parent
+
+
 def prune_retired_development_files(target: Path, stage: Path, copy: bool = True) -> set[str]:
     """Retire unmodified official 1.x development files during a 2.0 update.
 
-    Only files authenticated by the previous install inventory are removed.
-    Unknown files, private behavior results, and locally modified files remain.
+    Only files authenticated by the previous install inventory or a bundled
+    legacy manifest are removed.  Unknown files, private behavior results, and
+    locally modified files remain.
     """
-    previous = _inventory_hashes(read_install_inventory(target) or {})
+    previous = official_hashes(target)
     retired = set()
-    for rel, entry in previous.items():
+    for rel, expected in previous.items():
         path = Path(rel)
         source = target / path
         if not is_retired_development_file(path) or not source.is_file():
             continue
-        if entry.get("sha256") != _sha256(source):
+        if expected != _sha256(source):
             continue
         retired.add(rel)
         if copy:
-            (stage / path).unlink(missing_ok=True)
+            staged = stage / path
+            staged.unlink(missing_ok=True)
+            _remove_empty_parents(staged, stage)
     return retired
 
 
@@ -378,6 +392,46 @@ def _inventory_hashes(data: dict[str, object]) -> dict[str, dict[str, object]]:
     return result
 
 
+def read_legacy_manifest(version: str) -> dict[str, str]:
+    """Return official pre-2.0 file hashes bundled with the updater.
+
+    The old release archives did not contain an install inventory.  A small
+    committed manifest lets the updater distinguish an untouched official
+    file from a local edit without guessing.
+    """
+    if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+        return {}
+    path = Path(__file__).with_name(f"legacy-{version}.json")
+    if not path.is_file():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return {}
+    files = data.get("files") if isinstance(data, dict) else None
+    if not isinstance(files, dict):
+        return {}
+    return {
+        relative: digest
+        for relative, digest in files.items()
+        if isinstance(relative, str)
+        and isinstance(digest, str)
+        and re.fullmatch(r"[0-9a-f]{64}", digest)
+    }
+
+
+def official_hashes(root: Path) -> dict[str, str]:
+    """Return hashes for files known to belong to the installed release."""
+    inventory = _inventory_hashes(read_install_inventory(root) or {})
+    if inventory:
+        return {
+            relative: entry["sha256"]
+            for relative, entry in inventory.items()
+            if isinstance(entry.get("sha256"), str)
+        }
+    return read_legacy_manifest(read_local_version(root))
+
+
 def whitelist_files(root: Path) -> set[str]:
     """Expand scripts/release-files.txt into the relative files a release ships."""
     whitelist = root / "scripts" / "release-files.txt"
@@ -414,37 +468,56 @@ def _sha256(path: Path) -> str:
 
 
 def release_diff(stage: Path, target: Path) -> dict[str, object]:
-    """Describe what an install would add, drop, or change in the shipped set."""
+    """Describe what an install would add, retire, overwrite, or preserve.
+
+    ``removed`` only contains files that are both official and safe to retire
+    as development-only files.  An old official file that is not in the new
+    release is preserved unless it is explicitly classified as retired; this
+    keeps the dry-run report aligned with what ``install_skill`` actually does.
+    """
     new_files = whitelist_files(stage)
     old_files = whitelist_files(target)
     common = new_files & old_files
-    changed = [
-        rel
-        for rel in sorted(common)
-        if _sha256(stage / rel) != _sha256(target / rel)
-    ]
-    previous = _inventory_hashes(read_install_inventory(target) or {})
-    modified = []
-    removed_modified = []
+    official = official_hashes(target)
+    changed: list[str] = []
+    overwritten: list[str] = []
+    modified_official: list[str] = []
+    unchanged = 0
     for rel in sorted(common):
-        old_entry = previous.get(rel)
-        if not old_entry:
+        old_hash = _sha256(target / rel)
+        if _sha256(stage / rel) == old_hash:
+            unchanged += 1
             continue
-        current = target / rel
-        if current.is_file() and old_entry.get("sha256") != _sha256(current):
-            modified.append(rel)
+        changed.append(rel)
+        expected = official.get(rel)
+        if expected and old_hash != expected:
+            modified_official.append(rel)
+        else:
+            overwritten.append(rel)
+
+    removed: list[str] = []
+    removed_modified: list[str] = []
+    preserved: list[str] = []
     for rel in sorted(old_files - new_files):
-        old_entry = previous.get(rel)
-        current = target / rel
-        if old_entry and current.is_file() and old_entry.get("sha256") != _sha256(current):
+        old_hash = _sha256(target / rel)
+        expected = official.get(rel)
+        if expected and old_hash != expected:
             removed_modified.append(rel)
+        if expected and old_hash == expected and is_retired_development_file(Path(rel)):
+            removed.append(rel)
+        else:
+            preserved.append(rel)
+
     return {
         "added": sorted(new_files - old_files),
-        "removed": sorted(set(old_files - new_files) - set(removed_modified)),
+        "removed": removed,
         "removed_modified": removed_modified,
         "changed": changed,
-        "modified": modified,
-        "unchanged": len(common) - len(changed),
+        "modified": modified_official,
+        "modified_official": modified_official,
+        "overwritten": overwritten,
+        "preserved": preserved,
+        "unchanged": unchanged,
         "total": len(new_files),
     }
 
@@ -469,32 +542,47 @@ def prune_old_backups(target: Path, keep: int) -> list[tuple[str, int]]:
     return removed
 
 
-def print_dry_run(target: Path, version: str, diff: dict[str, object], preserved: list[str], backup_hint: str) -> None:
+def print_dry_run(
+    target: Path,
+    version: str,
+    diff: dict[str, object],
+    preserved: list[str],
+    backup_hint: str,
+) -> None:
     added = diff["added"]
     removed = diff["removed"]
-    removed_modified = diff["removed_modified"]
     changed = diff["changed"]
     modified = diff["modified"]
+    overwritten = diff["overwritten"]
+    retired_or_preserved = diff["preserved"]
     print(f"Dry run: would install v{version} into {target}")
     print(
-        f"Release files: {diff['total']} (added {len(added)}, removed {len(removed)}, "
-        f"removed locally modified {len(removed_modified)}, changed {len(changed)}, "
-        f"locally modified {len(modified)}, unchanged {diff['unchanged']})"
+        f"Release files: {diff['total']} (added {len(added)}, retired {len(removed)}, "
+        f"overwritten {len(overwritten)}, modified official {len(modified)}, "
+        f"changed {len(changed)}, unchanged {diff['unchanged']})"
     )
     labels = (
         ("add", added),
-        ("remove", removed),
-        ("remove modified", removed_modified),
-        ("change", changed),
-        ("locally modified", modified),
+        ("retire", removed),
+        ("overwrite", overwritten),
+        ("modified official", modified),
+        ("preserve old", retired_or_preserved),
     )
     for label, items in labels:
         for rel in items[:10]:
             print(f"  {label}: {rel}")
         if len(items) > 10:
             print(f"  {label}: ... and {len(items) - 10} more")
-    unknown = [rel for rel in preserved if not is_known_local(Path(rel))]
-    print(f"Local files kept: {len(preserved) - len(unknown)} known, {len(unknown)} unknown")
+    if modified:
+        print(
+            "WARNING: locally modified official files were detected. "
+            "The update will stop before changing this installation unless "
+            "--accept-official-overwrites is supplied."
+        )
+    preserved_set = set(retired_or_preserved)
+    local_only = [rel for rel in preserved if rel not in preserved_set]
+    unknown = [rel for rel in local_only if not is_known_local(Path(rel))]
+    print(f"Local files kept: {len(local_only) - len(unknown)} known, {len(unknown)} unknown")
     for rel in unknown:
         print(f"  keep: {rel}")
     print(f"Backup would be created at: {backup_hint}")
@@ -556,6 +644,7 @@ def install_skill(
     dry_run: bool = False,
     prune_backups: int | None = None,
     version: str | None = None,
+    accept_official_overwrites: bool = False,
 ) -> list[str]:
     """Install source_root over target, preserving local files; return unknown ones."""
     if target.resolve().is_relative_to(source_root.resolve()) or source_root.resolve().is_relative_to(target.resolve()):
@@ -574,6 +663,20 @@ def install_skill(
         verify_stage(stage)
         prune_stale_pack_snapshots(stage, version)
         diff = release_diff(stage, target) if target.exists() else None
+        if diff and diff["modified"]:
+            names = ", ".join(diff["modified"][:10])
+            more = "" if len(diff["modified"]) <= 10 else f" (and {len(diff['modified']) - 10} more)"
+            if not accept_official_overwrites and not dry_run:
+                raise RuntimeError(
+                    "Locally modified official files would be overwritten: "
+                    f"{names}{more}. Move customizations to .local files or re-run with "
+                    "--accept-official-overwrites; the pre-update backup retains the old bytes."
+                )
+            if accept_official_overwrites:
+                print(
+                    "Warning: replacing locally modified official files; "
+                    f"the pre-update backup retains their old bytes: {names}{more}"
+                )
         if target.exists():
             preserved = preserve_local_files(target, stage, copy=not dry_run)
             retired = prune_retired_development_files(target, stage, copy=not dry_run)
@@ -631,6 +734,7 @@ def apply_update(
     *,
     dry_run: bool = False,
     prune_backups: int | None = None,
+    accept_official_overwrites: bool = False,
 ) -> None:
     with tempfile.TemporaryDirectory(prefix="bio-scroll-update-") as tmp:
         tmp_path = Path(tmp)
@@ -645,6 +749,7 @@ def apply_update(
             dry_run=dry_run,
             prune_backups=prune_backups,
             version=tag.lstrip("vV"),
+            accept_official_overwrites=accept_official_overwrites,
         )
 
 
@@ -656,6 +761,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--apply", action="store_true", help="Download and install the newer release")
     parser.add_argument("--dry-run", action="store_true", help="Show what an update would change without installing")
     parser.add_argument(
+        "--accept-official-overwrites",
+        action="store_true",
+        help="Allow replacing locally modified official files after keeping a backup",
+    )
+    parser.add_argument(
         "--prune-backups",
         type=int,
         metavar="N",
@@ -666,6 +776,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.dry_run and args.check:
         parser.error("--dry-run and --check cannot be combined")
+    if args.accept_official_overwrites and args.check:
+        parser.error("--accept-official-overwrites cannot be combined with --check")
     if args.prune_backups is not None and (args.dry_run or args.check):
         parser.error("--prune-backups cannot be combined with --dry-run or --check")
 
@@ -695,7 +807,13 @@ def main(argv: list[str] | None = None) -> int:
             apply_update(args.repo, remote_tag, install_dir, dry_run=True)
             return 0
         if args.apply:
-            apply_update(args.repo, remote_tag, install_dir, prune_backups=args.prune_backups)
+            apply_update(
+                args.repo,
+                remote_tag,
+                install_dir,
+                prune_backups=args.prune_backups,
+                accept_official_overwrites=args.accept_official_overwrites,
+            )
             return 0
         print("Re-run with --apply to install this update.")
         return 0
