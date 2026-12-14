@@ -57,48 +57,63 @@ class Architecture(unittest.TestCase):
         self.assertIn("validate", result.stdout)
 
     def test_release_manifest_covers_package_and_docs(self):
-        entries = (ROOT / "scripts/release-files.txt").read_text(encoding="utf-8").splitlines()
-        self.assertIn("bio_scroll/", entries)
-        self.assertIn("docs/refactor-1.1.3.md", entries)
-        self.assertIn("docs/record-lifecycle.md", entries)
-        self.assertIn("docs/validation-report.md", entries)
-        self.assertIn("docs/project-doctor.md", entries)
-        self.assertIn("docs/backup-verification.md", entries)
-        self.assertIn("assets/validation-report.schema.json", entries)
-        self.assertIn("assets/project-index.schema.json", entries)
-        self.assertIn("assets/project-search.schema.json", entries)
-        self.assertIn("assets/performance-benchmark.schema.json", entries)
-        self.assertIn("assets/doctor-report.schema.json", entries)
-        self.assertIn("assets/eval-run.schema.json", entries)
-        self.assertIn("assets/eval-evidence.schema.json", entries)
-        self.assertIn("docs/eval-evidence.md", entries)
-        self.assertIn("SECURITY.md", entries)
-        self.assertIn("CITATION.cff", entries)
-        self.assertNotIn("CONTRIBUTING.md", entries)
-        self.assertIn("docs/project-index.md", entries)
-        self.assertIn("assets/quickstart/record.md", entries)
+        agent = (ROOT / "scripts/release-files.txt").read_text(encoding="utf-8").splitlines()
+        source = (ROOT / "scripts/source-release-files.txt").read_text(encoding="utf-8").splitlines()
+        for relative in (
+            "bio_scroll/",
+            "docs/refactor-1.1.3.md",
+            "docs/record-lifecycle.md",
+            "docs/validation-report.md",
+            "docs/project-doctor.md",
+            "docs/backup-verification.md",
+            "assets/validation-report.schema.json",
+            "assets/project-index.schema.json",
+            "assets/project-search.schema.json",
+            "assets/performance-benchmark.schema.json",
+            "assets/doctor-report.schema.json",
+            "SECURITY.md",
+            "CITATION.cff",
+            "docs/project-index.md",
+            "assets/quickstart/record.md",
+        ):
+            self.assertIn(relative, agent)
+            self.assertIn(relative, source)
+        for relative in (
+            "assets/eval-run.schema.json",
+            "assets/eval-evidence.schema.json",
+            "docs/eval-evidence.md",
+            "scripts/check_evals.py",
+            "scripts/benchmark_project.py",
+            "scripts/check_json.py",
+            "scripts/check_links.py",
+            "CONTRIBUTING.md",
+            "bench/",
+            "tests/test_evals.py",
+            "tests/test_json_contracts.py",
+            "tests/test_reliability_161.py",
+            "tests/test_project_snapshot_170.py",
+            "tests/test_project_index_170.py",
+            "tests/test_reliability_170.py",
+            "tests/test_reliability_171.py",
+            "tests/test_eval_evidence_180.py",
+            "tests/test_eval_report_180.py",
+            "tests/test_project_index.py",
+            "tests/test_doctor.py",
+            "tests/test_quickstart.py",
+            "tests/test_migration_200.py",
+            "tests/regression_core.py",
+        ):
+            self.assertIn(relative, source)
+            self.assertNotIn(relative, agent)
         version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-        self.assertIn(f"evals/results/pack-validation-{version}.json", entries)
-        self.assertNotIn("evals/results/pack-validation-1.8.2.json", entries)
-        self.assertFalse(any("behavior-run" in entry for entry in entries))
-        self.assertFalse(any(entry.startswith("evals/results/behavior-") and entry != "evals/results/behavior-TEMPLATE.json" for entry in entries))
-        self.assertIn("scripts/check_evals.py", entries)
-        self.assertIn("scripts/benchmark_project.py", entries)
-        self.assertIn("scripts/check_json.py", entries)
-        self.assertIn("scripts/check_links.py", entries)
-        self.assertIn("tests/test_evals.py", entries)
-        self.assertIn("tests/test_json_contracts.py", entries)
-        self.assertIn("tests/test_reliability_161.py", entries)
-        self.assertIn("tests/test_project_snapshot_170.py", entries)
-        self.assertIn("tests/test_project_index_170.py", entries)
-        self.assertIn("tests/test_reliability_170.py", entries)
-        self.assertIn("tests/test_reliability_171.py", entries)
-        self.assertIn("tests/test_eval_evidence_180.py", entries)
-        self.assertIn("tests/test_eval_report_180.py", entries)
-        self.assertIn("tests/test_project_index.py", entries)
-        self.assertIn("tests/test_doctor.py", entries)
-        self.assertIn("tests/test_quickstart.py", entries)
-        self.assertIn("tests/regression_core.py", entries)
+        self.assertIn(f"evals/results/pack-validation-{version}.json", source)
+        self.assertFalse(any(entry.startswith("evals/") for entry in agent))
+        self.assertNotIn("evals/results/pack-validation-1.8.2.json", source)
+        self.assertFalse(any("behavior-run" in entry for entry in source))
+        self.assertFalse(any(
+            entry.startswith("evals/results/behavior-") and entry != "evals/results/behavior-TEMPLATE.json"
+            for entry in source
+        ))
 
     def test_shared_parsers_have_one_definition(self):
         definitions = {}

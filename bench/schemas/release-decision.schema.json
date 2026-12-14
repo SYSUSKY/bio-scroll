@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/SYSUSKY/bio-scroll/bench/schemas/release-decision.schema.json",
+  "title": "Independent BioScroll behavior release decision",
+  "type": "object",
+  "required": ["schema_version", "matrix_id", "skill_version", "generated_at", "decision", "release_ok", "automatic_blockers", "human_release_holds", "summary", "plan_sha256", "notes"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "matrix_id": {"type": "string", "minLength": 1},
+    "skill_version": {"type": "string", "minLength": 1},
+    "generated_at": {"type": "string", "minLength": 1},
+    "decision": {"enum": ["pass", "hold"]},
+    "release_ok": {"type": "boolean"},
+    "automatic_blockers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["code", "detail"],
+        "properties": {"code": {"type": "string"}, "detail": {"type": "string"}},
+        "additionalProperties": false
+      }
+    },
+    "human_release_holds": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["reason", "author", "created_at"],
+        "properties": {
+          "reason": {"type": "string", "minLength": 1},
+          "author": {"type": "string", "minLength": 1},
+          "created_at": {"type": "string", "minLength": 1}
+        },
+        "additionalProperties": false
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": {"const": "summary.json"},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      },
+      "additionalProperties": false
+    },
+    "plan_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "notes": {"type": "string"}
+  },
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {"properties": {"release_ok": {"const": true}}, "required": ["release_ok"]},
+      "then": {"properties": {"decision": {"const": "pass"}, "automatic_blockers": {"maxItems": 0}, "human_release_holds": {"maxItems": 0}}},
+      "else": {"properties": {"decision": {"const": "hold"}}}
+    }
+  ]
+}

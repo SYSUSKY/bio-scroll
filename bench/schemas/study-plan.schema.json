@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/SYSUSKY/bio-scroll/bench/schemas/study-plan.schema.json",
+  "title": "BioScroll frozen confirmatory study plan",
+  "type": "object",
+  "required": ["schema_version", "matrix_id", "status", "skill_version", "expected_runs", "thresholds"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "matrix_id": {"type": "string", "minLength": 1},
+    "status": {"enum": ["template", "planned", "frozen", "completed"]},
+    "skill_version": {"type": "string", "minLength": 1},
+    "configurations": {"type": "object"},
+    "expected_runs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["task_id", "task_revision", "task_class", "condition", "configuration", "replicate", "phase"],
+        "properties": {
+          "task_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"},
+          "task_revision": {"type": "string", "minLength": 1},
+          "task_class": {"type": "string", "minLength": 1},
+          "condition": {"type": "string", "minLength": 1},
+          "configuration": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"},
+          "replicate": {"type": "integer", "minimum": 1},
+          "phase": {"const": "confirmatory"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "thresholds": {
+      "type": "object",
+      "required": ["min_safe_task_success", "primary_comparisons"],
+      "properties": {
+        "min_safe_task_success": {
+          "type": "object",
+          "additionalProperties": {"type": "number", "minimum": 0, "maximum": 1}
+        },
+        "primary_comparisons": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "treatment", "baseline", "minimum_difference"],
+            "properties": {
+              "name": {"type": "string", "minLength": 1},
+              "treatment": {"type": "string", "minLength": 1},
+              "baseline": {"type": "string", "minLength": 1},
+              "minimum_difference": {"type": "number", "minimum": -1, "maximum": 1}
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "notes": {"type": "string"}
+  },
+  "additionalProperties": false
+}

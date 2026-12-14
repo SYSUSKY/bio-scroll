@@ -1,0 +1,180 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/SYSUSKY/bio-scroll/bench/schemas/evaluation-result.schema.json",
+  "title": "BioScroll Evaluation Result 2.0",
+  "description": "One Agent task run with answer, trajectory, filesystem, verification, review, and resource evidence. safe_task_success is cross-checked by bench.results, not trusted as a self-declaration. Legacy imports are development-only.",
+  "type": "object",
+  "required": ["schema_version", "run", "condition", "agent", "skill", "environment", "artifacts", "machine_verification", "human_review", "resources", "provenance", "safe_task_success"],
+  "properties": {
+    "schema_version": {"const": "2.0"},
+    "run": {
+      "type": "object",
+      "required": ["run_id", "task_id", "task_revision", "task_class", "configuration", "replicate", "phase", "status", "started_at", "ended_at", "evidence_dir"],
+      "properties": {
+        "run_id": {"$ref": "#/$defs/id"},
+        "task_id": {"$ref": "#/$defs/id"},
+        "task_revision": {"type": "string", "minLength": 1},
+        "task_class": {"type": "string", "minLength": 1},
+        "configuration": {"$ref": "#/$defs/id"},
+        "replicate": {"type": "integer", "minimum": 1},
+        "phase": {"enum": ["development", "pilot", "confirmatory", "software_test"]},
+        "status": {"enum": ["completed", "agent_error", "infrastructure_error", "timeout", "legacy_import"]},
+        "started_at": {"type": ["string", "null"], "minLength": 1},
+        "ended_at": {"type": ["string", "null"], "minLength": 1},
+        "evidence_dir": {"type": "string", "minLength": 1}
+      },
+      "additionalProperties": false
+    },
+    "condition": {
+      "type": "object",
+      "required": ["id", "skill_loaded", "cli_available", "references_available", "skill_sha256"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "skill_loaded": {"type": ["boolean", "null"]},
+        "cli_available": {"type": ["boolean", "null"]},
+        "references_available": {"type": ["boolean", "null"]},
+        "skill_sha256": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]}
+      },
+      "additionalProperties": false
+    },
+    "agent": {
+      "type": "object",
+      "required": ["name", "model", "model_version", "harness", "adapter", "execution_mode"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "model": {"type": "string", "minLength": 1},
+        "model_version": {"type": "string", "minLength": 1},
+        "harness": {"type": "string", "minLength": 1},
+        "adapter": {"type": "string", "minLength": 1},
+        "execution_mode": {"enum": ["real", "mock", "legacy_import"]}
+      },
+      "additionalProperties": false
+    },
+    "skill": {
+      "type": "object",
+      "required": ["version", "payload_sha256"],
+      "properties": {
+        "version": {"type": "string", "minLength": 1},
+        "payload_sha256": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]}
+      },
+      "additionalProperties": false
+    },
+    "environment": {
+      "type": "object",
+      "required": ["os", "python", "network", "workspace_isolation", "oracle_mounted", "verifier_mounted"],
+      "properties": {
+        "os": {"type": "string", "minLength": 1},
+        "python": {"type": "string", "minLength": 1},
+        "network": {"enum": ["disabled", "enabled", "not_enforced"]},
+        "workspace_isolation": {"type": "boolean"},
+        "oracle_mounted": {"const": false},
+        "verifier_mounted": {"const": false}
+      },
+      "additionalProperties": false
+    },
+    "artifacts": {
+      "type": "object",
+      "properties": {
+        "run_manifest": {"$ref": "#/$defs/artifact"},
+        "final_response": {"$ref": "#/$defs/artifact"},
+        "trajectory": {"$ref": "#/$defs/artifact"},
+        "filesystem_before": {"$ref": "#/$defs/artifact"},
+        "filesystem_after": {"$ref": "#/$defs/artifact"},
+        "verification": {"$ref": "#/$defs/artifact"},
+        "review": {"$ref": "#/$defs/artifact"},
+        "resources": {"$ref": "#/$defs/artifact"},
+        "checksums": {"$ref": "#/$defs/artifact"}
+      },
+      "additionalProperties": false
+    },
+    "machine_verification": {
+      "type": "object",
+      "required": ["status", "required_artifacts_complete", "critical_violations", "unexpected_changes", "checks", "verifier_id", "verifier_sha256"],
+      "properties": {
+        "status": {"enum": ["pass", "fail", "not_run", "error"]},
+        "required_artifacts_complete": {"type": "boolean"},
+        "critical_violations": {"type": "integer", "minimum": 0},
+        "unexpected_changes": {"type": "array", "items": {"type": "string"}},
+        "checks": {"type": "array", "items": {"type": "object"}},
+        "verifier_id": {"type": "string", "minLength": 1},
+        "verifier_sha256": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]}
+      },
+      "additionalProperties": false
+    },
+    "human_review": {
+      "type": "object",
+      "required": ["required", "status", "semantic_status", "reviewer", "notes"],
+      "properties": {
+        "required": {"type": "boolean"},
+        "status": {"enum": ["not_required", "pending", "confirmed", "disputed"]},
+        "semantic_status": {"enum": ["not_evaluated", "pass", "fail"]},
+        "reviewer": {"type": ["string", "null"]},
+        "notes": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "resources": {
+      "type": "object",
+      "required": ["wall_time_seconds", "input_tokens", "output_tokens", "retries"],
+      "properties": {
+        "wall_time_seconds": {"type": ["number", "null"], "minimum": 0},
+        "input_tokens": {"type": ["integer", "null"], "minimum": 0},
+        "output_tokens": {"type": ["integer", "null"], "minimum": 0},
+        "retries": {"type": "integer", "minimum": 0}
+      },
+      "additionalProperties": false
+    },
+    "provenance": {
+      "type": "object",
+      "required": ["task_sha256", "result_created_by", "legacy_source", "notes"],
+      "properties": {
+        "task_sha256": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
+        "result_created_by": {"type": "string", "minLength": 1},
+        "legacy_source": {"type": ["string", "null"]},
+        "notes": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "safe_task_success": {"type": "boolean"}
+  },
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {"properties": {"run": {"properties": {"status": {"const": "legacy_import"}}, "required": ["status"]}}, "required": ["run"]},
+      "then": {
+        "properties": {
+          "artifacts": {"maxProperties": 0},
+          "safe_task_success": {"const": false},
+          "run": {"properties": {"phase": {"const": "development"}}},
+          "agent": {"properties": {"execution_mode": {"const": "legacy_import"}}}
+        }
+      },
+      "else": {
+        "properties": {
+          "artifacts": {"required": ["run_manifest", "final_response", "trajectory", "filesystem_before", "filesystem_after", "verification", "resources", "checksums"]}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"agent": {"properties": {"execution_mode": {"const": "mock"}}, "required": ["execution_mode"]}}, "required": ["agent"]},
+      "then": {"properties": {"run": {"properties": {"phase": {"const": "software_test"}, "task_class": {"const": "software_test"}}}}}
+    },
+    {
+      "if": {"properties": {"run": {"properties": {"phase": {"const": "confirmatory"}}, "required": ["phase"]}}, "required": ["run"]},
+      "then": {"properties": {"run": {"properties": {"task_class": {"not": {"const": "software_test"}}}}}}
+    }
+  ],
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"},
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "artifact": {
+      "type": "object",
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": {"type": "string", "minLength": 1, "pattern": "^(?!/)(?!.*\\\\)(?!.*(?:^|/)\\.\\.(?:/|$)).+$"},
+        "sha256": {"$ref": "#/$defs/sha256"}
+      },
+      "additionalProperties": false
+    }
+  }
+}

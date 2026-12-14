@@ -1,5 +1,7 @@
 # Assistant evaluation
 
+> **2.0 boundary:** these 16 Schema 1.x cases are a development set only. The independent real-Agent harness, Evaluation Result Schema 2.0, and frozen-matrix release aggregator live in `bench/` and are documented in [Evaluation 2.0](../docs/evaluation-2.0.md). Legacy results may be imported for development history, but cannot enter confirmatory metrics. No real 2.0 model matrix has been executed.
+
 This directory replaces the former manual checklist with a repeatable
 evaluation pack. It does not call a model and does not claim
 that a model passed. The validator checks that the cases are complete and

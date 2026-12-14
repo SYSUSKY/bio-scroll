@@ -25,13 +25,16 @@ python scripts/validate_configs.py
 python scripts/check_evals.py
 python scripts/check_links.py
 python scripts/check_json.py
-python -m compileall -q scripts bio_scroll
+python -m compileall -q scripts bio_scroll bench
+python scripts/bioscroll_bench.py run --task bench/tasks/software-smoke --condition B0 --output /tmp/bioscroll-smoke
 ruff check .
 ```
 
-If you changed the release whitelist, add the file under `scripts/release-files.txt`
-and run `python scripts/build_release.py`. If you changed a JSON interface, update
-its schema under `assets/` and add a contract test in `tests/test_json_contracts.py`.
+If you changed the Agent file set, update `scripts/release-files.txt`; if you changed
+source/test/bench contents, also update `scripts/source-release-files.txt`. Run
+`python scripts/build_release.py --artifact all`. If you changed a JSON interface,
+update its schema and add a contract test. Evaluation Result 2.0 and study/release
+schemas live under `bench/schemas/`; runtime schemas remain under `assets/`.
 
 ## Rules
 
@@ -39,10 +42,15 @@ its schema under `assets/` and add a contract test in `tests/test_json_contracts
   templates, credentials, or private inventory. Use anonymous fixtures only.
 - Do not weaken an evaluation case to make a run pass. Fix the behavior or add
   a reviewed, minimal case for a repeatable failure.
-- Do not present a structural pack snapshot as a model result. A behavior run
-  needs the model, version, reviewer, and per-case evidence.
-- Keep existing JSON fields and their meaning. New fields are additive and go
-  through a minor release.
+- Do not present a structural pack snapshot or mock software test as a model result.
+  A 2.0 confirmatory run needs a real adapter, frozen task/plan, answer, trajectory,
+  before/after filesystem state, independent verification, resources, and required
+  human semantic review. Legacy 1.x imports are development-only.
+- Keep existing JSON fields and their meaning within a major version. New fields
+  are additive and go through a minor release; 2.0 contract removals belong only
+  in the documented major migration.
+- A behavior release requires the independent aggregator to emit `release_ok: true`.
+  Human reviewers may add a reasoned hold but may not edit a machine failure to pass.
 - Update `docs/CHANGELOG.md` for any user-visible change.
 
 ## Commits and releases

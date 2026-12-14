@@ -45,12 +45,17 @@ def check_content_and_version(failures: list[str]) -> None:
             failures.append("README language links are missing")
         if "## Features" in readme_zh or "## 功能" in readme_en:
             failures.append("README files are not language-separated")
-        zh_intro = _intro_after(readme_zh, f"**{version} · 稳定版**")
+        zh_intro = _intro_after(readme_zh, f"**{version} · 工程候选版**")
         if not zh_intro.startswith(f"{version} "):
-            failures.append("Chinese README introduction does not match VERSION")
-        en_intro = _intro_after(readme_en, f"**{version} · Stable**")
+            failures.append("Chinese README introduction does not match VERSION or candidate status")
+        en_intro = _intro_after(readme_en, f"**{version} · Engineering candidate**")
         if not en_intro.startswith(f"Version {version} "):
-            failures.append("English README introduction does not match VERSION")
+            failures.append("English README introduction does not match VERSION or candidate status")
+        if version == "2.0.0":
+            if "真实模型运行数为 0" not in readme_zh:
+                failures.append("Chinese README does not state the zero-run evaluation status")
+            if "Zero real model runs" not in readme_en:
+                failures.append("English README does not state the zero-run evaluation status")
 
     # 21. Foundational theory notes are present, English-only, indexed, and routed.
     foundations_dir = SKILL_DIR / "references" / "foundations"

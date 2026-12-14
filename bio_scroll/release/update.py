@@ -112,23 +112,28 @@ def remote_latest_tag(repo: str) -> str:
 
 
 def download_release(repo: str, tag: str, dest: Path) -> tuple[Path, Path | None]:
-    subprocess.run(
-        [
-            "gh",
-            "release",
-            "download",
-            tag,
-            "--repo",
-            repo,
-            "--dir",
-            str(dest),
-            "--pattern",
-            "bio-scroll-*-release.zip",
-        ],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    # 2.0 prefers the minimal Agent asset. The legacy pattern keeps upgrades
+    # from pre-2.0 releases working without downloading the source/bench pack.
+    for pattern in ("bio-scroll-*-agent.zip", "bio-scroll-*-release.zip"):
+        subprocess.run(
+            [
+                "gh",
+                "release",
+                "download",
+                tag,
+                "--repo",
+                repo,
+                "--dir",
+                str(dest),
+                "--pattern",
+                pattern,
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if list(dest.glob(pattern)):
+            break
     subprocess.run(
         [
             "gh",
@@ -146,9 +151,9 @@ def download_release(repo: str, tag: str, dest: Path) -> tuple[Path, Path | None
         text=True,
         check=False,
     )
-    zips = sorted(dest.glob("bio-scroll-*-release.zip"))
+    zips = sorted(dest.glob("bio-scroll-*-agent.zip")) or sorted(dest.glob("bio-scroll-*-release.zip"))
     if not zips:
-        raise RuntimeError("Release archive was not downloaded")
+        raise RuntimeError("Minimal Agent or legacy release archive was not downloaded")
     checksums = sorted(dest.glob("*.sha256"))
     checksum = next((path for path in checksums if path.name == f"{zips[0].name}.sha256"), None)
     if checksum is None and checksums:
@@ -246,6 +251,51 @@ def prune_stale_pack_snapshots(stage: Path, version: str) -> None:
     for path in results.glob("pack-validation-*.json"):
         if path.name != current:
             path.unlink()
+
+
+RETIRED_DEVELOPMENT_FILES = {
+    "bio_scroll/release/build.py",
+    "bio_scroll/release/json_check.py",
+    "bio_scroll/release/links.py",
+    "scripts/build_release.py",
+    "scripts/check_evals.py",
+    "scripts/check_json.py",
+    "scripts/check_links.py",
+    "scripts/benchmark_project.py",
+    "docs/eval-evidence.md",
+    "assets/eval-run.schema.json",
+    "assets/eval-evidence.schema.json",
+}
+
+
+def is_retired_development_file(rel: Path) -> bool:
+    posix = rel.as_posix()
+    return (
+        posix in RETIRED_DEVELOPMENT_FILES
+        or rel.parts[0] in {"tests", "evals", "bench"}
+        or posix.startswith("docs/benchmarks/")
+    )
+
+
+def prune_retired_development_files(target: Path, stage: Path, copy: bool = True) -> set[str]:
+    """Retire unmodified official 1.x development files during a 2.0 update.
+
+    Only files authenticated by the previous install inventory are removed.
+    Unknown files, private behavior results, and locally modified files remain.
+    """
+    previous = _inventory_hashes(read_install_inventory(target) or {})
+    retired = set()
+    for rel, entry in previous.items():
+        path = Path(rel)
+        source = target / path
+        if not is_retired_development_file(path) or not source.is_file():
+            continue
+        if entry.get("sha256") != _sha256(source):
+            continue
+        retired.add(rel)
+        if copy:
+            (stage / path).unlink(missing_ok=True)
+    return retired
 
 
 def preserve_local_files(target: Path, stage: Path, copy: bool = True) -> list[str]:
@@ -526,6 +576,8 @@ def install_skill(
         diff = release_diff(stage, target) if target.exists() else None
         if target.exists():
             preserved = preserve_local_files(target, stage, copy=not dry_run)
+            retired = prune_retired_development_files(target, stage, copy=not dry_run)
+            preserved = [rel for rel in preserved if rel not in retired]
         if dry_run:
             unknown = [rel for rel in preserved if not is_known_local(Path(rel))]
             if diff is None:

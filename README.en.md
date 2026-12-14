@@ -4,11 +4,11 @@
 
 [简体中文](README.md) | **English**
 
-[Quick start](#three-minute-quickstart) · [Changelog](docs/CHANGELOG.md)
+[Quick start](#three-minute-quickstart) · [Changelog](docs/CHANGELOG.md) · [Package boundary](docs/package-boundary.md) · [2.0 migration](docs/migration-2.0.md)
 
-**1.10.1 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11–3.15.
+**2.0.0 · Engineering candidate** Use the bundled examples; write outputs outside the skill directory. Python 3.11–3.15.
 
-Version 1.10.1 closes the handoff brief and release documentation: the actions in `handoff --summary` are now Chinese, truncated blocker lists state the total count, and the README introduction follows the version with a consistency check so the two cannot drift apart again. Functionality matches 1.10.0 — benchmark schema 1.1, the multi-record ledger fix, and the twenty-line handoff brief — and stays pure CLI with lightweight dependencies; no database, persistent search index, server, account system, or GUI is introduced. See the [changelog](docs/CHANGELOG.md).
+Version 2.0.0 separates the default minimal Agent payload from source/tests/independent evaluation, adds a file-level payload manifest, Evaluation Result Schema 2.0, B0/B1/B2/F and ablation scaffolding, read-only legacy import, and an independent frozen-matrix release gate. The core remains pure CLI with lightweight dependencies and no model invocation, database, server, account system, or GUI. **Zero real model runs have been executed; no real task set has been frozen, and the behavior gate remains on hold. Software tests do not establish model behavior.** See the [changelog](docs/CHANGELOG.md).
 
 Single-section CSV exports default to `<record>.metadata.<section>.csv`. Pick a new output path for repeat exports. For projects with multiple old ledgers, back up the project and reconcile notes and cancelled IDs before consolidating the ledgers.
 
@@ -81,21 +81,21 @@ You can also start from [docs/PREVIEW.md](docs/PREVIEW.md); keep every record pr
 - Export record, resource, specialized-table, design, and manifest metadata as JSON or CSV for later ledger or analysis use.
 - Keep records, analysis, raw data, protocols, and materials traceable through a lightweight project layout and ID convention.
 - Emit a stable project index with `list --json` and structured search results with `search --json` for scripts, agents, and external tools.
-- Use 16 structured `evals/` cases to support human review of AI behavior, covering fabrication, numeric changes, file ownership, finalization, and routing; `scripts/check_evals.py` validates criterion evidence, review metadata, and recomputed metrics, and produces local reports and two-run comparisons. It does not assert that any model passed.
+- Keep the 16 Schema 1.x `evals/` cases as a source-only development set, and add an independent `bench/` for real-Agent answers, tool trajectories, before/after filesystem evidence, resources, and human review. B0/B1/B2/F distinguish the overall tool-plus-skill effect from the documentation increment over B2. Schema 1.x imports are development-only; mock runs are software tests. The source-only `bench/study-status.json` records that no real model matrix has run.
 - Record method substitutions, invalid-control outcomes, excluded samples, thresholds, and analysis-scope decisions in an optional lightweight decision log; ordinary routine choices stay in the discussion. The log captures rationale, evidence, and follow-up review.
 - Validate bundled profiles, reporting guidelines, design checklist, and protocol catalog schema, lifecycle values, and date formats.
 - Check the configured GitHub update source (default `SYSUSKY/bio-scroll`) for a newer release; on 1.5.0 or newer, preview added, removed, and changed files with `--dry-run`, then install with a verified backup, and optionally keep only the newest backups with `--prune-backups`.
-- Build a clean, tested release archive with fixed ZIP permission metadata, a SHA-256 checksum, and extracted-package regression verification.
+- Build separate `agent.zip` and `source.zip` artifacts from the source tree with fixed ZIP permissions and SHA-256 sidecars. The Agent payload manifest records every file's size, hash, license, and runtime necessity; tests, evals, bench, oracles, verifiers, and development caches stay out.
 
 ## Repository layout
 
 - `SKILL.md`: main workflow and trigger rules for the skill.
 - `docs/`: quick start, changelog, notice, validation, lifecycle, project doctor, project index, backup verification, and refactor notes.
-- `scripts/`: record generation, strict validation, Word compilation, protocol lookup, knowledge search, planning, manifest generation/verification, metadata export, configuration validation, AI evaluation checks, update check, and release packaging.
+- `scripts/`: record generation, strict validation, Word compilation, protocol lookup, knowledge search, planning, manifests, metadata export, configuration validation, and updates; the source artifact additionally contains AI evaluation and dual-package build tools.
 - `assets/`: experiment-type profiles, anonymized legacy methods, reporting-guideline mapping, metadata schema, protocol catalog, and open materials.
 - `references/`: recording rules, reproducibility checklist, result analysis, protocol planning, key-resource table, data manifest, decision log, project layout, generic anonymized equipment/reagent inventory with an optional local overlay, anonymized examples, knowledge base, foundational theory notes, and writing guidance.
-- `tests/`: regression fixtures and runner; `evals/`: AI behavior cases, rubric, and result template.
-- `.github/workflows/ci.yml`: GitHub Actions workflow that runs Ruff, configuration/evaluation-pack/link/JSON validation, compilation, unit tests, and the regression suite on Python 3.11, 3.12, 3.13, 3.14, and 3.15, with a `ci-ok` summary over the full matrix; newer pushes to the same branch cancel stale runs, and pip downloads are cached.
+- Source only: `tests/` regression fixtures and runner; `evals/` 16 development cases, rubric, and legacy templates; `bench/` independent real-Agent harness, Schema 2.0, synthetic software smoke task, and frozen-plan templates. None ships in the default Agent payload.
+- Source repository/artifact only: `.github/workflows/ci.yml`: GitHub Actions workflow that runs Ruff, configuration/evaluation-pack/link/JSON validation, compilation, unit tests, and the regression suite on Python 3.11, 3.12, 3.13, 3.14, and 3.15, with a `ci-ok` summary over the full matrix; newer pushes to the same branch cancel stale runs, and pip downloads are cached.
 - `agents/`: agent metadata configuration and optional role cards under `agents/roles/` (record writing, protocol planning, statistics and figure review, writing-theory advisor).
 
 The repository root keeps only the skill entry point, READMEs, license, version, and dependency file; secondary documents live in `docs/`, and the release manifest lives in `scripts/`.
@@ -114,14 +114,20 @@ python scripts/export_metadata.py --record ./records/<record>.md --manifest ./re
 python scripts/export_metadata.py --record ./records/<record>.md --manifest ./records/data-manifest.json --format csv --out ./records/metadata
 ```
 
-Strict record validation and configuration validation:
+Strict record and configuration validation (available in the default Agent payload):
 
 ```bash
 python scripts/check_record.py <record.md> --strict
 python scripts/validate_configs.py
+```
+
+Development checks below require the source artifact:
+
+```bash
 python scripts/check_evals.py
 python scripts/check_links.py
 python scripts/check_json.py
+python scripts/bioscroll_bench.py run --task bench/tasks/software-smoke --condition B0 --output /tmp/bioscroll-smoke
 ```
 
 Record lifecycle and project integrity:
@@ -137,18 +143,18 @@ python -m bio_scroll doctor <record-directory> --deep
 project-level IDs, final markers, snapshots, manifests, and the ledger. See
 [record lifecycle](docs/record-lifecycle.md) and [project doctor](docs/project-doctor.md).
 
-Regression tests:
+Regression tests (source artifact only):
 
 ```bash
 python tests/run_regression.py
 ```
 
-Update check and release packaging:
+Update checks (Agent payload) and dual-package builds (source artifact):
 
 ```bash
 python scripts/update_skill.py --check
 python scripts/update_skill.py --apply
-python scripts/build_release.py
+python scripts/build_release.py --artifact all
 ```
 
 ## FAQ
@@ -156,7 +162,7 @@ python scripts/build_release.py
 - `quickstart` says the target exists: choose a new directory, or inspect and remove the old one yourself; the command never overwrites files.
 - Word export fails: run `python -m pip install -r requirements.txt` and check that the output directory is writable.
 - Windows console shows garbled Chinese output: switch the terminal to UTF-8. In CMD, run `chcp 65001`; in PowerShell, run `[Console]::OutputEncoding = [Text.Encoding]::UTF8`. Repository files are read and written as UTF-8; garbling is a terminal encoding-chain issue.
-- Release verification: use the ZIP and `.sha256` attached to the public Release. A locally rebuilt archive is only a self-check; do not compare its local checksum with the official Release checksum.
+- Release verification: use `agent.zip` for installation and `source.zip` for development/evaluation, each with its own `.sha256`. A same-version rebuild in the same environment should match the corresponding official ZIP byte-for-byte; investigate a mismatch rather than editing the official digest.
 - Word fields look stale: press `F9` in Word to update the table of contents and page fields; automatic update is enabled.
 - Keep local equipment, catalog numbers, or recipes in `references/institution/lab-inventory.local.md`; do not edit the public inventory. The local file is excluded from release archives and preserved across updates.
 - Auto-update: run `python scripts/update_skill.py --dry-run` to preview file changes, then `--apply`. Bundled documentation follows the new version, while local configuration, private templates, and personal files are preserved; the installer verifies required files, runs config validation and a CLI smoke test, and rolls back on failure.

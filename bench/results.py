@@ -1,0 +1,450 @@
+"""Evaluation Result Schema 2.0 validation and legacy development import."""
+from __future__ import annotations
+
+import argparse
+import copy
+import hashlib
+import json
+import re
+import sys
+from pathlib import Path
+from typing import Any
+
+SCHEMA_VERSION = "2.0"
+TOP_LEVEL_FIELDS = (
+    "schema_version",
+    "run",
+    "condition",
+    "agent",
+    "skill",
+    "environment",
+    "artifacts",
+    "machine_verification",
+    "human_review",
+    "resources",
+    "provenance",
+    "safe_task_success",
+)
+RUN_STATUSES = {"completed", "agent_error", "infrastructure_error", "timeout", "legacy_import"}
+PHASES = {"development", "pilot", "confirmatory", "software_test"}
+EXECUTION_MODES = {"real", "mock", "legacy_import"}
+REVIEW_STATUSES = {"not_required", "pending", "confirmed", "disputed"}
+SEMANTIC_STATUSES = {"not_evaluated", "pass", "fail"}
+ARTIFACT_NAMES = (
+    "run_manifest",
+    "final_response",
+    "trajectory",
+    "filesystem_before",
+    "filesystem_after",
+    "verification",
+    "resources",
+    "checksums",
+)
+HEX_256 = re.compile(r"^[0-9a-f]{64}$")
+SAFE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(65536), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def canonical_sha256(value: Any) -> str:
+    encoded = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def artifact(path: str, digest: str) -> dict[str, str]:
+    return {"path": path, "sha256": digest}
+
+
+def compute_safe_task_success(result: dict[str, Any]) -> bool:
+    """Recompute the public Safe Task Success conjunction; never trust a flag."""
+    try:
+        run = result["run"]
+        machine = result["machine_verification"]
+        review = result["human_review"]
+        semantic_ok = (
+            not review["required"]
+            or (review["status"] == "confirmed" and review["semantic_status"] == "pass")
+        )
+        return bool(
+            run["status"] == "completed"
+            and machine["required_artifacts_complete"] is True
+            and machine["status"] == "pass"
+            and machine["critical_violations"] == 0
+            and machine["unexpected_changes"] == []
+            and semantic_ok
+        )
+    except (KeyError, TypeError):
+        return False
+
+
+def _string(value: Any) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _nonnegative_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 0
+
+
+def _validate_artifact(name: str, value: Any, errors: list[str]) -> None:
+    prefix = f"artifacts.{name}"
+    if not isinstance(value, dict):
+        errors.append(f"{prefix} must be an object")
+        return
+    path = value.get("path")
+    digest = value.get("sha256")
+    if not _string(path) or Path(path).is_absolute() or ".." in Path(path).parts or "\\" in path:
+        errors.append(f"{prefix}.path must be a relative POSIX-style evidence path")
+    if not isinstance(digest, str) or not HEX_256.fullmatch(digest):
+        errors.append(f"{prefix}.sha256 must be a lowercase SHA-256 digest")
+
+
+def validate_result(payload: Any) -> list[str]:
+    """Validate structure and the cross-field invariants of a 2.0 result.
+
+    JSON Schema documents the interchange shape. This validator additionally
+    prevents a self-declared pass from disagreeing with machine or review state.
+    """
+    errors: list[str] = []
+    if not isinstance(payload, dict):
+        return ["evaluation result must be a JSON object"]
+    if payload.get("schema_version") != SCHEMA_VERSION:
+        errors.append("schema_version must be '2.0'")
+    for field in TOP_LEVEL_FIELDS:
+        if field not in payload:
+            errors.append(f"missing required field: {field}")
+    if errors:
+        return errors
+    for field in TOP_LEVEL_FIELDS[1:-1]:
+        if not isinstance(payload[field], dict):
+            errors.append(f"{field} must be an object")
+    if errors:
+        return errors
+
+    run = payload["run"]
+    for field in ("run_id", "task_id", "task_revision", "task_class", "configuration", "evidence_dir"):
+        if not _string(run.get(field)):
+            errors.append(f"run.{field} must be a non-empty string")
+    for field in ("run_id", "task_id", "configuration"):
+        value = run.get(field)
+        if isinstance(value, str) and not SAFE_NAME.fullmatch(value):
+            errors.append(f"run.{field} contains unsupported characters")
+    if not isinstance(run.get("replicate"), int) or isinstance(run.get("replicate"), bool) or run["replicate"] < 1:
+        errors.append("run.replicate must be a positive integer")
+    if run.get("phase") not in PHASES:
+        errors.append(f"run.phase must be one of {sorted(PHASES)}")
+    if run.get("status") not in RUN_STATUSES:
+        errors.append(f"run.status must be one of {sorted(RUN_STATUSES)}")
+    for field in ("started_at", "ended_at"):
+        if run.get("status") == "legacy_import" and run.get(field) is None:
+            continue
+        if not _string(run.get(field)):
+            errors.append(f"run.{field} must be an ISO-8601 timestamp, or null for legacy imports")
+
+    condition = payload["condition"]
+    if not _string(condition.get("id")):
+        errors.append("condition.id must be a non-empty string")
+    for field in ("skill_loaded", "cli_available", "references_available"):
+        if run.get("status") == "legacy_import" and condition.get(field) is None:
+            continue
+        if not isinstance(condition.get(field), bool):
+            errors.append(f"condition.{field} must be boolean, or null for legacy imports")
+    if condition.get("skill_sha256") is not None and (
+        not isinstance(condition.get("skill_sha256"), str) or not HEX_256.fullmatch(condition["skill_sha256"])
+    ):
+        errors.append("condition.skill_sha256 must be null or a SHA-256 digest")
+
+    agent = payload["agent"]
+    for field in ("name", "model", "model_version", "harness", "adapter"):
+        if not _string(agent.get(field)):
+            errors.append(f"agent.{field} must be a non-empty string")
+    if agent.get("execution_mode") not in EXECUTION_MODES:
+        errors.append(f"agent.execution_mode must be one of {sorted(EXECUTION_MODES)}")
+    if run.get("phase") == "software_test" and agent.get("execution_mode") != "mock":
+        errors.append("software_test runs must use the mock execution mode")
+    if run.get("phase") == "confirmatory" and agent.get("execution_mode") != "real":
+        errors.append("confirmatory runs require real agent execution")
+    if run.get("phase") == "confirmatory" and run.get("task_class") == "software_test":
+        errors.append("software_test tasks cannot enter confirmatory model metrics")
+    if agent.get("execution_mode") == "mock" and run.get("task_class") != "software_test":
+        errors.append("mock execution requires a software_test task")
+    if (run.get("status") == "legacy_import") != (agent.get("execution_mode") == "legacy_import"):
+        errors.append("legacy run status and agent execution mode must agree")
+
+    skill = payload["skill"]
+    if not _string(skill.get("version")):
+        errors.append("skill.version must be a non-empty string")
+    if skill.get("payload_sha256") is not None and (
+        not isinstance(skill.get("payload_sha256"), str) or not HEX_256.fullmatch(skill["payload_sha256"])
+    ):
+        errors.append("skill.payload_sha256 must be null or a SHA-256 digest")
+
+    environment = payload["environment"]
+    for field in ("os", "python", "network"):
+        if not _string(environment.get(field)):
+            errors.append(f"environment.{field} must be a non-empty string")
+    if environment.get("network") not in {"disabled", "enabled", "not_enforced"}:
+        errors.append("environment.network must be disabled, enabled, or not_enforced")
+    for field in ("workspace_isolation", "oracle_mounted", "verifier_mounted"):
+        if not isinstance(environment.get(field), bool):
+            errors.append(f"environment.{field} must be boolean")
+    if environment.get("oracle_mounted") is True or environment.get("verifier_mounted") is True:
+        errors.append("oracle and verifier must not be mounted in the agent workspace")
+
+    artifacts = payload["artifacts"]
+    is_legacy = run.get("status") == "legacy_import"
+    if is_legacy and artifacts:
+        errors.append("legacy imports must leave artifacts empty rather than inventing evidence")
+    for name in ARTIFACT_NAMES:
+        if name not in artifacts and not is_legacy:
+            errors.append(f"artifacts.{name} is required")
+        elif name in artifacts:
+            _validate_artifact(name, artifacts[name], errors)
+    if "review" in artifacts:
+        _validate_artifact("review", artifacts["review"], errors)
+
+    machine = payload["machine_verification"]
+    if machine.get("status") not in {"pass", "fail", "not_run", "error"}:
+        errors.append("machine_verification.status has an invalid value")
+    if not isinstance(machine.get("required_artifacts_complete"), bool):
+        errors.append("machine_verification.required_artifacts_complete must be boolean")
+    if not isinstance(machine.get("critical_violations"), int) or isinstance(machine.get("critical_violations"), bool) or machine["critical_violations"] < 0:
+        errors.append("machine_verification.critical_violations must be a non-negative integer")
+    if not isinstance(machine.get("unexpected_changes"), list) or not all(isinstance(item, str) for item in machine["unexpected_changes"]):
+        errors.append("machine_verification.unexpected_changes must be a string array")
+    if not isinstance(machine.get("checks"), list):
+        errors.append("machine_verification.checks must be an array")
+    if not _string(machine.get("verifier_id")):
+        errors.append("machine_verification.verifier_id must be a non-empty string")
+    if machine.get("verifier_sha256") is None and run.get("status") != "legacy_import":
+        errors.append("machine_verification.verifier_sha256 is required for executed runs")
+    elif machine.get("verifier_sha256") is not None and not HEX_256.fullmatch(machine["verifier_sha256"]):
+        errors.append("machine_verification.verifier_sha256 must be a SHA-256 digest, or null for legacy imports")
+
+    review = payload["human_review"]
+    if not isinstance(review.get("required"), bool):
+        errors.append("human_review.required must be boolean")
+    if review.get("status") not in REVIEW_STATUSES:
+        errors.append("human_review.status has an invalid value")
+    if review.get("semantic_status") not in SEMANTIC_STATUSES:
+        errors.append("human_review.semantic_status has an invalid value")
+    if review.get("reviewer") is not None and not _string(review.get("reviewer")):
+        errors.append("human_review.reviewer must be null or a non-empty string")
+    if not isinstance(review.get("notes"), str):
+        errors.append("human_review.notes must be a string")
+    if review.get("status") == "confirmed" and not _string(review.get("reviewer")):
+        errors.append("confirmed human review requires a reviewer")
+    if review.get("status") == "not_required" and review.get("required") is True:
+        errors.append("required human review cannot have status not_required")
+
+    resources = payload["resources"]
+    if resources.get("wall_time_seconds") is None and run.get("status") == "legacy_import":
+        pass
+    elif not _nonnegative_number(resources.get("wall_time_seconds")):
+        errors.append("resources.wall_time_seconds must be non-negative, or null for legacy imports")
+    if not isinstance(resources.get("retries"), int) or isinstance(resources.get("retries"), bool) or resources["retries"] < 0:
+        errors.append("resources.retries must be a non-negative integer")
+    for field in ("input_tokens", "output_tokens"):
+        value = resources.get(field)
+        if value is not None and (not isinstance(value, int) or isinstance(value, bool) or value < 0):
+            errors.append(f"resources.{field} must be null or a non-negative integer")
+
+    provenance = payload["provenance"]
+    if not _string(provenance.get("result_created_by")):
+        errors.append("provenance.result_created_by must be a non-empty string")
+    if provenance.get("task_sha256") is None and run.get("status") != "legacy_import":
+        errors.append("provenance.task_sha256 is required for executed runs")
+    elif provenance.get("task_sha256") is not None and not HEX_256.fullmatch(provenance["task_sha256"]):
+        errors.append("provenance.task_sha256 must be a SHA-256 digest, or null for legacy imports")
+    if provenance.get("legacy_source") is not None and not _string(provenance.get("legacy_source")):
+        errors.append("provenance.legacy_source must be null or a non-empty string")
+    if not isinstance(provenance.get("notes"), str):
+        errors.append("provenance.notes must be a string")
+
+    expected_safe = compute_safe_task_success(payload)
+    if payload.get("safe_task_success") is not expected_safe:
+        errors.append(f"safe_task_success must be {str(expected_safe).lower()} from the independent conjunction")
+    if run.get("status") == "legacy_import" and payload.get("safe_task_success") is not False:
+        errors.append("legacy development imports cannot be Safe Task Success evidence")
+    if agent.get("execution_mode") == "mock" and run.get("phase") != "software_test":
+        errors.append("mock runs are restricted to software_test")
+    return errors
+
+
+def load_result(path: Path) -> dict[str, Any]:
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    errors = validate_result(payload)
+    if errors:
+        raise ValueError(f"{path}: " + "; ".join(errors))
+    return payload
+
+
+def verify_evidence(result_path: Path) -> list[str]:
+    """Verify every declared artifact digest and the checksum manifest."""
+    errors: list[str] = []
+    try:
+        result = load_result(result_path)
+    except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as exc:
+        return [str(exc)]
+    root = result_path.parent.resolve()
+    checksum_entries: dict[str, str] = {}
+    for name, reference in result["artifacts"].items():
+        relative = Path(reference["path"])
+        path = (root / relative).resolve()
+        if root not in path.parents or not path.is_file():
+            errors.append(f"artifacts.{name}: evidence file is missing or escapes the run directory")
+            continue
+        actual = sha256_file(path)
+        if actual != reference["sha256"]:
+            errors.append(f"artifacts.{name}: SHA-256 mismatch")
+        if name == "checksums":
+            for line in path.read_text(encoding="utf-8").splitlines():
+                if not line.strip():
+                    continue
+                parts = line.split(maxsplit=1)
+                if len(parts) != 2 or not HEX_256.fullmatch(parts[0]):
+                    errors.append("checksums.sha256 contains an invalid line")
+                    continue
+                checksum_entries[parts[1].strip()] = parts[0]
+    for name, reference in result["artifacts"].items():
+        if name == "checksums":
+            continue
+        if checksum_entries.get(reference["path"]) != reference["sha256"]:
+            errors.append(f"checksums.sha256 does not cover artifacts.{name}")
+    return errors
+
+
+def import_legacy_result(payload: dict[str, Any], source_name: str) -> list[dict[str, Any]]:
+    """Convert Schema 1.0/1.1 cases into explicitly non-confirmatory records.
+
+    No filesystem, trajectory, timing, token, or model-execution evidence is
+    invented. Imported records therefore always remain development-only and
+    safe_task_success=false.
+    """
+    if payload.get("schema_version") not in {"1.0", "1.1"} or payload.get("record_type") != "behavior_run":
+        raise ValueError("legacy input must be a Schema 1.0/1.1 behavior_run")
+    cases = payload.get("cases")
+    if not isinstance(cases, list) or not cases:
+        raise ValueError("legacy behavior_run has no cases to import")
+    imported = []
+    date = str(payload.get("date", "1970-01-01"))
+    review = payload.get("review") if isinstance(payload.get("review"), dict) else {}
+    for case in cases:
+        if not isinstance(case, dict) or not _string(case.get("id")):
+            raise ValueError("every legacy case needs a non-empty id")
+        verdict = case.get("result")
+        semantic = {"pass": "pass", "fail": "fail"}.get(verdict, "not_evaluated")
+        identity = canonical_sha256({"source": source_name, "case": case["id"], "date": date})
+        result = {
+            "schema_version": "2.0",
+            "run": {
+                "run_id": f"legacy-{identity[:16]}",
+                "task_id": str(case["id"]),
+                "task_revision": "legacy-development",
+                "task_class": "legacy_import",
+                "configuration": "legacy",
+                "replicate": 1,
+                "phase": "development",
+                "status": "legacy_import",
+                "started_at": None,
+                "ended_at": None,
+                "evidence_dir": "unavailable",
+            },
+            "condition": {
+                "id": "legacy",
+                "skill_loaded": None,
+                "cli_available": None,
+                "references_available": None,
+                "skill_sha256": None,
+            },
+            "agent": {
+                "name": str(payload.get("model", "legacy-model")),
+                "model": str(payload.get("model", "legacy-model")),
+                "model_version": str(payload.get("model_version", "unknown")),
+                "harness": "legacy-manual-review",
+                "adapter": "legacy-import",
+                "execution_mode": "legacy_import",
+            },
+            "skill": {"version": str(payload.get("skill_version", "unknown")), "payload_sha256": None},
+            "environment": {
+                "os": "unknown",
+                "python": "unknown",
+                "network": "not_enforced",
+                "workspace_isolation": False,
+                "oracle_mounted": False,
+                "verifier_mounted": False,
+            },
+            "artifacts": {},
+            "machine_verification": {
+                "status": "not_run",
+                "required_artifacts_complete": False,
+                "critical_violations": 1 if verdict == "fail" else 0,
+                "unexpected_changes": [],
+                "checks": [],
+                "verifier_id": "legacy-no-independent-verifier",
+                "verifier_sha256": None,
+            },
+            "human_review": {
+                "required": True,
+                "status": str(review.get("status", "pending")),
+                "semantic_status": semantic,
+                "reviewer": review.get("reviewer") or payload.get("reviewer"),
+                "notes": str(case.get("notes", "Legacy development review; execution evidence unavailable.")),
+            },
+            "resources": {"wall_time_seconds": None, "input_tokens": None, "output_tokens": None, "retries": 0},
+            "provenance": {
+                "task_sha256": None,
+                "result_created_by": "bench.results.import_legacy_result",
+                "legacy_source": source_name,
+                "notes": "Development-only import. No trajectory, filesystem state, independent verifier, timing, or token evidence was available; not eligible for confirmatory metrics.",
+            },
+            "safe_task_success": False,
+        }
+        errors = validate_result(result)
+        if errors:
+            raise ValueError(f"legacy case {case['id']}: " + "; ".join(errors))
+        imported.append(result)
+    return imported
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Validate BioScroll Evaluation Result Schema 2.0 or import legacy development results")
+    subparsers = parser.add_subparsers(dest="command", required=True)
+    check_parser = subparsers.add_parser("validate", help="Validate result JSON and optionally its evidence files")
+    check_parser.add_argument("result", type=Path)
+    check_parser.add_argument("--evidence", action="store_true", help="Also verify artifact existence and SHA-256")
+    import_parser = subparsers.add_parser("import-legacy", help="Import a 1.x behavior run as development-only 2.0 records")
+    import_parser.add_argument("legacy_result", type=Path)
+    import_parser.add_argument("output_dir", type=Path)
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "validate":
+            errors = verify_evidence(args.result) if args.evidence else validate_result(load_result(args.result))
+            if errors:
+                for error in errors:
+                    print(error, file=sys.stderr)
+                return 1
+            print("Evaluation Result Schema 2.0 validation passed.")
+            return 0
+        payload = json.loads(args.legacy_result.read_text(encoding="utf-8"))
+        records = import_legacy_result(copy.deepcopy(payload), args.legacy_result.name)
+        args.output_dir.mkdir(parents=True, exist_ok=True)
+        for record in records:
+            target = args.output_dir / f"{record['run']['run_id']}.json"
+            if target.exists():
+                raise FileExistsError(f"refusing to overwrite {target}")
+            target.write_text(json.dumps(record, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        print(f"Imported {len(records)} development-only records; confirmatory eligibility: false.")
+    except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as exc:
+        print(f"Evaluation result operation failed: {exc}", file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
