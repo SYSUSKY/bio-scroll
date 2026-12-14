@@ -20,13 +20,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        # Full cross-product: 3 operating systems x 5 Python versions = 15 jobs.
+        os: [ubuntu-latest, windows-latest, macos-latest]
         python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
-        include:
-          # One macOS canary is enough to catch POSIX-path, symlink, permission,
-          # and Word/file-mode differences without paying for five macOS jobs.
-          - os: macos-latest
-            python-version: "3.13"
 
     steps:
       - name: Checkout
