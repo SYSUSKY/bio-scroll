@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.8.3 — 2026-12-14
+
+- The evaluation validator now cross-checks the top-level `reviewer` against `review.reviewer`; a mismatch is rejected. `date` and `review.reviewed_at` must not be a future date (the current day is allowed). Reference `source` is restricted: `input_ref.source` must be `case.input`, `output_ref.source` must be `model_output`, and the field remains optional. A repeated `criterion_id` inside one case is rejected instead of being overwritten in the evidence map.
+- Added `docs/error-codes.md` as the project-level error-code registry. A test scans the Python source for `TRANSACTION_*`, `HISTORY_*`, `LEDGER_*`, `MANIFEST_*`, and `FINAL_*` codes and fails if an emitted code is missing from the registry, preventing code/doc drift.
+- CLI entry points catch `BrokenPipeError` from a closed downstream pipe and exit cleanly without a traceback or failure banner.
+- Added 13 regressions covering reviewer match, future dates, source enum, duplicate criterion IDs, registry coverage, and closed-pipe handling. The packaged suite covers 249 tests. The release remains local, lightweight, and pure CLI, with no model invocation, online judge, database, persistent index, service, account system, or GUI.
+
 ## 1.8.2 — 2026-12-14
 
 - Legacy schema `1.0` behavior runs stay readable and comparable, but `release_ok: true` is now rejected with a migration request. Before this patch the 1.0 path defaulted to "no blocking failure, no pending evidence", so an old self-declared run could pass the gate, and even `release_ok: false` was rejected.

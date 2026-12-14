@@ -2,7 +2,7 @@
 name: bio-scroll
 license: "Apache-2.0 AND CC-BY-4.0"
 metadata:
-  version: "1.8.2"
+  version: "1.8.3"
 description: 面向生物学湿实验的实验记录、结果分析、Protocol 检索与实验计划。用于把纸质笔记、语音、照片和仪器导出整理成实验记录或记录本，补写和修订记录；校验关键资源、原始数据、manifest 与 SHA-256，导出 JSON/CSV 元数据；分析 Western blot、qPCR、流式、ELISA、ELISpot、IHC/IF、多重组化染色、Co-IP、显微成像、细胞、动物、电镜、克隆、蛋白纯化或细胞功能实验的结果与失败原因；检索和管理 Protocol 版本，设计分组、对照、重复、盲法和统计安排，撰写预实验方案或教学 SOP；查询湿实验知识库、基础理论笔记及 MIQE/MIFlowCyt/ARRIVE/REMBI/MDAR 报告项。仅用于湿实验；纯生信分析、临床病历、论文方法学写作、与湿实验无关的通用写作，以及脱离实验记录语境的去 AI 痕迹任务不使用。
 ---
 
@@ -110,6 +110,7 @@ description: 面向生物学湿实验的实验记录、结果分析、Protocol �
 - 1.8.0 起，AI 行为评测使用 criterion 级证据链：稳定 criterion ID、输入/输出片段引用、评审人与环境、评审状态，以及校验器重算的通过率、风险分类率、数值/单位保留率、归属歧义保留率和路由准确率；本地报告和两次运行对比均为只读 CLI 输出。
 - 1.8.1 起，校验器要求用例结论与 criterion 证据一致（pass 不可覆盖 fail/uncertain），`release_ok: true` 必须同时满足 `review.status: confirmed` 和全部证据 `review_status: confirmed`；输入片段在省略行号时也必须在用例输入中可查；`--report-md` 写入失败返回 `REPORT_WRITE_ERROR` 与退出码 2。
 - 1.8.2 起，schema 1.0 旧行为记录只读可比较，但不能再声明 `release_ok: true`；数值用例必须提供与用例定义等量的 `quantities`，结论为 `pass` 时所有数量必须保留；评审者可在硬门槛已满足时用 `release_hold_reason` 主动暂缓发布。
+- 1.8.3 起，评测运行校验评审人与顶层评审人一致，`date`/`reviewed_at` 不得为未来日期，引用 `source` 限定为 `case.input` / `model_output`，同一用例内重复 `criterion_id` 会被拦截；新增错误码注册表与防漂移测试，管道关闭时 CLI 不再打印堆栈。
 - 台账 `lab-ledger.csv` 字段：记录编号、日期、实验类型、实验名称、实验人、状态、文件路径、备注。
 - 汇编：
 

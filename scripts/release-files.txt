@@ -11,6 +11,7 @@ docs/history-chain.md
 docs/handoff.md
 docs/validation-report.md
 docs/eval-evidence.md
+docs/error-codes.md
 LICENSE
 docs/NOTICE.md
 SECURITY.md
@@ -164,7 +165,7 @@ evals/README.md
 evals/rubric.md
 evals/results/TEMPLATE.md
 evals/results/behavior-TEMPLATE.json
-evals/results/pack-validation-1.8.2.json
+evals/results/pack-validation-1.8.3.json
 tests/fixtures/data/example-cell-culture.tif
 tests/fixtures/records/data-manifest.json
 tests/fixtures/records/good-cell-culture.md
@@ -180,6 +181,9 @@ tests/test_doctor.py
 tests/test_evals.py
 tests/test_eval_evidence_180.py
 tests/test_eval_gate_182.py
+tests/test_eval_gate_183.py
+tests/test_error_codes.py
+tests/test_cli_robustness_183.py
 tests/test_eval_report_180.py
 tests/test_project_index.py
 tests/test_project_snapshot_170.py

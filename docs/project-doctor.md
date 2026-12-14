@@ -160,6 +160,9 @@ meaning.
 
 ## Common codes
 
+The full project-level code registry lives in [error-codes.md](error-codes.md);
+record-content validator codes are documented with the record rules.
+
 | Code | Meaning |
 |---|---|
 | `RECORD_FILE_UNREADABLE` | A Markdown record could not be decoded or read; other records still scan. |

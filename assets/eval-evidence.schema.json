@@ -20,7 +20,7 @@
       "type": "object",
       "required": ["quote"],
       "properties": {
-        "source": {"type": "string"},
+        "source": {"enum": ["case.input", "model_output"]},
         "line": {"type": ["integer", "null"], "minimum": 1},
         "char_start": {"type": ["integer", "null"], "minimum": 0},
         "char_end": {"type": ["integer", "null"], "minimum": 0},
