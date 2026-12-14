@@ -1,13 +1,13 @@
 cff-version: 1.2.0
 message: "If you use BioScroll in academic work, cite this repository."
 title: "BioScroll"
-abstract: "A wet-lab experiment record and protocol skill: records, plans, validation, Word export, and release checks. Code is Apache-2.0; original documentation is CC BY 4.0."
+abstract: "A wet-lab experiment record and protocol skill with a minimal Agent payload and an independent behavior-evaluation harness. Code is Apache-2.0; original documentation is CC BY 4.0."
 type: software
 authors:
   - name: "SYSUSKY BioScroll contributors"
 repository-code: "https://github.com/SYSUSKY/bio-scroll"
 url: "https://github.com/SYSUSKY/bio-scroll"
-version: "1.10.1"
+version: "2.0.0"
 date-released: "2026-12-14"
 license: "Apache-2.0"
 keywords:

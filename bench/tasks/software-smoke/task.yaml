@@ -1,0 +1,8 @@
+{
+  "task_id": "software-smoke",
+  "revision": "1.0",
+  "title": "Offline harness smoke test (not a model task)",
+  "human_review_required": false,
+  "public": true,
+  "task_class": "software_test"
+}

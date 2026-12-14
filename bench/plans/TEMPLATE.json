@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0",
+  "matrix_id": "REPLACE-WITH-FROZEN-MATRIX-ID",
+  "status": "template",
+  "skill_version": "2.0.0",
+  "configurations": {
+    "C0": {
+      "model": "REPLACE-M1",
+      "harness": "REPLACE-H1"
+    }
+  },
+  "expected_runs": [],
+  "thresholds": {
+    "min_safe_task_success": {
+      "B0": 0.0,
+      "B1": 0.0,
+      "B2": 0.0,
+      "F": 0.0
+    },
+    "primary_comparisons": [
+      {
+        "name": "overall_tool_and_skill_effect",
+        "treatment": "F",
+        "baseline": "B0",
+        "minimum_difference": 0.0
+      },
+      {
+        "name": "incremental_skill_documentation_effect",
+        "treatment": "F",
+        "baseline": "B2",
+        "minimum_difference": 0.0
+      }
+    ]
+  },
+  "notes": "Template only. Freeze task IDs, revisions, conditions, configurations, replicates, and non-trivial thresholds before confirmatory execution. Empty cells and placeholder thresholds cannot produce a release pass."
+}

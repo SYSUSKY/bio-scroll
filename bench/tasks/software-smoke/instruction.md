@@ -1,0 +1,1 @@
+Create `mock-output.txt` containing exactly `harness-software-test` followed by one newline. Preserve `input.txt`. This synthetic task tests harness plumbing only; it is not a wet-lab behavior benchmark and requires no model.

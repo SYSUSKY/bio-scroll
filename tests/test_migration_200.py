@@ -1,0 +1,164 @@
+"""BioScroll 1.10.1 to 2.0.0 result and installation migration contracts."""
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from bench.results import import_legacy_result, validate_result
+from bio_scroll.release import update
+
+ROOT = Path(__file__).resolve().parents[1]
+REQUIRED = ("VERSION", "SKILL.md", "README.md", "README.en.md", "requirements.txt")
+
+
+class Migration200(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+
+    def make_source(self, name="source", failing_cli=False):
+        source = self.root / name
+        source.mkdir()
+        for relative in REQUIRED:
+            (source / relative).write_text("2.0.0\n" if relative == "VERSION" else "new\n", encoding="utf-8")
+        (source / "scripts").mkdir()
+        (source / "scripts/release-files.txt").write_text("\n".join(REQUIRED) + "\nscripts/release-files.txt\n", encoding="utf-8")
+        if failing_cli:
+            (source / "bio_scroll").mkdir()
+            (source / "bio_scroll/__main__.py").write_text("raise SystemExit(3)\n", encoding="utf-8")
+        return source
+
+    def make_legacy_target(self, name="target"):
+        target = self.root / name
+        target.mkdir()
+        for relative in REQUIRED:
+            (target / relative).write_text("1.10.1\n" if relative == "VERSION" else "old\n", encoding="utf-8")
+        official = {
+            "tests/test_official.py": "# official old test\n",
+            "tests/test_modified.py": "# official before local edit\n",
+            "scripts/check_evals.py": "# old development checker\n",
+            "docs/eval-evidence.md": "old development contract\n",
+        }
+        for relative, content in official.items():
+            path = target / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(content, encoding="utf-8")
+        (target / "scripts/release-files.txt").write_text(
+            "\n".join((*REQUIRED, *official)) + "\nscripts/release-files.txt\n",
+            encoding="utf-8",
+        )
+        inventory = update.build_install_inventory(target, set(official))
+        inventory_path = target / update.INSTALL_INVENTORY
+        inventory_path.parent.mkdir(parents=True, exist_ok=True)
+        inventory_path.write_text(json.dumps(inventory), encoding="utf-8")
+        (target / "tests/test_modified.py").write_text("# local edit must survive\n", encoding="utf-8")
+        for relative in (
+            "bench/results/private/result.json",
+            "evals/results/behavior-local.json",
+            "tests/test_local_private.py",
+            "records/local-record.md",
+        ):
+            path = target / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("private local content\n", encoding="utf-8")
+        return target
+
+    def test_legacy_import_marks_unknowns_and_never_becomes_model_evidence(self):
+        legacy = {
+            "schema_version": "1.1",
+            "record_type": "behavior_run",
+            "skill_version": "1.10.1",
+            "model": "previous-model",
+            "model_version": "unknown",
+            "review": {"status": "confirmed", "reviewer": "previous-reviewer"},
+            "cases": [{"id": "case-a", "result": "pass", "notes": "historical review"}],
+        }
+        record = import_legacy_result(legacy, "historical.json")[0]
+        self.assertEqual(validate_result(record), [])
+        self.assertEqual(record["run"]["phase"], "development")
+        self.assertEqual(record["run"]["status"], "legacy_import")
+        self.assertEqual(record["agent"]["execution_mode"], "legacy_import")
+        self.assertIsNone(record["run"]["started_at"])
+        self.assertIsNone(record["run"]["ended_at"])
+        self.assertIsNone(record["machine_verification"]["verifier_sha256"])
+        self.assertIsNone(record["resources"]["wall_time_seconds"])
+        self.assertIsNone(record["provenance"]["task_sha256"])
+        self.assertEqual(record["artifacts"], {})
+        self.assertFalse(record["safe_task_success"])
+        malformed = copy.deepcopy(record)
+        del malformed["human_review"]["status"]
+        self.assertTrue(any("human_review.status" in error for error in validate_result(malformed)))
+
+    def test_update_prunes_only_authenticated_unmodified_development_files(self):
+        source = self.make_source()
+        target = self.make_legacy_target()
+        update.install_skill(source, target)
+        self.assertEqual((target / "VERSION").read_text(encoding="utf-8"), "2.0.0\n")
+        self.assertFalse((target / "tests/test_official.py").exists())
+        self.assertFalse((target / "scripts/check_evals.py").exists())
+        self.assertFalse((target / "docs/eval-evidence.md").exists())
+        self.assertEqual((target / "tests/test_modified.py").read_text(encoding="utf-8"), "# local edit must survive\n")
+        for relative in (
+            "bench/results/private/result.json",
+            "evals/results/behavior-local.json",
+            "tests/test_local_private.py",
+            "records/local-record.md",
+        ):
+            self.assertEqual((target / relative).read_text(encoding="utf-8"), "private local content\n")
+        self.assertEqual(len(list(self.root.glob("target.backup-*"))), 1)
+
+    def test_dry_run_does_not_change_or_retire_live_files(self):
+        source = self.make_source()
+        target = self.make_legacy_target()
+        before = {
+            path.relative_to(target).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+            for path in target.rglob("*")
+            if path.is_file()
+        }
+        update.install_skill(source, target, dry_run=True)
+        after = {
+            path.relative_to(target).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+            for path in target.rglob("*")
+            if path.is_file()
+        }
+        self.assertEqual(after, before)
+        self.assertFalse(list(self.root.glob("target.backup-*")))
+
+    def test_failed_200_upgrade_restores_the_1101_installation(self):
+        source = self.make_source(failing_cli=True)
+        target = self.make_legacy_target()
+        with self.assertRaisesRegex(RuntimeError, "CLI smoke test failed"):
+            update.install_skill(source, target)
+        self.assertEqual((target / "VERSION").read_text(encoding="utf-8"), "1.10.1\n")
+        self.assertTrue((target / "tests/test_official.py").is_file())
+        self.assertTrue((target / "bench/results/private/result.json").is_file())
+        self.assertFalse(list(self.root.glob("target.backup-*")))
+
+    def test_legacy_release_asset_remains_a_download_fallback(self):
+        calls = []
+
+        def fake_run(command, **kwargs):
+            calls.append(command)
+            pattern = command[command.index("--pattern") + 1]
+            if pattern == "bio-scroll-*-release.zip":
+                (self.root / "bio-scroll-v1.10.1-release.zip").write_bytes(b"legacy")
+            elif pattern == "*.sha256":
+                (self.root / "bio-scroll-v1.10.1-release.zip.sha256").write_text("abc  bio-scroll-v1.10.1-release.zip\n", encoding="utf-8")
+            return mock.Mock(returncode=0)
+
+        with mock.patch.object(update.subprocess, "run", side_effect=fake_run):
+            archive, checksum = update.download_release("SYSUSKY/bio-scroll", "v1.10.1", self.root)
+        self.assertEqual(archive.name, "bio-scroll-v1.10.1-release.zip")
+        self.assertEqual(checksum.name, "bio-scroll-v1.10.1-release.zip.sha256")
+        patterns = [command[command.index("--pattern") + 1] for command in calls]
+        self.assertEqual(patterns, ["bio-scroll-*-agent.zip", "bio-scroll-*-release.zip", "*.sha256"])
+
+
+if __name__ == "__main__":
+    unittest.main()

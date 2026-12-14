@@ -1,0 +1,53 @@
+# Migration to BioScroll 2.0.0
+
+## What changes
+
+BioScroll 2.0.0 changes release packaging and evaluation contracts, not the meaning of an experimental record.
+
+- The default install/update archive is now the minimal `agent.zip`; the former mixed `release.zip` has been replaced by separate Agent and source artifacts.
+- Tests, legacy evals, the independent bench, oracles, verifiers, and development caches are no longer part of a new Agent payload.
+- Evaluation Result Schema 2.0 represents one task execution with answer, trajectory, filesystem, verifier, human-review, resource, and provenance evidence.
+- A single result no longer has authority to release BioScroll. An independent aggregator writes `summary.json` and `release_decision.json` from a frozen matrix.
+- Human reviewers can add a reasoned `release_hold`; they cannot edit an automatic failure into a pass.
+
+Existing Markdown records, manifests, history snapshots, project directories, and lifecycle commands keep their previous formats. No record migration is required.
+
+## Keeping a development checkout
+
+Researchers who need tests or evaluation tools should use a Git checkout or the `source.zip` artifact. Do not copy `tests/` or `bench/` into a production Agent installation merely to make old instructions work.
+
+From the source root:
+
+```bash
+python -m unittest discover -s tests
+python tests/run_regression.py
+python scripts/bioscroll_bench.py run --task bench/tasks/software-smoke --condition B0 --output /tmp/bioscroll-smoke
+python scripts/build_release.py --artifact all
+```
+
+The smoke command is a deterministic mock software test. It is not a model run and cannot enter model metrics.
+
+## Importing Schema 1.x behavior results
+
+Old `behavior_run` results remain readable through `scripts/check_evals.py`. For a common 2.0 archive, import them explicitly:
+
+```bash
+python scripts/bioscroll_bench.py import-legacy evals/results/behavior-OLD.json /tmp/bioscroll-legacy-import
+```
+
+Each old case becomes a development-only 2.0 record with:
+
+- `run.status: legacy_import`;
+- `agent.execution_mode: legacy_import`;
+- empty `artifacts` because answer, trajectory, and filesystem evidence are unavailable;
+- `machine_verification.status: not_run`;
+- `safe_task_success: false`;
+- a `provenance.legacy_source` pointer and an ineligibility note.
+
+The importer does not invent timestamps beyond the legacy review date, execution time, token counts, file hashes, tool calls, or final responses. Imported records cannot satisfy model metric cells. The original 16 public cases remain a Schema 1.x development set.
+
+## Evaluation status at migration
+
+The 2.0.0 branch is an engineering candidate. No real task set has been supplied or frozen; no real model rollout has been executed. `bench/study-status.json` records zero executed runs and the behavior release gate as hold.
+
+A software release can be reviewed for packaging and regression correctness while the behavior claim remains unevaluated. Do not describe the candidate as having passed a behavior matrix.

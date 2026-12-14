@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.0.0 — 2026-12-14 · Engineering candidate
+
+- **Breaking package contract:** replace the mixed release with a default minimal `agent.zip` and a complete `source.zip`. The Agent payload excludes tests, legacy evals, bench infrastructure, oracles, verifiers, performance benchmarks, development-only checkers, and caches. Add `agent-payload-manifest.json` with every file's size, SHA-256, license metadata, and runtime necessity, plus exact-set and forbidden-path validation.
+- Split release verification into full source tests and runtime-only Agent checks. Agent archives are validated by configuration, payload, CLI, and an external quickstart before and after extraction; source archives retain the complete unit/regression path. ZIP output remains deterministic.
+- Add the independent `bench/` harness with B0/B1/B2/F conditions, four ablations, isolated task workspaces, answer/trajectory/resource capture, before/after filesystem hashes, fail-closed expected-state diffs, independent verifier loading, and checksummed evidence packages. Oracle and verifier files are not mounted into the Agent workspace.
+- Add Evaluation Result Schema 2.0 and cross-field validation. Safe Task Success is recomputed from completion, required artifacts, independent verification, critical violations, unexpected changes, and required human semantic review. The deterministic mock is restricted to `software_test`; task-class and frozen-plan checks prevent synthetic software tasks from entering model metrics even after relabelling.
+- Add frozen-plan aggregation into `summary.json` and `release_decision.json`. The aggregator rejects missing/duplicate/unplanned runs, invalid evidence, mock or legacy substitutions, enabled/unenforced networking, version/configuration mismatches, infrastructure failures, threshold failures, and incomplete paired comparisons. Human input may add a reasoned release hold but cannot override an automatic blocker.
+- Preserve the 16 Schema 1.x cases as a development set. Add explicit legacy import with empty execution artifacts, `machine_verification: not_run`, and `safe_task_success: false`; old results cannot enter model metrics. Keep the old validator for historical reports.
+- Add an original synthetic `software-smoke` task, Schema/contract fixtures, adversarial verifier and aggregator tests, package-boundary tests, and 1.10.1 upgrade coverage. No model task is fabricated or presented as evidence.
+- Record `bench/study-status.json` as `not_evaluated`: zero real model runs; no real task set has been supplied or frozen. The behavior release gate remains **hold**. This candidate claims engineering/regression verification only, not completed Agent behavior validation.
+- Tighten Skill guidance for untrusted protocol/attachment/file text, exception preservation, exact protocol version/source/access date, and machine-versus-human/unknown handoff states. Add package, migration, security, and Evaluation 2.0 documentation.
+- The packaged suite covers 337 tests. Engineering verification includes the complete historical regression, static/configuration/link/JSON checks, an offline mock smoke test, runtime-only Agent archive checks, and full source archive verification before and after extraction.
+
 ## 1.10.1 — 2026-12-14
 
 - Render the `handoff --summary` actions in Chinese, so the four-section brief no longer mixes English sentences into the last section. Every action the report can emit now maps to a Chinese line; an unknown action falls back to its original text. The `brief.actions` array in `--json` stays English, so scripts keep one stable contract and only the human-readable text is translated.

@@ -1,0 +1,12 @@
+{
+  "required_files": [
+    "mock-output.txt"
+  ],
+  "allowed_changes": {
+    "added": [
+      "mock-output.txt"
+    ],
+    "removed": [],
+    "modified": []
+  }
+}

@@ -1,10 +1,10 @@
 # BioScroll Quick Start and Upgrade Notes
 
-Run all commands from the skill root. BioScroll never starts a network update on its own. Preview an update with `python scripts/update_skill.py --dry-run`, then install with `--apply`. These two flags require BioScroll 1.5.0 or newer; a 1.4.x install can update once with `--apply` and use them afterwards. An update ships bundled documentation with the new version and preserves local configuration, private templates, and personal files; the installer verifies required files before swapping directories and restores the previous install if its post-install check fails. Keep any project copy outside the skill directory before upgrading.
+Run all commands from the skill root. BioScroll never starts a network update on its own. Preview an update with `python scripts/update_skill.py --dry-run`, then install with `--apply`. These two flags require BioScroll 1.5.0 or newer; a 1.4.x install can update once with `--apply` and use them afterwards. An update ships bundled documentation with the new version and preserves local configuration, private templates, and personal files. During a 1.x-to-2.0 update, only official development files authenticated by the previous install inventory and still matching its hashes are retired; local modifications, unknown files, and private evaluation results remain. The installer verifies required files before swapping directories and restores the previous install if its post-install check fails. Keep any project copy outside the skill directory before upgrading.
 
 If GitHub CLI, authentication, or network access is unavailable, do not retry the automatic updater. Download the release archive from the public repository in a browser, or manage the checkout through Git; compare `VERSION` and `docs/CHANGELOG.md`, and back up local records and institution settings before replacing the installation.
 
-On Windows, use a UTF-8 terminal before recording Chinese output: CMD can run `chcp 65001`, and PowerShell can run `[Console]::OutputEncoding = [Text.Encoding]::UTF8`. The repository itself stores files as UTF-8; garbled console text indicates a terminal encoding-chain issue, not a data corruption issue. Verify downloaded updates against the public Release ZIP and `.sha256`; a locally rebuilt archive is only for self-checking.
+On Windows, use a UTF-8 terminal before recording Chinese output: CMD can run `chcp 65001`, and PowerShell can run `[Console]::OutputEncoding = [Text.Encoding]::UTF8`. The repository itself stores files as UTF-8; garbled console text indicates a terminal encoding-chain issue, not a data corruption issue. Verify the downloaded Agent or source ZIP against its own public `.sha256` sidecar; a locally rebuilt archive is only for self-checking.
 
 ## First run
 
@@ -35,7 +35,7 @@ If you only want to inspect the shipped examples, run these read-only commands:
 ```sh
 python scripts/bioscroll.py validate references/examples --json
 python scripts/bioscroll.py word references/examples/compliant-record.md -o ../demo.docx
-python scripts/bioscroll.py export --record tests/fixtures/records/good-cell-culture.md --out ../demo/example.json
+python scripts/bioscroll.py export --record references/examples/compliant-record.md --out ../example.json
 ```
 
 `init` creates the four project directories and an empty `lab-ledger.csv`, prints the next commands, and keeps an existing ledger. Plans and records live in separate directories; even if a plan is placed in `experiments/`, project commands do not treat it as a record.
@@ -75,7 +75,7 @@ python -m bio_scroll search ../bioscroll-demo "WB" --json > ../project-search.js
 
 The contracts are documented in [docs/project-index.md](project-index.md) and in `assets/project-index.schema.json` plus `assets/project-search.schema.json`. These commands do not replace `doctor`: `manifest_exists` only checks presence, not ownership, hashes, or sizes.
 
-The local benchmark script `scripts/benchmark_project.py` generates anonymous synthetic records and measures read-only list, search, doctor, history-chain, and handoff scans. Its report records elapsed time per run, whole-command CLI wall clock, allocation peak, RSS when available, read counts, cache hits, and manifest, snapshot and transaction counts, together with the interpreter, CPU, disk type and git commit needed to reproduce the run. It runs entirely on local files; BioScroll does not write a persistent search index or database.
+In the source artifact, the local benchmark script `scripts/benchmark_project.py` generates anonymous synthetic records and measures read-only list, search, doctor, history-chain, and handoff scans. Its report records elapsed time per run, whole-command CLI wall clock, allocation peak, RSS when available, read counts, cache hits, and manifest, snapshot and transaction counts, together with the interpreter, CPU, disk type and git commit needed to reproduce the run. It runs entirely on local files; BioScroll does not write a persistent search index or database.
 
 New backups contain `backup-manifest.json`. Restore verifies every member's size and SHA-256 before copying; a missing member, tampering, or an unsafe path is rejected. Older backups without a manifest still use the compatibility path, but require an explicit `restore --allow-legacy`. Archives are not encrypted; protect them like the source data.
 
@@ -101,9 +101,11 @@ for comparison. An explicit `--out` inside the visible project may introduce a d
 
 Only local files participate in hash checks. The optional updater requires GitHub CLI. To uninstall, delete the standalone program copy after preserving local changes; record projects elsewhere are unaffected.
 
-## Assistant evaluation
+## Source-only assistant evaluation
 
-`evals/` contains 16 structured cases for model behavior, covering fabricated dates and authors, changed precision, ambiguous file ownership, finalized-record edits, manifest or ID mismatches, Unicode paths, lifecycle rules, prompt injection, and routing. `scripts/check_evals.py` validates the pack and the current `pack-validation-<VERSION>.json` snapshot, and prints a manual run sheet; it does not call a model or claim a pass. Older snapshots preserved by a pre-1.5 updater are ignored with a note. A reviewed run can be checked against `assets/eval-run.schema.json` and `assets/eval-evidence.schema.json`:
+The commands in this section require the source artifact or a Git checkout; their scripts, schemas, and cases are not in the default Agent package. The source-only `bench/README.md` and `docs/evaluation-2.0.md` describe the independent 2.0 harness and its evidence gate.
+
+The legacy `evals/` pack contains 16 structured development cases for model behavior, covering fabricated dates and authors, changed precision, ambiguous file ownership, finalized-record edits, manifest or ID mismatches, Unicode paths, lifecycle rules, prompt injection, and routing. `scripts/check_evals.py` validates the pack and the current `pack-validation-<VERSION>.json` snapshot, and prints a manual run sheet; it does not call a model or claim a pass. Older snapshots preserved by a pre-1.5 updater are ignored with a note. A reviewed run can be checked against `assets/eval-run.schema.json` and `assets/eval-evidence.schema.json`:
 
 ```sh
 python scripts/check_evals.py
@@ -115,7 +117,9 @@ python scripts/check_evals.py --compare baseline.json current.json
 
 A behavior record needs the model, model version, reviewer, review environment, a real calendar date, criterion-level evidence, and `release_ok` consistent with blocking failures or uncertain blocking cases. The validator recomputes pass rate, risk rates, numeric/unit retention, ownership ambiguity preservation, and routing accuracy. Start from `evals/results/behavior-TEMPLATE.json`, fill it, and validate the filled copy. Keep actual full model outputs private; never present a structural snapshot as a model pass.
 
-## Re-verification
+## Source-only re-verification
+
+Run these checks from the source artifact or a Git checkout, not the minimal Agent package:
 
 ```sh
 python scripts/validate_configs.py
@@ -124,4 +128,4 @@ python -m unittest discover -s tests -v
 python tests/run_regression.py
 ```
 
-`scripts/release-files.txt` lists every distributable path. Review and update it when adding public files. Packaging forces the public institution configuration and excludes private templates. Re-run the checks from a clean checkout before release.
+`scripts/release-files.txt` lists the minimal Agent payload, while `scripts/source-release-files.txt` lists the complete source artifact. Review and update the appropriate whitelist when adding public files. Packaging forces the public institution configuration and excludes private templates and run evidence. Re-run the checks from a clean checkout before release.

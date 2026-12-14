@@ -1,5 +1,7 @@
 # Evaluation evidence chain
 
+> **Legacy development contract:** this page documents Schema 1.0/1.1 and the 16 public development cases. BioScroll 2.0 real-Agent execution evidence and the independent frozen-matrix gate are defined in [Evaluation 2.0](evaluation-2.0.md). Schema 1.x results can be imported only as development history and cannot enter 2.0 confirmatory metrics.
+
 BioScroll keeps the AI behavior evaluation local, lightweight, and CLI-only. The 1.9.x evidence chain links each case condition to a reviewer judgment, source/output fragment, review status, and recomputed metric.
 
 ## Record types
@@ -209,11 +211,13 @@ A valid comparison exits 1 if there is a regression and 0 otherwise. Use `--resu
 
 ## Privacy and packaging boundaries
 
-The public package includes:
+The 2.0 **source/development package** includes:
 
-- Public cases and rubric.
-- JSON schemas and blank templates.
+- Public development cases and rubric.
+- Legacy JSON schemas and blank templates.
 - The current structural pack snapshot.
+
+The default minimal Agent package excludes this entire development pack.
 
 The public package excludes:
 

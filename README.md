@@ -4,11 +4,11 @@
 
 **简体中文** | [English](README.en.md)
 
-[快速体验与升级说明](docs/PREVIEW.md) · [变更记录](docs/CHANGELOG.md)
+[快速体验与升级说明](docs/PREVIEW.md) · [变更记录](docs/CHANGELOG.md) · [包边界](docs/package-boundary.md) · [2.0 迁移](docs/migration-2.0.md)
 
-**1.10.1 · 稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11–3.15。
+**2.0.0 · 工程候选版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11–3.15。
 
-1.10.1 收口交接摘要与发布文档：`handoff --summary` 的建议动作改为中文，阻断项被截断时标注总处数；README 首段随版本同步，并新增版本一致性检查，防止版本号与更新说明再次脱节。功能与 1.10.0 相同（基准 schema 1.1、多记录台账修复、二十行交接摘要），仍为纯 CLI、轻量依赖，不引入数据库、服务端、账号系统或图形界面。详见[变更记录](docs/CHANGELOG.md)。
+2.0.0 将默认最小 Agent 包与源码／测试／独立评测包分离，新增文件级 payload 清单、真实 Agent 执行证据 Schema 2.0、B0/B1/B2/F 条件与消融骨架、旧结果只读导入，以及独立冻结矩阵发布门禁。核心仍为纯 CLI、轻量依赖，不调用模型，不引入数据库、服务端、账号系统或图形界面。**当前真实模型运行数为 0，行为发布门禁保持 hold；软件测试通过不等于模型行为验证通过。**详见[变更记录](docs/CHANGELOG.md)。
 
 单项 CSV 默认导出到 `<记录名>.metadata.<栏目>.csv`。导出前会检查目标文件，遇到同名文件请换用新路径。旧项目若已有多份台账，请先备份，核对备注和取消编号后再合并。升级不会自动合并旧台账。
 
@@ -116,21 +116,21 @@ python -m bio_scroll doctor <记录目录> --deep
 - 导出记录、资源、专用表、设计项和清单条目的 JSON 或 CSV 元数据，供台账或后续分析使用。
 - 用轻量项目目录和编号规则保持记录、分析、原始数据、Protocol 和材料可追溯。
 - 用 `list --json` 和 `search --json` 输出稳定版本的项目索引与结构化搜索结果，便于脚本、Agent 和外部工具读取。
-- 用 `evals/` 的 16 条结构化用例支持人工评测 AI 行为，覆盖编造信息、改写数值、误配文件或绕过定稿流程；`scripts/check_evals.py` 校验用例完整性、criterion 证据、评审环境和重算指标，并生成本地报告与两次运行对比，不代表模型已通过。
+- 源码包保留 `evals/` 的 16 条 Schema 1.x 开发用例，并提供独立 `bench/`：真实 Agent 的回答、工具轨迹、执行前后文件状态、资源与人工复核共同留证；B0/B1/B2/F 区分总体工具＋Skill 效应和相对 B2 的文档增量效应。Schema 1.x 只能导入为开发历史，mock 仅用于软件测试。当前研究状态见源码包 `bench/study-status.json`：未执行真实模型矩阵。
 - 用可选轻量决策日志记录方法替换、对照失败后的取舍、样本/异常值排除、阈值和分析范围；常规操作选择写在讨论思考，不单独建日志。
 - 校验内置记录配置、报告指南、设计清单和 Protocol 目录的结构、生命周期值与日期格式。
 - 检查配置的 GitHub 更新源（默认 `SYSUSKY/bio-scroll`）是否有新版本；1.5.0 及以上可先 `--dry-run` 预演文件增删改，再下载、校验并保留备份地安装，确认后可用 `--prune-backups` 只保留最近若干份备份。
-- 生成干净、已测试的 Release 压缩包，固定 ZIP 权限元数据，附带 SHA-256 校验值和解压后回归复验。
+- 在源码包中生成默认 `agent.zip` 与完整 `source.zip`，固定 ZIP 权限元数据并附 SHA-256；Agent 包生成 `agent-payload-manifest.json`，逐一登记文件大小、哈希、许可和运行时必要性，不包含 tests、evals、bench、oracle、verifier 或开发缓存。
 
 ## 目录概览
 
 - `SKILL.md`：技能主流程与触发规则。
 - `docs/`：快速体验、变更记录、NOTICE、结构化校验、记录生命周期、项目医生、项目索引、备份校验与重构说明。
-- `scripts/`：记录生成、严格校验、Word 汇编、Protocol 检索、知识库检索、计划生成、数据清单生成/校验、元数据导出、配置校验、AI 评测校验、版本检查升级和 Release 打包脚本。
+- `scripts/`：记录生成、严格校验、Word 汇编、Protocol 检索、知识库检索、计划生成、数据清单生成/校验、元数据导出、配置校验和版本检查升级；源码包另含 AI 评测与双包构建脚本。
 - `assets/`：实验类型配置、历史方法文本、报告指南映射、元数据 Schema、Protocol 目录与开放材料。
 - `references/`：记录规则、复现性清单、结果分析、Protocol 计划说明、关键资源表、数据清单、决策日志、项目目录规则、通用匿名设备/试剂清单（可加本地覆盖文件）、匿名示例、`references/knowledge/` 知识库、`references/foundations/` 基础理论笔记和 `references/writing/` 写作辅助。
-- `tests/`：回归夹具和运行脚本；`evals/`：AI 行为评测用例、评分规则和结果模板。
-- `.github/workflows/ci.yml`：GitHub Actions 工作流，在 Ubuntu 与 Windows 的 Python 3.11、3.12、3.13、3.14 和 3.15 上运行 Ruff、配置/评测包/链接/JSON 校验、编译、单元测试和回归测试，并用 `ci-ok` 汇总全部矩阵；同一分支的新推送会取消旧运行，并缓存 pip 下载。
+- 仅源码包：`tests/` 回归夹具和运行脚本；`evals/` 16 条开发用例、评分规则和旧结果模板；`bench/` 独立真实 Agent 评测框架、Schema 2.0、合成软件冒烟任务和冻结计划模板。默认 Agent 包不含这些目录。
+- 仅源码仓库／源码包：`.github/workflows/ci.yml`：GitHub Actions 工作流，在 Ubuntu 与 Windows 的 Python 3.11、3.12、3.13、3.14 和 3.15 上运行 Ruff、配置/评测包/链接/JSON 校验、编译、单元测试和回归测试，并用 `ci-ok` 汇总全部矩阵；同一分支的新推送会取消旧运行，并缓存 pip 下载。
 - `agents/`：Agent 元数据配置，以及 `agents/roles/` 下的可选角色卡（记录撰写、方案设计、统计与图表审阅、写作理论顾问）。
 
 根目录只保留技能入口、README、许可证、版本号和依赖文件；次级文档收在 `docs/`，发布清单收在 `scripts/`。
@@ -149,28 +149,29 @@ python scripts/export_metadata.py --record ./records/<记录>.md --manifest ./re
 python scripts/export_metadata.py --record ./records/<记录>.md --manifest ./records/data-manifest.json --format csv --out ./records/metadata
 ```
 
-严格记录校验与配置校验：
+严格记录校验与配置校验（默认 Agent 包可用）：
 
 ```bash
 python scripts/check_record.py <记录.md> --strict
 python scripts/validate_configs.py
+```
+
+以下开发检查与回归仅在源码包运行：
+
+```bash
 python scripts/check_evals.py
 python scripts/check_links.py
 python scripts/check_json.py
-```
-
-回归测试：
-
-```bash
 python tests/run_regression.py
+python scripts/bioscroll_bench.py run --task bench/tasks/software-smoke --condition B0 --output /tmp/bioscroll-smoke
 ```
 
-版本检查与打包：
+版本检查（默认 Agent 包可用）与双包构建（仅源码包）：
 
 ```bash
 python scripts/update_skill.py --check
 python scripts/update_skill.py --apply
-python scripts/build_release.py
+python scripts/build_release.py --artifact all
 ```
 
 ## 常见问题
@@ -178,7 +179,7 @@ python scripts/build_release.py
 - `quickstart` 提示目标目录已存在：换一个新目录，或先确认旧目录内容后自行删除；命令不会覆盖现有文件。
 - Word 导出失败：确认已执行 `python -m pip install -r requirements.txt`，并检查目标目录是否可写。
 - Windows 终端中文乱码：先把终端切到 UTF-8；CMD 可运行 `chcp 65001`，PowerShell 可先执行 `[Console]::OutputEncoding = [Text.Encoding]::UTF8`。仓库文件始终按 UTF-8 读写，乱码属于终端编码链路问题。
-- 发布包校验：以公开 Release 附带的 ZIP 和 `.sha256` 为准；同一版本在相同环境下独立重建应与官方 ZIP 字节一致，出现不一致时先调查构建环境，不要改动官方摘要去迁就本地结果。
+- 发布包校验：默认安装使用 `agent.zip`，开发评测使用 `source.zip`，分别核对其 `.sha256`；同一版本在相同环境下独立重建应与对应官方 ZIP 字节一致，出现不一致时先调查构建环境，不要改动官方摘要去迁就本地结果。
 - 打开 Word 后目录或页码未更新：在 Word 中按 `F9` 更新域；脚本已开启打开时更新。
 - 需要保留本机设备、货号或配方：写入 `references/institution/lab-inventory.local.md`，不要改公共清单；该文件不进入发布包，升级时保留。
 - 自动升级：先运行 `python scripts/update_skill.py --dry-run` 查看会改动的文件，再运行 `--apply`；随包文档会随新版本更新，本地配置、私有模板和个人文件保留，安装前核对必需文件，安装后跑配置校验与 CLI 冒烟，失败会自动回滚。

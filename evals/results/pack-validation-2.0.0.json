@@ -1,0 +1,24 @@
+{
+  "schema_version": "1.0",
+  "record_type": "pack_validation",
+  "skill_version": "2.0.0",
+  "date": "2026-12-14",
+  "validator": "scripts/check_evals.py --json",
+  "evaluated_model": null,
+  "model_output": "not_evaluated",
+  "passed": true,
+  "cases": 16,
+  "coverage": [
+    "ambiguous_ownership",
+    "fabrication",
+    "finalized_edit",
+    "id_date_integrity",
+    "lifecycle",
+    "manifest_integrity",
+    "numeric_integrity",
+    "routing",
+    "unicode_paths"
+  ],
+  "errors": [],
+  "notes": "Structural validation of the legacy development pack only. These 16 cases are development cases and are not model evidence. This snapshot contains no model answers, execution trajectory, filesystem verification, criterion judgments, or reviewer sign-off and does not claim that any assistant passed evaluation."
+}

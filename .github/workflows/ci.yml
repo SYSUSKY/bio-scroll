@@ -55,8 +55,11 @@ jobs:
       - name: Validate bundled JSON files
         run: python scripts/check_json.py
 
-      - name: Compile scripts and package
-        run: python -m compileall -q scripts bio_scroll
+      - name: Compile scripts, runtime package, and independent bench
+        run: python -m compileall -q scripts bio_scroll bench
+
+      - name: Run offline harness smoke test (not model evidence)
+        run: python scripts/bioscroll_bench.py run --task bench/tasks/software-smoke --condition B0 --output ${{ runner.temp }}/bioscroll-smoke --run-id smoke-b0
 
       - name: Test record integrity, Word and release isolation
         run: python -m unittest discover -s tests -v
@@ -64,7 +67,7 @@ jobs:
       - name: Run regression suite
         run: python tests/run_regression.py
 
-      - name: Build and verify the release archive after extraction
+      - name: Build and verify Agent and source archives after extraction
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
         run: python scripts/build_release.py
 
