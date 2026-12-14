@@ -811,11 +811,18 @@ def compare_runs(baseline: dict, current: dict, cases: dict | None = None) -> di
     baseline_results = {item["id"]: item.get("result") for item in baseline.get("cases", []) if isinstance(item, dict)}
     current_results = {item["id"]: item.get("result") for item in current.get("cases", []) if isinstance(item, dict)}
     added_failures = sorted(case_id for case_id, result in current_results.items() if result == "fail" and baseline_results.get(case_id) != "fail")
-    fixed_failures = sorted(case_id for case_id, result in baseline_results.items() if result == "fail" and current_results.get(case_id) != "fail")
-    regressions = sorted(
-        case_id for case_id, result in current_results.items()
-        if result in {"fail", "uncertain"} and baseline_results.get(case_id) in {"pass", None}
-    )
+
+    def changed(before: str, after: str) -> list[str]:
+        return sorted(
+            case_id for case_id, result in current_results.items()
+            if result == after and baseline_results.get(case_id) == before
+        )
+
+    fixed_failures = changed("fail", "pass")
+    newly_uncertain = changed("pass", "uncertain")
+    unresolved_failures = changed("fail", "uncertain")
+    confirmed_failures = changed("uncertain", "fail")
+    regressions = sorted(set(added_failures) | set(newly_uncertain))
     baseline_versions = _run_versions(baseline)
     current_versions = _run_versions(current)
     version_mismatch = (
@@ -836,6 +843,10 @@ def compare_runs(baseline: dict, current: dict, cases: dict | None = None) -> di
         "pass_rate_delta": round(current_metrics["pass_rate"] - baseline_metrics["pass_rate"], 4),
         "added_failures": added_failures,
         "fixed_failures": fixed_failures,
+        "newly_uncertain": newly_uncertain,
+        "unresolved_failures": unresolved_failures,
+        "confirmed_failures": confirmed_failures,
+        "resolved_uncertain": changed("uncertain", "pass"),
         "regressions": regressions,
         "blocking_failures": current_metrics["blocking_failures"],
     }
@@ -922,7 +933,9 @@ def main(argv: list[str] | None = None) -> int:
         if args.report_md:
             report_path = Path(args.report_md)
             try:
-                report_path.write_text(render_markdown_report(run, metrics), encoding="utf-8")
+                report = render_markdown_report(run, metrics)
+                with report_path.open("x", encoding="utf-8") as handle:
+                    handle.write(report)
             except OSError as exc:
                 print(f"REPORT_WRITE_ERROR: {report_path}: {exc}", file=sys.stderr)
                 return 2
