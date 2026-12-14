@@ -152,6 +152,10 @@ class Migration200(unittest.TestCase):
             path = target / relative
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content, encoding="utf-8")
+        official = {
+            "tests/official.py": hashlib.sha256((target / "tests/official.py").read_bytes()).hexdigest(),
+            "tests/modified.py": hashlib.sha256((target / "tests/modified.py").read_bytes()).hexdigest(),
+        }
         (target / "tests/modified.py").write_text("# local edit\n", encoding="utf-8")
         (target / "VERSION").write_text(VERSION, encoding="utf-8")
         (target / ".bioscroll").mkdir()
@@ -163,18 +167,14 @@ class Migration200(unittest.TestCase):
                     "files": [
                         {
                             "path": "tests/official.py",
-                            "sha256": hashlib.sha256(b"# official old test\n").hexdigest(),
-                            "size_bytes": len(b"# official old test\n"),
+                            "sha256": official["tests/official.py"],
+                            "size_bytes": (target / "tests/official.py").stat().st_size,
                         }
                     ],
                 }
             ),
             encoding="utf-8",
         )
-        official = {
-            "tests/official.py": hashlib.sha256(b"# official old test\n").hexdigest(),
-            "tests/modified.py": hashlib.sha256(b"# official before local edit\n").hexdigest(),
-        }
         with mock.patch.object(update, "official_hashes", return_value=official):
             preview = update.cleanup_retired_development_files(target, dry_run=True)
             self.assertEqual(preview, ["tests/official.py"])
@@ -193,7 +193,7 @@ class Migration200(unittest.TestCase):
         target.mkdir()
         (target / "tests").mkdir()
         (target / "tests/official.py").write_text("old\n", encoding="utf-8")
-        official = {"tests/official.py": hashlib.sha256(b"old\n").hexdigest()}
+        official = {"tests/official.py": hashlib.sha256((target / "tests/official.py").read_bytes()).hexdigest()}
         output = io.StringIO()
         with mock.patch.object(update, "official_hashes", return_value=official), redirect_stdout(output):
             status = update.main(["--cleanup-legacy", "--install-dir", str(target)])
