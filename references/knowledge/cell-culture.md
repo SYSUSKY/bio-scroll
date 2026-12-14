@@ -210,7 +210,6 @@
 | SK-HEP-1 | 人肝腺癌（内皮来源） | 上皮样，贴壁 | DMEM + 10% FBS | 1:3–1:6；不要与 HepG2 混淆 |
 | Huh7 | 人肝癌 | 上皮样，低密度多边形、高密度梭形 | DMEM + 10% FBS | 1:3–1:6；转染效率较高 |
 | Hep3B | 人肝癌 | 上皮样，贴壁 | DMEM + 10% FBS | 1:2–1:4；消化时间可能偏长 |
-| QGY-7703 | 人肝癌 | 上皮样，贴壁 | RPMI-1640 + 10% FBS | 1:3 左右 |
 | THP-1 | 人单核细胞白血病 | 悬浮，圆形 | RPMI-1640 + 10% FBS + 0.05 mM 2-ME | 2–5×10⁵/mL；PMA 50–100 ng/mL 诱导 24–48 h 贴壁 |
 | U937 | 人组织细胞淋巴瘤 | 悬浮 | RPMI-1640 + 10% FBS | 2–5×10⁵/mL |
 | HL60 | 人早幼粒白血病 | 悬浮 | RPMI-1640 + 10% FBS | 3×10⁵–1.5×10⁶/mL；ATRA 1 µM 可诱导分化 |
@@ -219,6 +218,8 @@
 | 95-D | 人肺巨细胞癌 | 贴壁 | RPMI-1640 + 10% FBS | 1:3 左右 |
 | HUVEC | 人脐静脉内皮 | 铺路石样，贴壁 | EGM-2 + 10% FBS，明胶包被 | 原代，尽量 P≤5；不要过密 |
 | 成纤维细胞 | 人/鼠原代 | 梭形，贴壁 | MEM + 10% FBS | 1:2–1:3；原代代数越低越好 |
+
+**问题细胞系警示**：QGY-7703 在 Cellosaurus 中登记为 HeLa 衍生/污染株（CVCL_6715；ICLAC-00552），不应作为 HCC 模型支持“HCC 来源”或“HCC 特异性”结论。SMMC-7721（CVCL_0534；ICLAC-00554）、BEL-7402（CVCL_5492；ICLAC-00549）、BGC-823（CVCL_3360；ICLAC-00570）和 WRL-68（CVCL_0581；ICLAC-00351）也有同类问题。使用前查 Cellosaurus/ICLAC；来源不清、STR 不符或已被 ICLAC 标记的细胞系，不得仅凭培养条件继续使用。字段与判定流程见 `cell-line-identity.md`。
 
 ## 九、质控与记录
 
@@ -247,5 +248,5 @@
 
 ## 依据
 
-ATCC *Animal Cell Culture Guide*；Freshney, *Culture of Animal Cells*；匿名化后的实验室细胞培养培训材料。
+ATCC *Animal Cell Culture Guide*；Freshney, *Culture of Animal Cells*；Cellosaurus/ICLAC 问题细胞系登记；匿名化后的实验室细胞培养培训材料。
 

@@ -96,7 +96,9 @@ references/foundations/05-transcriptomics-and-cell-based-assays.md
 references/foundations/06-tumor-immune-microenvironment.md
 references/foundations/README.md
 references/institution/lab-inventory.md
+references/knowledge/antibody-validation.md
 references/knowledge/cell-culture.md
+references/knowledge/cell-line-identity.md
 references/knowledge/electrophoresis.md
 references/knowledge/flow-cytometry.md
 references/knowledge/ihc-if.md

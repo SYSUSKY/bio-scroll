@@ -11,9 +11,9 @@ These notes are study aids. They summarize mechanisms, quantitative relationship
 3. [**Cell Metabolism and Metabolic Engineering**](03-cell-metabolism-and-metabolic-engineering.md) — central carbon metabolism, flux, cofactor balance, metabolic control, and pathway design.
 4. [**Experimental Design and Statistics**](04-experimental-design-and-statistics.md) — replication, randomization, blocking, ANOVA, multiple comparisons, regression, and reporting.
 5. [**Transcriptomics and Cell-Based Assays**](05-transcriptomics-and-cell-based-assays.md) — RNA-seq design and analysis, molecular assay controls, proliferation, autophagy, and cell-death readouts.
-6. [**Tumor Immune Microenvironment**](06-tumor-immune-microenvironment.md) — spatial immune logic, myeloid education, metabolic immune regulation, lymphocyte dysfunction, and checkpoint biology.
+6. [**HCC Tumor Immune Microenvironment: Mechanism Case Notes**](06-tumor-immune-microenvironment.md) — spatial immune logic, myeloid education, metabolic immune regulation, lymphocyte dysfunction, and checkpoint biology, organized as HCC-centered mechanism cases with explicit evidence tags. Not a universal tumor-immunology rulebook.
 
-Notes 1–5 are foundational; note 6 is an applied synthesis and can be read independently.
+Notes 1–5 are foundational; note 6 is an applied case map and can be read independently. Do not use note 6 to infer that an HCC mechanism generalizes to another tumor type without independent evidence.
 
 ## Conventions
 
@@ -21,4 +21,4 @@ Notes 1–5 are foundational; note 6 is an applied synthesis and can be read ind
 - “HCC” means hepatocellular carcinoma and is used as a paradigmatic inflammation-driven tumor.
 - A statement that a pathway “drives” a phenotype indicates a supported causal axis, not that it is the only determinant.
 - Marker-based cell definitions are operational: overlapping markers and plasticity are the rule, not the exception.
-- Specific primary citations are omitted to keep the notes compact and generalized; before formal use, trace each mechanistic claim to the primary study.
+- Specific primary citations are omitted to keep the notes compact and generalized; before formal use, trace each mechanistic claim to the primary study and record cohort/model, evidence type, and extrapolation boundary. A claim that is plausible in one HCC cohort or model is not a universal rate or a validated target.
