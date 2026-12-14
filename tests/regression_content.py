@@ -7,6 +7,15 @@ import re
 from regression_support import SKILL_DIR
 
 
+def _intro_after(text: str, heading: str) -> str:
+    """Return the first non-empty line after a README heading, or an empty string."""
+    lines = text.splitlines()
+    for index, line in enumerate(lines):
+        if heading in line:
+            return next((item.strip() for item in lines[index + 1 :] if item.strip()), "")
+    return ""
+
+
 def check_content_and_version(failures: list[str]) -> None:
     readme_zh_path = SKILL_DIR / "README.md"
     readme_en_path = SKILL_DIR / "README.en.md"
@@ -36,6 +45,12 @@ def check_content_and_version(failures: list[str]) -> None:
             failures.append("README language links are missing")
         if "## Features" in readme_zh or "## 功能" in readme_en:
             failures.append("README files are not language-separated")
+        zh_intro = _intro_after(readme_zh, f"**{version} · 稳定版**")
+        if not zh_intro.startswith(f"{version} "):
+            failures.append("Chinese README introduction does not match VERSION")
+        en_intro = _intro_after(readme_en, f"**{version} · Stable**")
+        if not en_intro.startswith(f"Version {version} "):
+            failures.append("English README introduction does not match VERSION")
 
     # 21. Foundational theory notes are present, English-only, indexed, and routed.
     foundations_dir = SKILL_DIR / "references" / "foundations"

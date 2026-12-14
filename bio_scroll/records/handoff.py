@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import re
 import zipfile
 from pathlib import Path
 
@@ -159,6 +160,28 @@ def _build_brief(
     }
 
 
+_ACTION_ZH = {
+    "Resolve ledger conflicts before applying `ledger reconcile --apply`.": "先解决台账冲突，再执行 `ledger reconcile --apply`。",
+    "Inspect unfinished transactions with `transaction inspect`.": "用 `transaction inspect` 查看未完成的事务。",
+    "Review missing or tampered attachments before handoff.": "交接前复核缺失或被篡改的附件。",
+    "Assign sample_id values to manifest entries before treating them as verified.": "先给清单条目补上 sample_id，再视为已核验。",
+    "Check an external project archive with handoff --backup <archive.zip>.": "用 `handoff --backup <archive.zip>` 核对一份外部项目归档。",
+    "Create and verify a current project backup before handoff.": "交接前创建并核验当前项目的备份。",
+    "No blocking handoff issue was reported by the read-only checks.": "只读检查未发现阻断项。",
+}
+_REVIEW_ACTION = re.compile(r"^Finish review for (\d+) record\(s\) marked 待复核\.$")
+
+
+def action_text(action: str) -> str:
+    """Render one report action in Chinese, keeping the original text as a fallback."""
+    if action in _ACTION_ZH:
+        return _ACTION_ZH[action]
+    match = _REVIEW_ACTION.match(action)
+    if match:
+        return f"完成 {match.group(1)} 条“待复核”记录的复核。"
+    return action
+
+
 def brief_text(report: dict[str, object]) -> str:
     """Render the short Chinese handoff summary from an existing report."""
     brief = report["brief"]
@@ -175,7 +198,11 @@ def brief_text(report: dict[str, object]) -> str:
     if brief["blockers"]:
         lines.append(f"阻断项（{len(brief['blockers'])} 类）：")
         for group in brief["blockers"][:4]:
-            where = "、".join(group["paths"]) or group["message"]
+            paths = group["paths"]
+            where = "、".join(paths) or group["message"]
+            hidden = int(group["count"]) - len(paths)
+            if paths and hidden > 0:
+                where = f"{where}（共 {group['count']} 处）"
             lines.append(f"  - {group['code']} ×{group['count']}：{where}")
         if len(brief["blockers"]) > 4:
             lines.append(f"  - 另有 {len(brief['blockers']) - 4} 类，见 --json 的 blockers")
@@ -193,7 +220,7 @@ def brief_text(report: dict[str, object]) -> str:
 
     lines.append("建议动作：")
     for number, action in enumerate(brief["actions"][:4], 1):
-        lines.append(f"  {number}. {action}")
+        lines.append(f"  {number}. {action_text(action)}")
     if len(brief["actions"]) > 4:
         lines.append(f"  {5}. 其余 {len(brief['actions']) - 4} 项见 report.actions")
     return "\n".join(lines)
