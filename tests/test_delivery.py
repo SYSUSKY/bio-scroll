@@ -225,6 +225,19 @@ class Delivery(unittest.TestCase):
         self.assertFalse((stage / "evals/results/pack-validation-1.4.9.json").exists())
         self.assertTrue((stage / "evals/results/behavior-run.json").exists())
 
+    def test_release_check_requires_local_composite_action(self):
+        self.assertIn(".github/actions/test-python/action.yml", release_check.SOURCE_REQUIRED)
+        version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+        archive = self.root / "source.zip"
+        with zipfile.ZipFile(archive, "w") as handle:
+            handle.writestr("bio-scroll/VERSION", f"{version}\n")
+            handle.writestr(
+                "bio-scroll/.github/workflows/ci.yml",
+                "jobs:\n  test:\n    steps:\n      - uses: ./.github/actions/missing\n",
+            )
+        errors = release_check.check_source(archive, version)
+        self.assertTrue(any("missing local Action referenced by workflow" in error for error in errors))
+
     def test_release_archive_is_deterministic(self):
         source = self.root / "src"
         source.mkdir()

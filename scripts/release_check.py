@@ -42,6 +42,7 @@ SOURCE_REQUIRED = (
     "scripts/source-release-files.txt",
     "tests/test_migration_200.py",
     "bench/tasks/software-smoke/task.yaml",
+    ".github/actions/test-python/action.yml",
     ".github/workflows/ci.yml",
 )
 
@@ -131,6 +132,7 @@ def check_source(zip_path: Path, version: str) -> list[str]:
     errors: list[str] = []
     version_text = None
     snapshot_text = None
+    workflow_text = None
     with zipfile.ZipFile(zip_path) as archive:
         names = {name for name in archive.namelist() if not name.endswith("/")}
         prefixes = {name.split("/", 1)[0] for name in names}
@@ -142,6 +144,9 @@ def check_source(zip_path: Path, version: str) -> list[str]:
             snapshot_name = f"{prefix}evals/results/pack-validation-{version}.json"
             if snapshot_name in names:
                 snapshot_text = archive.read(snapshot_name).decode("utf-8")
+            workflow_name = f"{prefix}.github/workflows/ci.yml"
+            if workflow_name in names:
+                workflow_text = archive.read(workflow_name).decode("utf-8")
     prefixes = {name.split("/", 1)[0] for name in names}
     if len(prefixes) != 1:
         return [f"{zip_path.name}: expected one top-level source directory, found {sorted(prefixes)}"]
@@ -149,6 +154,16 @@ def check_source(zip_path: Path, version: str) -> list[str]:
     for required in SOURCE_REQUIRED:
         if f"{prefix}{required}" not in names:
             errors.append(f"{zip_path.name}: missing required source file {required}")
+    if workflow_text is not None:
+        seen_actions: set[str] = set()
+        for match in re.finditer(r"uses:\s+\./([^\s#]+)", workflow_text):
+            action = match.group(1).strip()
+            expected = action if action.endswith((".yml", ".yaml")) else f"{action}/action.yml"
+            if expected in seen_actions:
+                continue
+            seen_actions.add(expected)
+            if f"{prefix}{expected}" not in names:
+                errors.append(f"{zip_path.name}: missing local Action referenced by workflow: {expected}")
     version_name = f"{prefix}VERSION"
     if version_name not in names:
         errors.append(f"{zip_path.name}: missing VERSION")

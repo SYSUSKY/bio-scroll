@@ -81,9 +81,13 @@ class AgentPayload200(unittest.TestCase):
         self.assertNotIn("工程候选版", readme_zh)
         self.assertNotIn("Engineering candidate", readme_en)
         boundary = (ROOT / "docs/package-boundary.md").read_text(encoding="utf-8")
+        self.assertIn(f"# BioScroll {VERSION} package boundary", boundary)
         self.assertIn(f"bio-scroll-v{VERSION}-agent.zip", boundary)
         self.assertIn(f"bio-scroll-v{VERSION}-source.zip", boundary)
+        self.assertNotIn("builds both", boundary)
         self.assertIn("--accept-official-overwrites", boundary)
+        migration = (ROOT / "docs/migration-2.0.md").read_text(encoding="utf-8")
+        self.assertIn(f"# Migration to BioScroll {VERSION}", migration)
         changelog = (ROOT / "docs/CHANGELOG.md").read_text(encoding="utf-8")
         self.assertIn(f"## {VERSION} —", changelog)
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
@@ -137,6 +141,20 @@ class AgentPayload200(unittest.TestCase):
         self.assertIn("scripts/generate_legacy_manifest.py", entries)
         self.assertIn("scripts/release_check.py", entries)
         self.assertIn("scripts/check_cross_platform_hashes.py", entries)
+
+    def test_source_whitelist_covers_local_workflow_actions(self):
+        entries = (ROOT / "scripts/source-release-files.txt").read_text(encoding="utf-8").splitlines()
+        workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        local_actions = []
+        for line in workflow.splitlines():
+            if "uses: ./" not in line:
+                continue
+            local_actions.append(line.split("uses: ./", 1)[1].split()[0].strip())
+        self.assertTrue(local_actions, "workflow should exercise at least one local composite Action")
+        for action in local_actions:
+            expected = action if action.endswith((".yml", ".yaml")) else f"{action}/action.yml"
+            self.assertIn(expected, entries, f"source whitelist does not cover {expected}")
+            self.assertTrue((ROOT / expected).is_file(), f"local Action file is missing: {expected}")
 
     def test_runtime_does_not_import_bench(self):
         for path in (ROOT / "bio_scroll").rglob("*.py"):
