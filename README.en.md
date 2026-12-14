@@ -6,9 +6,9 @@
 
 [Quick start](#three-minute-quickstart) · [Changelog](docs/CHANGELOG.md)
 
-**1.9.2 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11–3.15.
+**1.9.3 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11–3.15.
 
-Version 1.9.2 closes the merged reliability work: commands share in-memory record and transaction indexes, `handoff --backup` verifies an external ZIP without extracting it, recovery validates revision bytes, manifests and markers before writing, duplicate record IDs block ledger application, and incomplete scans block `validate`/`rebuild`. Manifest input protection rejects damaged manifests. The release stays pure CLI with lightweight dependencies; no database, persistent search index, server, account system, or GUI is introduced. See the [changelog](docs/CHANGELOG.md).
+Version 1.9.3 tightens the remaining reliability boundaries: ledger plans lock record title, date, recorder, manifest link, and record digest; transaction inspect, dry run, completion, and rollback validate pre/post revisions separately, so a missing or corrupt snapshot cannot be silently treated as completable. Shared raw-file paths and Chinese/space/CRLF migration boundaries are covered. The release stays pure CLI with lightweight dependencies; no database, persistent search index, server, account system, or GUI is introduced. See the [changelog](docs/CHANGELOG.md).
 
 Single-section CSV exports default to `<record>.metadata.<section>.csv`. Pick a new output path for repeat exports. For projects with multiple old ledgers, back up the project and reconcile notes and cancelled IDs before consolidating the ledgers.
 

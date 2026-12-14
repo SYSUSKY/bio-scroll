@@ -9,7 +9,11 @@ from pathlib import Path
 
 from bio_scroll.core.frontmatter import RECORD_ID, parse_frontmatter
 from bio_scroll.core.lifecycle import atomic_write_bytes
-from bio_scroll.records.project_snapshot import ProjectSnapshot, load_snapshot
+from bio_scroll.records.project_snapshot import (
+    ProjectSnapshot,
+    RecordSnapshot,
+    load_snapshot,
+)
 from bio_scroll.records.workspace import LEDGER_HEADER, LEDGER_NAME, project_lock
 
 PROTECTED_FIELDS = {"备注"}
@@ -50,6 +54,21 @@ def _title(path: Path) -> str:
     return ""
 
 
+def _record_expected(record: RecordSnapshot) -> dict[str, object]:
+    fm = record.fm
+    return {
+        "record_id": (fm.get("record_id") or "").strip(),
+        "path": record.relative_path,
+        "status": str(fm.get("status", "") or ""),
+        "title": record.title(),
+        "date": str(fm.get("date", "") or ""),
+        "experiment_type": str(fm.get("experiment_type", "") or ""),
+        "recorder": str(fm.get("recorder", "") or ""),
+        "manifest": str(fm.get("manifest") or fm.get("manifest_path") or ""),
+        "record_sha256": _sha256_bytes(record.raw_bytes()),
+    }
+
+
 def _resolve(root: Path, ledger: Path, value: str) -> Path | None:
     candidate = Path(value)
     if candidate.is_absolute():
@@ -79,7 +98,7 @@ def plan_reconcile(
     conflicts: list[dict[str, object]] = [
         {**error, "record_id": ""} for error in snapshot.errors
     ]
-    records: dict[str, tuple[Path, dict[str, str]]] = {}
+    records: dict[str, RecordSnapshot] = {}
     duplicates: set[str] = set()
     for rid, matches in snapshot.records_by_id.items():
         if not RECORD_ID.fullmatch(rid):
@@ -94,7 +113,7 @@ def plan_reconcile(
             })
             continue
         record = matches[0]
-        records[rid] = (record.path, record.fm)
+        records[rid] = record
 
     header, rows, has_bom, newline = _read_ledger(ledger)
     ledger_bytes = ledger.read_bytes() if ledger.is_file() else b""
@@ -159,7 +178,7 @@ def plan_reconcile(
                 })
             continue
 
-        record_path, fm = records[rid]
+        record_path, fm = record.path, record.fm
         raw_path = values.get("文件路径", "")
         resolved = _resolve(root, ledger, raw_path)
         if resolved is not None and resolved.resolve() != record_path.resolve():
@@ -231,7 +250,7 @@ def plan_reconcile(
         "custom_columns": [name for name in header if name not in LEDGER_HEADER],
         "preserved_notes": True,
         "has_bom": has_bom,
-        "records": [{"record_id": rid, "path": path.relative_to(root).as_posix(), "status": str(fm.get("status", ""))} for rid, (path, fm) in sorted(records.items())],
+        "records": [_record_expected(record) for record in sorted(records.values(), key=lambda item: item.relative_path)],
     }
 
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.9.3 — 2026-12-14
+
+- Ledger reconciliation plans now lock the record title, date, experiment type, recorder, manifest link, and SHA-256 digest. Applying a plan after the record or ledger changed is rejected as stale instead of writing a row mixed from two snapshots.
+- Transaction inspect, dry run, completion, and rollback now validate pre and post revisions separately. A missing or corrupt post snapshot blocks completion; a missing or corrupt pre snapshot blocks rollback; inspect remains read-only and does not mutate live files.
+- Added boundary coverage for shared raw-file paths across manifests, Chinese and space-containing project layouts, CRLF records, and repeated read-only transaction inspection.
+- The packaged suite covers 300 tests. The release remains local, lightweight, and pure CLI, with no model invocation, online judge, database, persistent index, service, account system, or GUI.
+
 ## 1.9.2 — 2026-12-14
 
 - Share in-memory record and transaction indexes within each command. Handoff reuses the history and manifest checks and can verify an external ZIP with `--backup` without extracting it.

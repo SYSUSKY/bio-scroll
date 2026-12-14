@@ -334,16 +334,19 @@ def inspect_transaction(record_path: Path, transaction_id: str) -> dict[str, obj
         try:
             if manifest.get("record_path") != _relative(root, record_path):
                 raise ValueError("TRANSACTION_CONFLICT: transaction belongs to another record path")
-            _checked_revision(manifest, entry["snapshots"], "pre", rid)
+            pre_available = bool(_checked_revision(manifest, entry["snapshots"], "pre", rid))
             _pre_marker(pre)
-            rollback_possible = live_matches in {"pre", "intended"}
-            if operation == "finalize":
-                _checked_revision(manifest, entry["snapshots"], "post", rid)
-                complete_possible = matches_intended and bool(live_marker_sha)
-            elif operation == "amend":
-                complete_possible = matches_intended and live_marker is None
+            rollback_possible = pre_available and live_matches in {"pre", "intended"}
         except (OSError, ValueError) as exc:
             issues.append({"code": "TRANSACTION_CONFLICT", "severity": "error", "message": str(exc)})
+        if operation == "finalize":
+            try:
+                post_available = bool(_checked_revision(manifest, entry["snapshots"], "post", rid))
+                complete_possible = post_available and matches_intended and bool(live_marker_sha)
+            except (OSError, ValueError) as exc:
+                issues.append({"code": "TRANSACTION_CONFLICT", "severity": "error", "message": str(exc)})
+        elif operation == "amend":
+            complete_possible = matches_intended and live_marker is None
     else:
         issues.append({
             "code": "TRANSACTION_MANIFEST_MISSING",
