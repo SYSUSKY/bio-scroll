@@ -189,6 +189,8 @@ def project_chain(
 ) -> dict[str, object]:
     """Analyze all live records and orphan history directories in a project."""
     root = directory.expanduser().resolve()
+    if not root.is_dir():
+        raise ValueError(f"PROJECT_NOT_FOUND: {root}")
     if snapshot is None:
         snapshot = load_snapshot(root)
     records: list[dict[str, object]] = []

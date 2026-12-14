@@ -13,6 +13,7 @@ import re
 import sys
 from pathlib import Path
 
+from bio_scroll.core.codes import raise_project_error
 from bio_scroll.core.paths import SKILL_DIR
 from bio_scroll.core.profiles import resolve_profile
 
@@ -145,7 +146,7 @@ def main() -> None:
     try:
         dt.date.fromisoformat(args.date)
     except ValueError:
-        raise SystemExit("Date must be YYYY-MM-DD")
+        raise raise_project_error("PLAN_DATE_INVALID", "Date must be YYYY-MM-DD")
 
     profiles = load_profiles()
     profile_key, prof = resolve_profile(profiles, args.type.strip())
@@ -163,7 +164,10 @@ def main() -> None:
         else:
             missing.append(sid)
     if missing:
-        raise SystemExit(f"Source IDs not found in catalog: {', '.join(missing)}")
+        raise raise_project_error(
+            "PLAN_SOURCE_NOT_FOUND",
+            "Source IDs not found in catalog: " + ", ".join(missing),
+        )
 
     outdir = Path(args.outdir).expanduser().resolve()
     outdir.mkdir(parents=True, exist_ok=True)

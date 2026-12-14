@@ -18,4 +18,7 @@ if __name__ != "__main__":
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except (OSError, ValueError) as exc:
+        raise SystemExit(str(exc)) from exc

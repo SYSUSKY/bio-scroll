@@ -338,7 +338,7 @@ def run(argv: list[str]) -> int:
             flags = ["--strict"] + (["--json"] if args.json else [])
             return _call(validate_record.main, [*flags, str(args.directory)])
         if not args.directory.is_dir():
-            raise ValueError("Missing record directory")
+            raise ValueError(f"PROJECT_NOT_FOUND: {args.directory}")
         project_snapshot = load_snapshot(args.directory)
         discovery = project_snapshot.discovery_dict()
         records = discovery["records"]

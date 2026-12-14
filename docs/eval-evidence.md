@@ -1,6 +1,6 @@
 # Evaluation evidence chain
 
-BioScroll keeps the AI behavior evaluation local, lightweight, and CLI-only. The 1.8.3 evidence chain links each case condition to a reviewer judgment, source/output fragment, review status, and recomputed metric.
+BioScroll keeps the AI behavior evaluation local, lightweight, and CLI-only. The 1.9.0 evidence chain links each case condition to a reviewer judgment, source/output fragment, review status, and recomputed metric.
 
 ## Record types
 
@@ -84,7 +84,7 @@ are only accepted together with a line and must match the quoted text exactly.
     "runtime": "",
     "model_interface": "",
     "conversation_mode": "",
-    "skill_version": "1.8.3"
+    "skill_version": "1.9.0"
   }
 }
 ```
