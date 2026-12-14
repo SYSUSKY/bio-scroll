@@ -137,6 +137,9 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
       - name: Download Agent archives
         uses: actions/download-artifact@v8
         with:
