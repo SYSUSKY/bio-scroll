@@ -1,16 +1,23 @@
 # Error code registry
 
 This registry lists the project-level relationship error codes emitted by `doctor`,
-`history`, `ledger`, `manifest`, `transaction`, and `handoff`. Codes for record
+`history`, `ledger`, `manifest`, `transaction`, `plan`, and `handoff`. Codes for record
 content validation (for example missing sections, placeholders, or vague procedure
 text) are reported by the record validator and documented with the record rules;
-they are not listed here.
+they are not listed here. Backup codes live in `docs/backup-verification.md` (`BACKUP_*`),
+search/index codes in `docs/project-index.md`, and evaluation codes in
+`docs/eval-evidence.md` (`EVAL_*`, `REPORT_WRITE_ERROR`).
 
 The test suite scans the Python source for codes matching the domain prefixes
-below and fails if an emitted code is missing from this registry, so new codes
-must be added here when they are introduced.
+below plus the standalone codes listed under "Finalization", and fails if an
+emitted code is missing from this registry, so new codes must be added here when
+they are introduced. The scan accepts both single- and double-quoted literals.
 
-## Finalization (`FINAL_*`)
+## Finalization
+
+`FINAL_*` covers marker, hash, manifest, and status checks. `FINALIZATION_BLOCKED`
+is the standalone code emitted when strict validation blocks a finalize request;
+it belongs to this family even though it does not use the `FINAL_` prefix.
 
 | Code | Meaning |
 | --- | --- |
@@ -112,3 +119,31 @@ must be added here when they are introduced.
 | --- | --- |
 | `PLAN_DATE_INVALID` | The plan date is not a valid `YYYY-MM-DD` date. |
 | `PLAN_SOURCE_NOT_FOUND` | One or more referenced Protocol catalog IDs do not exist. |
+
+## CLI guard and envelope codes
+
+These codes are not project-relationship checks, but they are part of the
+machine-readable CLI contract and are stable for automation.
+
+| Code | Meaning |
+| --- | --- |
+| `PROJECT_NOT_FOUND` | A project-level command was given a path that is not an existing directory. |
+| `RECORD_REQUIRED` | A record-level command was given a directory; pass the record file instead. |
+| `FILE_NOT_FOUND` | The target file does not exist. |
+| `FILE_SYSTEM_ERROR` | The filesystem rejected the request (for example a path is a directory or unreadable). |
+| `OUTPUT_EXISTS` | A requested output already exists and `--force` was not supplied. |
+| `OUTPUT_CONFLICT` | The output path is also an input or a protected file. |
+| `NO_RECORDS` | `validate` found no records to check. |
+| `VALUE_ERROR` | A validation error was raised without a more specific code. |
+| `INTERNAL_ERROR` | An unexpected internal failure occurred. |
+| `REPORT_WRITE_ERROR` | `check_evals.py --report-md` could not write the report. |
+
+### Known plain-text exits
+
+A few legacy paths predate the envelope and intentionally keep their original
+exit behavior; they are documented exceptions rather than missing codes:
+
+- `new` (`records/create.py`) prints `Error: ...` and exits 2 for invalid input.
+- `word` (`exporters/docx.py`) exits 2 for a missing template, config, or input.
+- `search_protocols.py` and `search_knowledge.py` exit 1 with a plain message when
+  the catalog, knowledge directory, or category is absent.

@@ -8,6 +8,7 @@ import tempfile
 from pathlib import Path
 
 from bio_scroll.core.frontmatter import RECORD_ID, parse_frontmatter
+from bio_scroll.core.paths import require_record_file
 from bio_scroll.core.validation import ValidationIssue, make_issue
 
 
@@ -32,6 +33,7 @@ def snapshot(
     state: str = "committed",
 ) -> Path:
     """Write an immutable copy of a record and its revision metadata."""
+    path = require_record_file(path)
     if not author.strip() or not reason.strip():
         raise ValueError("Specify author and reason")
     if state not in {"committed", "pending", "aborted", "recovery_required"}:

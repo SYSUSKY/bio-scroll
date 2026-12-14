@@ -6,6 +6,7 @@ from pathlib import Path
 
 from bio_scroll.core.frontmatter import RECORD_ID, parse_frontmatter
 from bio_scroll.core.lifecycle import final_marker_path, read_final_marker
+from bio_scroll.core.paths import require_record_file
 from bio_scroll.core.validation import ValidationIssue, make_issue
 from bio_scroll.records.history import verify_history
 from bio_scroll.records.project_snapshot import ProjectSnapshot, load_snapshot
@@ -26,7 +27,7 @@ def record_chain(
     snapshot: ProjectSnapshot | None = None,
 ) -> dict[str, object]:
     """Build a read-only revision chain for one live record."""
-    record = record.expanduser().resolve()
+    record = require_record_file(record).expanduser().resolve()
     root = root or record.parent
     root = root.expanduser().resolve()
     issues: list[ValidationIssue] = []

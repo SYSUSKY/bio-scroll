@@ -1,6 +1,6 @@
 # Evaluation evidence chain
 
-BioScroll keeps the AI behavior evaluation local, lightweight, and CLI-only. The 1.9.0 evidence chain links each case condition to a reviewer judgment, source/output fragment, review status, and recomputed metric.
+BioScroll keeps the AI behavior evaluation local, lightweight, and CLI-only. The 1.9.x evidence chain links each case condition to a reviewer judgment, source/output fragment, review status, and recomputed metric.
 
 ## Record types
 
@@ -84,7 +84,7 @@ are only accepted together with a line and must match the quoted text exactly.
     "runtime": "",
     "model_interface": "",
     "conversation_mode": "",
-    "skill_version": "1.9.0"
+    "skill_version": "1.9.1"
   }
 }
 ```
@@ -194,7 +194,7 @@ python scripts/check_evals.py --results evals/results/behavior-MODEL-DATE.json -
 python scripts/check_evals.py --compare baseline.json current.json
 ```
 
-The compare command reports pass-rate delta, added failures, fixed failures, and regressions. It exits non-zero when the current run has a regression from a passing baseline. `--report-md` writes only into an existing directory; a missing or unwritable target returns `REPORT_WRITE_ERROR` with exit code 2 and does not print a traceback.
+The compare command reports pass-rate delta, added failures, fixed failures, and regressions. It also records both runs' `skill_version` and `schema_version` under `versions.baseline` / `versions.current`; when they differ, the report sets `version_mismatch: true`, adds a `version_note`, and prints a stderr note. A version or schema mismatch is informational and does not block: the comparison still exits 0 when there are no regressions, and exits non-zero when the current run has a regression from a passing baseline. `--report-md` writes only into an existing directory; a missing or unwritable target returns `REPORT_WRITE_ERROR` with exit code 2 and does not print a traceback.
 
 ## Privacy and packaging boundaries
 
@@ -212,3 +212,15 @@ The public package excludes:
 - Any behavior-run JSON that records a real model response.
 
 If only a fragment is retained, the output hash may be recorded for traceability; the full output remains private.
+
+## Evaluation CLI codes
+
+`scripts/check_evals.py` uses these codes in its error messages; validation
+failures exit 1, and report-write failures exit 2.
+
+| Code | Meaning |
+| --- | --- |
+| `EVAL_CASES_READ_ERROR` | The case pack could not be read. |
+| `EVAL_CASES_FORMAT` | The case pack is not a JSON object. |
+| `EVAL_RESULT_READ_ERROR` | A behavior run could not be read. |
+| `REPORT_WRITE_ERROR` | `--report-md` could not write its target. |

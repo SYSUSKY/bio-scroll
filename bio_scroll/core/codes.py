@@ -1,9 +1,9 @@
 """Central registry of project-level relationship error codes.
 
-These codes cover the lifecycle, history, ledger, manifest, and transaction
-relationship checks reported through the CLI envelope. Record-content validator
-codes (missing sections, placeholders, vague procedure text, and so on) are not
-listed here; they are documented with the record rules instead.
+These codes cover the lifecycle, history, ledger, manifest, transaction, and
+plan relationship checks reported through the CLI envelope. Record-content
+validator codes (missing sections, placeholders, vague procedure text, and so
+on) are not listed here; they are documented with the record rules instead.
 
 The test suite keeps this constant set, the emitted source literals, and the
 documented registry in `docs/error-codes.md` three-way aligned.
@@ -15,9 +15,13 @@ from typing import Final
 #: Prefixes that identify a project-level relationship error code.
 CODE_PREFIXES: Final = ("FINAL", "HISTORY", "LEDGER", "MANIFEST", "TRANSACTION", "PLAN")
 
+#: Registered codes that do not follow a ``PREFIX_*`` family pattern.
+STANDALONE_CODES: Final = ("FINALIZATION_BLOCKED",)
+
 #: Stable project-level error codes in this registry.
 PROJECT_ERROR_CODES: Final[frozenset[str]] = frozenset(
     {
+        "FINALIZATION_BLOCKED",
         "FINAL_HASH_MISMATCH",
         "FINAL_MANIFEST_MISMATCH",
         "FINAL_MARKER_INVALID",
@@ -94,13 +98,8 @@ PROJECT_ERROR_CODES: Final[frozenset[str]] = frozenset(
 )
 
 
-def is_project_code(code: str) -> bool:
-    """Return True when ``code`` is a registered project-level relationship code."""
-    return code in PROJECT_ERROR_CODES
-
-
-def raise_project_error(code: str, message: str) -> ValueError:
-    """Raise a :class:`ValueError` carrying a stable code for the shared envelope."""
+def project_error(code: str, message: str) -> ValueError:
+    """Build a :class:`ValueError` carrying a stable code for the shared envelope."""
     if code not in PROJECT_ERROR_CODES:
         raise ValueError(f"INTERNAL_ERROR: unknown project error code {code!r}")
     return ValueError(f"{code}: {message}")

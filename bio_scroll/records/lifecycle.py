@@ -27,6 +27,7 @@ from bio_scroll.core.lifecycle import (
     sha256_bytes,
     write_final_marker,
 )
+from bio_scroll.core.paths import require_record_file
 from bio_scroll.records.history import snapshot, verification_failures, verify_history
 from bio_scroll.records.transactions import (
     save_transaction,
@@ -122,7 +123,7 @@ def _transition(path: Path, rid: str, original: str, updated: str, status: str):
 
 
 def finalize(path: Path, author: str, reason: str) -> Path:
-    path = Path(path).expanduser()
+    path = require_record_file(path).expanduser()
     with project_lock(project_root(path.parent)):
         return _finalize(path, author, reason)
 
@@ -235,7 +236,7 @@ def _finalize(path: Path, author: str, reason: str) -> Path:
 
 
 def amend(path: Path, author: str, reason: str, allow_drift: bool = False) -> Path:
-    path = Path(path).expanduser()
+    path = require_record_file(path).expanduser()
     with project_lock(project_root(path.parent)):
         return _amend(path, author, reason, allow_drift)
 
@@ -316,7 +317,7 @@ def _amend(path: Path, author: str, reason: str, allow_drift: bool) -> Path:
 
 def history_entries(path: Path) -> list[dict[str, str]]:
     """List immutable snapshots for one record, oldest first."""
-    path = Path(path).expanduser()
+    path = require_record_file(path).expanduser()
     fm, _ = _read(path)
     rid = fm["record_id"].strip()
     root = path.parent / ".bioscroll" / "history" / rid
@@ -353,6 +354,7 @@ def history_entries(path: Path) -> list[dict[str, str]]:
 
 def restore_record(path: Path, version: str, output: Path | None = None, verify: bool = False) -> Path:
     """Copy a historical snapshot to a new path without overwriting anything."""
+    path = require_record_file(path).expanduser()
     if verify:
         issues = verification_failures(verify_history(Path(path)))
         if issues:
