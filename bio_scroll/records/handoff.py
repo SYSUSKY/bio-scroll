@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import zipfile
 from pathlib import Path
 
 from bio_scroll.records import doctor
@@ -9,6 +10,7 @@ from bio_scroll.records.association import scan_manifests
 from bio_scroll.records.history_chain import project_chain
 from bio_scroll.records.ledger_reconcile import plan_reconcile
 from bio_scroll.records.manifest import EXTERNAL, load_manifest
+from bio_scroll.records.project import verify_project_backup
 from bio_scroll.records.project_snapshot import load_snapshot
 from bio_scroll.records.transactions import list_transactions
 
@@ -106,6 +108,7 @@ def build_report(
     directory: Path,
     *,
     strict: bool = False,
+    backup_path: Path | None = None,
     snapshot=None,
 ) -> dict[str, object]:
     root = directory.expanduser().resolve()
@@ -114,10 +117,13 @@ def build_report(
 
     if snapshot is None:
         snapshot = load_snapshot(root, body_policy="text")
-    doctor_report = doctor.scan(root, deep=True, strict=strict, snapshot=snapshot)
     chain = project_chain(root, snapshot=snapshot)
-    ledger_plan = plan_reconcile(root, snapshot=snapshot)
     manifests = scan_manifests(root, snapshot=snapshot)
+    doctor_report = doctor.scan(
+        root, deep=True, strict=strict, snapshot=snapshot, manifests=manifests,
+        chains={item["path"]: item for item in chain["records"]},
+    )
+    ledger_plan = plan_reconcile(root, snapshot=snapshot)
     transactions = list_transactions(root)
     backup = _backup_status(root)
     unresolved_samples, external_links, manifest_issues = _manifest_details(root, manifests)
@@ -137,6 +143,22 @@ def build_report(
     issues.extend(chain["issues"])
     issues.extend(_ledger_issue(item) for item in ledger_plan["conflicts"])
     issues.extend(manifest_issues)
+    backup["status"] = "unchecked"
+    if backup_path is not None:
+        try:
+            backup.update(verify_project_backup(root, backup_path))
+        except (OSError, ValueError, RuntimeError, zipfile.BadZipFile) as exc:
+            backup.update({"status": "invalid", "archive": backup_path.name})
+            issues.append({
+                "code": "BACKUP_INVALID", "severity": "error", "field": "backup",
+                "message": str(exc), "location": backup_path.name,
+            })
+        if backup["status"] == "outdated":
+            issues.append({
+                "code": "BACKUP_OUTDATED", "severity": "warning", "field": "backup",
+                "message": f"Backup differs from the project at {backup['differences']} path(s).",
+                "location": backup_path.name,
+            })
 
     pending_transactions = [
         item for item in transactions["transactions"] if item.get("state") in PENDING_STATES
@@ -168,8 +190,10 @@ def build_report(
         actions.append(f"Finish review for {review_required} record(s) marked 待复核.")
     if unresolved_samples:
         actions.append("Assign sample_id values to manifest entries before treating them as verified.")
-    if not backup["archives"]:
-        actions.append("Create a verified project backup before handoff.")
+    if backup["status"] == "unchecked":
+        actions.append("Check an external project archive with handoff --backup <archive.zip>.")
+    elif backup["status"] != "verified":
+        actions.append("Create and verify a current project backup before handoff.")
     if not actions:
         actions.append("No blocking handoff issue was reported by the read-only checks.")
 
@@ -197,7 +221,8 @@ def build_report(
             "unresolved_sample_ids": len(unresolved_samples),
             "external_links": len(external_links),
             "orphan_sidecars": len(orphan_issues),
-            "backups": backup["archives"],
+            "backups": backup["archives"] + int(backup["status"] in {"verified", "outdated"}),
+            "verified_backups": int(backup["status"] == "verified"),
             "files_scanned": doctor_report["summary"].get("files_scanned", 0),
             "files_failed": doctor_report["summary"].get("files_failed", 0),
             "scan_complete": doctor_report["summary"].get("scan_complete", True),

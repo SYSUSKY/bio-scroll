@@ -54,6 +54,16 @@ def _is_runtime_name(name: str) -> bool:
     )
 
 
+def _project_members(root: Path) -> list[Path]:
+    members = sorted(
+        path for path in root.rglob("*")
+        if not _is_runtime_name(path.relative_to(root).as_posix())
+    )
+    if any(path.is_symlink() for path in members):
+        raise ValueError("Review symbolic links before verifying or creating a project backup")
+    return members
+
+
 def backup(root: Path, output: Path) -> None:
     """Create a complete ZIP backup, then atomically publish it."""
     root, output = root.resolve(), output.resolve()
@@ -66,13 +76,8 @@ def backup(root: Path, output: Path) -> None:
 
     output.parent.mkdir(parents=True, exist_ok=True)
     with project_lock(root):
-        members = sorted(
-            path for path in root.rglob("*")
-            if not _is_runtime_name(path.relative_to(root).as_posix())
-        )
+        members = _project_members(root)
         files = [path for path in members if path.is_file()]
-        if any(path.is_symlink() for path in members):
-            raise ValueError("Review symbolic links before creating a project backup")
 
         fd, temp_name = tempfile.mkstemp(
             prefix=f".{output.name}.", suffix=".partial", dir=output.parent
@@ -171,6 +176,8 @@ def _verify_backup_manifest(
             continue
         if not isinstance(size, int) or size < 0 or not isinstance(digest, str) or len(digest) != 64:
             raise ValueError("BACKUP_MANIFEST_INVALID: size or sha256 is malformed")
+        if relative.as_posix() in expected:
+            raise ValueError("BACKUP_MANIFEST_INVALID: duplicate file entry")
         expected[relative.as_posix()] = row
     actual = names - {BACKUP_MANIFEST} - set(ignored)
     if set(expected) != actual:
@@ -204,6 +211,37 @@ def _verify_backup_manifest(
             raise ValueError("BACKUP_MANIFEST_INVALID: invalid directory")
         result.append(relative)
     return result
+
+
+def verify_project_backup(root: Path, archive: Path) -> dict:
+    """Check one external archive and compare its inventory without extracting it."""
+    root, archive = root.resolve(), archive.expanduser().resolve()
+    if archive.is_relative_to(root):
+        raise ValueError("Choose the backup archive outside the project")
+    with zipfile.ZipFile(archive) as source:
+        files = [info.filename for info in source.infolist() if not info.is_dir()]
+        if len(files) != len(set(files)):
+            raise ValueError("Backup contains duplicate members")
+        directories = _verify_backup_manifest(source, set(files))
+        manifest = json.loads(source.read(BACKUP_MANIFEST))
+    members = _project_members(root)
+    current = {p.relative_to(root).as_posix(): p for p in members if p.is_file()}
+    expected = {item["path"]: item["sha256"].lower() for item in manifest["files"]}
+    changed = set(current) ^ set(expected)
+    for name in current.keys() & expected.keys():
+        with current[name].open("rb") as handle:
+            if _sha256_stream(handle) != expected[name]:
+                changed.add(name)
+    if "directories" in manifest:
+        changed.update(
+            {path.relative_to(root).as_posix() for path in members if path.is_dir()}
+            ^ {path.as_posix() for path in directories}
+        )
+    return {
+        "archive": archive.name, "created_at": manifest.get("created_at", ""),
+        "status": "outdated" if changed else "verified",
+        "differences": len(changed),
+    }
 
 
 def restore(archive: Path, dest: Path, allow_legacy: bool = False) -> None:

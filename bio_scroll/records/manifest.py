@@ -21,7 +21,7 @@ from pathlib import Path
 
 from bio_scroll.core.codes import project_error
 from bio_scroll.core.frontmatter import parse_frontmatter, sample_ids
-from bio_scroll.core.lifecycle import atomic_write_bytes
+from bio_scroll.core.lifecycle import atomic_write_bytes, manifest_path
 from bio_scroll.core.outputs import check_outputs, new_output
 from bio_scroll.core.paths import require_record_file
 
@@ -103,6 +103,22 @@ def make_entry(record_id: str, sample_id: str, file_path: str, base_dir: Path) -
     }
 
 
+def _check_destination(record: Path, out: Path, fm: dict, entries: list[dict]) -> None:
+    """Protect the same inputs for init, forced replacement, and refresh."""
+    destination = out.resolve()
+    if destination == record.resolve():
+        raise project_error(
+            "MANIFEST_OUTPUT_INPUT_CONFLICT",
+            "Choose a manifest path different from the source record",
+        )
+    if fm.get("status", "").strip() == "定稿" and manifest_path(record, fm) == destination:
+        raise ValueError("MANIFEST_REFRESH_FINALIZED: amend the record before replacing its linked manifest")
+    for row in entries:
+        name = row["file_path"]
+        if not name.lower().startswith(EXTERNAL) and (out.parent / name).resolve() == destination:
+            raise ValueError("OUTPUT_CONFLICT: the manifest path is also a record input; choose another --out")
+
+
 def build_manifest(record: Path, out: Path) -> dict[str, object]:
     """Build a candidate manifest in memory without touching the output path."""
     text = record.read_text(encoding="utf-8")
@@ -125,6 +141,7 @@ def build_manifest(record: Path, out: Path) -> dict[str, object]:
         if not one_sample:
             item["notes"] = "待确认样本归属"
         entries.append(item)
+    _check_destination(record, out, fm, entries)
     return {"record_id": record_id, "entries": entries}
 
 
@@ -267,13 +284,12 @@ def init_manifest(
         raise ValueError(
             "MANIFEST_EMPTY: no recognizable file paths; the existing manifest was not changed"
         )
-    if merge_existing and out.is_file():
-        try:
-            old = load_manifest(out)
-        except ValueError:
-            old = None
-        if old is not None:
+    if out.is_file():
+        old = load_manifest(out)
+        if merge_existing:
             candidate, _ = _merge_manual_entries(old, candidate)
+        elif old["record_id"] != candidate["record_id"]:
+            raise ValueError("MANIFEST_ID_MISMATCH: existing manifest belongs to another record")
     write_manifest(out, candidate)
     return entries
 
@@ -313,22 +329,18 @@ def refresh_manifest(
     conflicts: list[dict[str, object]] = []
 
     if target.is_file():
-        try:
-            old = load_manifest(target)
-        except ValueError:
-            old = None
-        if old is not None:
-            candidate, preserved = _merge_manual_entries(old, candidate)
-            diff = diff_manifests(old, candidate)
-            for changed in diff.get("changed", []):
-                for change in changed.get("changes", []):
-                    if change["field"] in MANUAL_PROTECTED_FIELDS and str(change.get("old", "")).strip() and str(change.get("new", "")).strip():
-                        conflicts.append({
-                            "file_path": changed["file_path"],
-                            "field": change["field"],
-                            "old": change["old"],
-                            "new": change["new"],
-                        })
+        old = load_manifest(target)
+        candidate, preserved = _merge_manual_entries(old, candidate)
+        diff = diff_manifests(old, candidate)
+        for changed in diff.get("changed", []):
+            for change in changed.get("changes", []):
+                if change["field"] in MANUAL_PROTECTED_FIELDS and str(change.get("old", "")).strip() and str(change.get("new", "")).strip():
+                    conflicts.append({
+                        "file_path": changed["file_path"],
+                        "field": change["field"],
+                        "old": change["old"],
+                        "new": change["new"],
+                    })
 
     unresolved = [row["file_path"] for row in candidate["entries"] if not str(row.get("sample_id", "")).strip()]
     missing_files: list[str] = []
@@ -533,30 +545,18 @@ def main(argv: list[str] | None = None) -> None:
                 "MANIFEST_EXISTS",
                 f"Manifest already exists: {out} (use --force to overwrite)",
             )
-        candidate = build_manifest(record, out)
+        try:
+            candidate = build_manifest(record, out)
+        except ValueError as exc:
+            if str(exc).startswith("OUTPUT_CONFLICT:"):
+                raise SystemExit(str(exc)) from exc
+            raise
         entries = candidate["entries"]
         if not entries:
             raise SystemExit(
                 "MANIFEST_EMPTY: no recognizable file paths; the existing manifest was not changed"
             )
-        protected = {record}
-        for row in entries:
-            value = str(row.get("file_path", ""))
-            if value.lower().startswith(EXTERNAL):
-                continue
-            local = Path(value)
-            protected.add((local if local.is_absolute() else out.parent / local).resolve())
-        if out in protected:
-            raise SystemExit(
-                "OUTPUT_CONFLICT: the manifest path is also a record input; choose another --out"
-            )
-
-        old = None
-        if out.is_file():
-            try:
-                old = load_manifest(out)
-            except ValueError:
-                old = None
+        old = load_manifest(out) if out.is_file() else None
         preserved = 0
         removed: list[str] = []
         preview_diff: dict[str, object] | None = None
