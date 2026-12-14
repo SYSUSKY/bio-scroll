@@ -10,6 +10,7 @@ from bio_scroll.core.paths import require_record_file
 from bio_scroll.core.validation import ValidationIssue, make_issue
 from bio_scroll.records.history import verify_history
 from bio_scroll.records.project_snapshot import ProjectSnapshot, load_snapshot
+from bio_scroll.records.transactions import committed_versions
 from bio_scroll.records.workspace import project_root
 
 
@@ -54,10 +55,18 @@ def record_chain(
         return {"schema_version": "1.0", "path": _relative(root, record), "record_id": rid, "issues": [issue.to_dict() for issue in issues], "snapshots": []}
 
     marker = final_marker_path(record, rid)
-    marker_payload = read_final_marker(record, rid) if marker.exists() else None
+    try:
+        marker_payload = read_final_marker(record, rid) if marker.exists() else None
+    except ValueError as exc:
+        marker_payload = None
+        issues.append(make_issue(str(exc), code="FINAL_MARKER_INVALID", location=_relative(root, marker)))
     declared = (fm.get("manifest") or fm.get("manifest_path") or "").strip()
     manifest = (record.parent / declared).resolve() if declared else None
-    manifest_sha = hashlib.sha256(manifest.read_bytes()).hexdigest() if manifest and manifest.is_file() else ""
+    try:
+        manifest_sha = hashlib.sha256(manifest.read_bytes()).hexdigest() if manifest and manifest.is_file() else ""
+    except OSError as exc:
+        manifest_sha = ""
+        issues.append(make_issue(str(exc), code="MANIFEST_UNREADABLE", location=_relative(root, manifest)))
 
     entries: list[dict] = cached.history_entries() if cached is not None else list(history_entries(record))
     entries.sort(key=lambda entry: str(entry.get("version", "")))
@@ -109,7 +118,7 @@ def record_chain(
                 )
             )
 
-    for transaction_id, version in _missing_transaction_snapshots(root, record, entries):
+    for transaction_id, version in _missing_transaction_snapshots(record, entries, snapshot):
         if transaction_id in flagged:
             continue
         issues.append(
@@ -139,41 +148,16 @@ def record_chain(
 
 
 def _missing_transaction_snapshots(
-    root: Path,
-    record: Path,
-    entries: list[dict],
+    record: Path, entries: list[dict], snapshot: ProjectSnapshot | None
 ) -> list[tuple[str, str]]:
-    """Return committed transaction snapshots whose history file is gone."""
-    import json
-
-    from bio_scroll.records.transactions import txn_directory
-
     project = project_root(record.parent)
-    txn_dir = txn_directory(project)
-    if not txn_dir.is_dir():
-        return []
-    record_relative = _relative(project, record)
+    relative = _relative(project, record)
+    refs = (
+        snapshot.transaction_versions(project, relative) if snapshot is not None
+        else committed_versions(project).get(relative, [])
+    )
     existing = {str(entry.get("version", "")) for entry in entries}
-    missing: list[tuple[str, str]] = []
-    for path in sorted(txn_dir.glob("*.json")):
-        try:
-            payload = json.loads(path.read_text(encoding="utf-8-sig"))
-        except (OSError, UnicodeError, json.JSONDecodeError):
-            continue
-        if not isinstance(payload, dict):
-            continue
-        if str(payload.get("record_path", "")).replace("\\", "/") != record_relative:
-            continue
-        if str(payload.get("state", "")) != "committed":
-            continue
-        transaction_id = str(payload.get("transaction_id", path.stem))
-        for item in payload.get("snapshots", []):
-            if not isinstance(item, dict):
-                continue
-            version = str(item.get("version", ""))
-            if version and version not in existing:
-                missing.append((transaction_id, version))
-    return missing
+    return [(txn, version) for txn, version in refs if version not in existing]
 
 
 def history_entries(record: Path) -> list[dict[str, object]]:

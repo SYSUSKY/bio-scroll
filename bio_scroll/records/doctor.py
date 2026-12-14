@@ -351,6 +351,8 @@ def scan(
     strict: bool = False,
     *,
     snapshot: ProjectSnapshot | None = None,
+    chains: dict[str, dict] | None = None,
+    manifests: dict | None = None,
 ) -> dict:
     """Inspect a project without changing any file.
 
@@ -488,27 +490,19 @@ def scan(
                 )
             )
 
-        issues.extend(verify_history(path, base=root))
         if deep:
-            chain = record_chain(path, root, snapshot=snapshot)
-            known = {(item.code, item.location, item.message) for item in issues}
-            for item in chain["issues"]:
-                if item.get("code") not in {"HISTORY_MARKER_UNLINKED", "HISTORY_MISSING_INTERMEDIATE"}:
-                    continue
-                key = (str(item.get("code", "")), str(item.get("location", "")), str(item.get("message", "")))
-                if key in known:
-                    continue
-                known.add(key)
-                issues.append(
-                    ValidationIssue(
-                        code=str(item.get("code", "")),
-                        message=str(item.get("message", "")),
-                        severity=str(item.get("severity", "warning")),
-                        field=str(item.get("field", "")),
-                        location=str(item.get("location", "")),
-                        hint=str(item.get("hint", "")),
-                    )
-                )
+            chain = (
+                chains[record.relative_path] if chains is not None
+                else record_chain(path, root, snapshot=snapshot)
+            )
+            # The chain already verified this record's snapshots. The marker
+            # was checked above, including errors reading its JSON.
+            issues.extend(
+                ValidationIssue(**item) for item in chain["issues"]
+                if item["code"] != "FINAL_MARKER_INVALID"
+            )
+        else:
+            issues.extend(verify_history(path, base=root))
         history_root = path.parent / ".bioscroll" / "history" / rid
         if status == "定稿" and not history_root.is_dir():
             issues.append(
@@ -558,7 +552,8 @@ def scan(
 
     _scan_ledger(root, issues, set(ids), record_info)
 
-    manifests = scan_manifests(root, snapshot=snapshot)
+    if manifests is None:
+        manifests = scan_manifests(root, snapshot=snapshot)
     for loose in manifests["loose"]:
         candidate = f" (candidate record: {loose['record_path']})" if loose["record_path"] else ""
         issues.append(

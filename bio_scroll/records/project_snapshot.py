@@ -1,11 +1,13 @@
 """Read-only project snapshots shared by list, search, doctor, and reports."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from functools import cached_property
 from pathlib import Path
 
 from bio_scroll.core.frontmatter import parse_frontmatter
 from bio_scroll.records.lifecycle import history_entries
+from bio_scroll.records.transactions import committed_versions
 
 PLAN_TYPES = {"experiment-plan", "plan"}
 BODY_POLICIES = {"metadata", "text", "bytes"}
@@ -93,18 +95,34 @@ class ProjectSnapshot:
     bytes_reads: int = 0
     cache_hits: int = 0
 
-    def record_by_id(self, record_id: str) -> RecordSnapshot | None:
+    _versions: dict[Path, dict[str, list[tuple[str, str]]]] = field(default_factory=dict, init=False, repr=False)
+
+    @cached_property
+    def records_by_id(self) -> dict[str, list[RecordSnapshot]]:
+        """Retain every path for ambiguous IDs. Never silently pick a winner."""
+        grouped: dict[str, list[RecordSnapshot]] = {}
         for record in self.records:
-            if (record.fm.get("record_id") or "").strip() == record_id:
-                return record
-        return None
+            rid = (record.fm.get("record_id") or "").strip()
+            if rid:
+                grouped.setdefault(rid, []).append(record)
+        return grouped
+
+    @cached_property
+    def _by_path(self) -> dict[Path, RecordSnapshot]:
+        return {record.path: record for record in self.records}
+
+    def record_by_id(self, record_id: str) -> RecordSnapshot | None:
+        matches = self.records_by_id.get(record_id, [])
+        return matches[0] if len(matches) == 1 else None
 
     def record_by_path(self, path: Path) -> RecordSnapshot | None:
-        relative = _relative(self.root, path.expanduser().resolve())
-        for record in self.records:
-            if record.relative_path == relative:
-                return record
-        return None
+        return self._by_path.get(path.expanduser().resolve())
+
+    def transaction_versions(self, project: Path, relative: str) -> list[tuple[str, str]]:
+        """Build the transaction lookup once per project, scoped to this scan."""
+        if project not in self._versions:
+            self._versions[project] = committed_versions(project)
+        return self._versions[project].get(relative, [])
 
     def discovery_dict(self) -> dict[str, object]:
         """Return the historical discovery payload, with compatible record tuples."""

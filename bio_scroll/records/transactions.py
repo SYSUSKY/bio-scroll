@@ -12,6 +12,7 @@ import datetime as dt
 import hashlib
 import json
 import os
+from contextlib import nullcontext
 from pathlib import Path
 
 from bio_scroll.core.frontmatter import RECORD_ID, parse_frontmatter
@@ -20,7 +21,7 @@ from bio_scroll.core.lifecycle import (
     final_marker_path,
     remove_final_marker,
 )
-from bio_scroll.records.workspace import project_root
+from bio_scroll.records.workspace import project_lock, project_root, sync_status
 
 VALID_STATES = {"committed", "pending", "aborted", "recovery_required"}
 TXN_DIR = Path(".bioscroll") / "transactions"
@@ -166,6 +167,28 @@ def _snapshot_entries(root: Path) -> dict[str, list[dict]]:
     return grouped
 
 
+def committed_versions(root: Path) -> dict[str, list[tuple[str, str]]]:
+    """Index history references by project-relative record path."""
+    grouped: dict[str, list[tuple[str, str]]] = {}
+    for path in sorted(txn_directory(root).glob("*.json")):
+        try:
+            payload = _read_json(path)
+        except (OSError, ValueError):
+            continue
+        if payload.get("state") != "committed":
+            continue
+        relative = str(payload.get("record_path", "")).replace("\\", "/")
+        refs = payload.get("snapshots", [])
+        if not isinstance(refs, list):
+            continue
+        for ref in refs:
+            if isinstance(ref, dict) and ref.get("version"):
+                grouped.setdefault(relative, []).append(
+                    (str(payload.get("transaction_id", path.stem)), str(ref["version"]))
+                )
+    return grouped
+
+
 def list_transactions(root: Path) -> dict[str, object]:
     """List transaction manifests and snapshot-derived transaction IDs."""
     root = root.expanduser().resolve()
@@ -216,6 +239,42 @@ def list_transactions(root: Path) -> dict[str, object]:
     result.extend(manifests.values())
     result.sort(key=lambda item: str(item.get("started_at") or item["transaction_id"]))
     return {"schema_version": "1.0", "root": str(root), "transactions": result}
+
+
+def _checked_revision(manifest: dict, snapshots: list[dict], role: str, rid: str) -> bytes:
+    """Return exactly the bytes authenticated by the revision and transaction."""
+    refs = manifest.get("snapshots")
+    if not isinstance(refs, list):
+        raise ValueError("TRANSACTION_CONFLICT: missing snapshot references")
+    refs = [ref for ref in refs if isinstance(ref, dict) and ref.get("role") == role]
+    if len(refs) != 1:
+        raise ValueError(f"TRANSACTION_CONFLICT: expected one {role} snapshot reference")
+    ref = refs[0]
+    matches = [item for item in snapshots if item["version"] == ref.get("version") and item["record_id"] == rid]
+    if len(matches) != 1:
+        raise ValueError(f"TRANSACTION_CONFLICT: missing or ambiguous {role} snapshot")
+    item = matches[0]
+    state = manifest["pre_state" if role == "pre" else "intended_state"]
+    path = Path(item["path"])
+    data = path.read_bytes()
+    if not (_sha256_bytes(data) == item["record_sha256"] == ref.get("record_sha256") == state.get("record_sha256")):
+        raise ValueError(f"TRANSACTION_CONFLICT: {role} snapshot checksum mismatch")
+    digest = ref.get("manifest_sha256", "")
+    if digest != item["manifest_sha256"] or (digest and (
+        digest != state.get("manifest_sha256") or digest != _sha256_file(path.parent / "manifest.json")
+    )):
+        raise ValueError(f"TRANSACTION_CONFLICT: {role} manifest snapshot checksum mismatch")
+    return data
+
+
+def _pre_marker(pre: dict) -> bytes:
+    try:
+        raw = base64.b64decode(str(pre.get("marker_bytes_b64", "")), validate=True)
+    except ValueError as exc:
+        raise ValueError("TRANSACTION_CONFLICT: invalid pre-transaction marker") from exc
+    if (_sha256_bytes(raw) if raw else "") != pre.get("marker_sha256", ""):
+        raise ValueError("TRANSACTION_CONFLICT: pre-transaction marker checksum mismatch")
+    return raw
 
 
 def inspect_transaction(record_path: Path, transaction_id: str) -> dict[str, object]:
@@ -270,13 +329,21 @@ def inspect_transaction(record_path: Path, transaction_id: str) -> dict[str, obj
                 "severity": "error",
                 "message": "Live record, marker, or manifest differs from both pre-state and intended state.",
             })
-        pre_available = any(
-            str(snapshot.get("record_sha256", "")) == str(pre.get("record_sha256", ""))
-            for snapshot in entry.get("snapshots", [])
-        )
-        rollback_possible = bool(pre.get("record_sha256")) and pre_available and live_matches in {"pre", "intended"}
-        # A finalize or amend transaction is complete only after its marker exists.
-        complete_possible = matches_intended and bool(str(intended.get("marker_sha256", "")).strip())
+        operation = manifest.get("operation")
+        rollback_possible = complete_possible = False
+        try:
+            if manifest.get("record_path") != _relative(root, record_path):
+                raise ValueError("TRANSACTION_CONFLICT: transaction belongs to another record path")
+            _checked_revision(manifest, entry["snapshots"], "pre", rid)
+            _pre_marker(pre)
+            rollback_possible = live_matches in {"pre", "intended"}
+            if operation == "finalize":
+                _checked_revision(manifest, entry["snapshots"], "post", rid)
+                complete_possible = matches_intended and bool(live_marker_sha)
+            elif operation == "amend":
+                complete_possible = matches_intended and live_marker is None
+        except (OSError, ValueError) as exc:
+            issues.append({"code": "TRANSACTION_CONFLICT", "severity": "error", "message": str(exc)})
     else:
         issues.append({
             "code": "TRANSACTION_MANIFEST_MISSING",
@@ -323,30 +390,29 @@ def _apply_rollback(inspection: dict[str, object]) -> list[str]:
     txn_id = inspection["transaction_id"]
     pre = inspection["pre_state"]
     snapshots = inspection["snapshots"]
-    pre_snapshots = [item for item in snapshots if item.get("record_sha256") == pre.get("record_sha256")]
-    if not pre_snapshots:
-        raise ValueError("TRANSACTION_CONFLICT: pre-transaction snapshot is unavailable; refusing rollback")
-    source = Path(pre_snapshots[0]["path"])
-    if not source.is_file():
-        raise ValueError("TRANSACTION_CONFLICT: pre-transaction snapshot file is missing")
-    record_bytes = source.read_bytes()
-    atomic_write_bytes(record_path, record_bytes)
-
-    marker_b64 = str(pre.get("marker_bytes_b64", ""))
     rid = str(inspection["record_id"])
+    manifest = _read_json(txn_directory(root) / f"{txn_id}.json")
+    record_bytes = _checked_revision(manifest, snapshots, "pre", rid)
+    marker_bytes = _pre_marker(pre)
     marker = final_marker_path(record_path, rid)
-    if marker_b64:
-        atomic_write_bytes(marker, base64.b64decode(marker_b64))
-    else:
-        remove_final_marker(record_path, rid)
+    previous = record_path.read_bytes()
+    if _sha256_bytes(previous) != inspection["live"]["record_sha256"]:
+        raise ValueError("TRANSACTION_CONFLICT: record changed during recovery")
+    atomic_write_bytes(record_path, record_bytes)
+    try:
+        if marker_bytes:
+            atomic_write_bytes(marker, marker_bytes)
+        else:
+            remove_final_marker(record_path, rid)
+    except OSError:
+        atomic_write_bytes(record_path, previous)
+        raise
 
     # Keep the ledger status aligned with the restored pre-transaction record.
     # A ledger problem must not leave the record half-rolled back or abort the
     # recovery after the record and marker were already restored.
-    from bio_scroll.records.workspace import sync_status
-
     warnings: list[str] = []
-    fm, _ = parse_frontmatter(record_path.read_text(encoding="utf-8"))
+    fm, _ = parse_frontmatter(record_bytes.decode("utf-8"))
     try:
         sync_status(root, rid, str(fm.get("status", "")))
     except (OSError, ValueError) as exc:
@@ -370,6 +436,11 @@ def _mark_snapshot_state(record_snapshot: Path, state: str) -> None:
 
 
 def rollback_transaction(record_path: Path, transaction_id: str, *, apply: bool = False) -> dict[str, object]:
+    with project_lock(project_root(record_path.parent)) if apply else nullcontext():
+        return _rollback(record_path, transaction_id, apply)
+
+
+def _rollback(record_path: Path, transaction_id: str, apply: bool) -> dict[str, object]:
     inspection = inspect_transaction(record_path, transaction_id)
     if inspection["source"] != "manifest":
         raise ValueError("TRANSACTION_MANIFEST_MISSING: legacy snapshot-only transactions cannot be rolled back")
@@ -386,6 +457,11 @@ def rollback_transaction(record_path: Path, transaction_id: str, *, apply: bool 
 
 
 def complete_transaction(record_path: Path, transaction_id: str, *, apply: bool = False) -> dict[str, object]:
+    with project_lock(project_root(record_path.parent)) if apply else nullcontext():
+        return _complete(record_path, transaction_id, apply)
+
+
+def _complete(record_path: Path, transaction_id: str, apply: bool) -> dict[str, object]:
     inspection = inspect_transaction(record_path, transaction_id)
     if inspection["source"] != "manifest":
         raise ValueError("TRANSACTION_MANIFEST_MISSING: legacy snapshot-only transactions cannot be completed")
@@ -393,9 +469,11 @@ def complete_transaction(record_path: Path, transaction_id: str, *, apply: bool 
         raise ValueError("TRANSACTION_NOT_COMPLETABLE: live state does not match the intended committed state")
     if apply:
         root = project_root(record_path.parent)
-        update_transaction_state(root, transaction_id, "committed", completed=True)
+        fm, _ = parse_frontmatter(record_path.read_text(encoding="utf-8"))
+        sync_status(root, inspection["record_id"], fm.get("status", ""))
         for snapshot in inspection["snapshots"]:
             _mark_snapshot_state(Path(snapshot["path"]), "committed")
+        update_transaction_state(root, transaction_id, "committed", completed=True)
         inspection["state"] = "committed"
     inspection["action"] = "complete"
     inspection["applied"] = apply
