@@ -6,9 +6,9 @@
 
 [Quick start](#three-minute-quickstart) · [Changelog](docs/CHANGELOG.md)
 
-**1.8.1 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11–3.15.
+**1.8.2 · Stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11–3.15.
 
-Version 1.8.1 adds criterion-level evidence chains for AI behavior review: stable IDs, input/output fragment references, review environment and status, validator-recomputed metrics, local reports, and two-run comparisons. The validator now keeps each case verdict aligned with its evidence, requires a confirmed review and confirmed evidence before `release_ok`, and checks input quotes even when no line number is given. The release stays pure CLI with lightweight dependencies; no database, persistent search index, server, account system, or GUI is introduced. See the [changelog](docs/CHANGELOG.md).
+Version 1.8.2 tightens the AI behavior evaluation release gate: legacy schema 1.0 runs stay readable and comparable but can no longer declare `release_ok: true`; numeric cases must provide the expected `quantities`, and a `pass` verdict requires every quantity to be retained; a reviewer can hold a run that meets the automatic gate by recording `release_hold_reason`; and the published JSON Schema now matches the validator rules. The release stays pure CLI with lightweight dependencies; no database, persistent search index, server, account system, or GUI is introduced. See the [changelog](docs/CHANGELOG.md).
 
 Single-section CSV exports default to `<record>.metadata.<section>.csv`. Pick a new output path for repeat exports. For projects with multiple old ledgers, back up the project and reconcile notes and cancelled IDs before consolidating the ledgers.
 
@@ -76,7 +76,7 @@ You can also start from [docs/PREVIEW.md](docs/PREVIEW.md); keep every record pr
 - Map experiment types to relevant reporting checklists: MIQE, MIFlowCyt, ARRIVE 2.0, REMBI, and basic MDAR items.
 - Generate and verify a raw-data manifest with file role, path, type, size, SHA-256, and processed-file provenance.
 - Run project-level `doctor` to check record IDs and dates, duplicate IDs, final markers, history snapshots, manifest association, the ledger, and orphaned artifacts. `--deep` verifies manifest file size and SHA-256; `--strict` promotes warnings to errors.
-- Write `backup-manifest.json` into new backups and verify every file's size and SHA-256 on restore; backups without a manifest still restore through the compatibility path.
+- Write `backup-manifest.json` into new backups and verify every file's size and SHA-256 on restore; backups without a manifest still restore through the compatibility path, but only with an explicit `restore --allow-legacy`.
 - Export record, resource, specialized-table, design, and manifest metadata as JSON or CSV for later ledger or analysis use.
 - Keep records, analysis, raw data, protocols, and materials traceable through a lightweight project layout and ID convention.
 - Emit a stable project index with `list --json` and structured search results with `search --json` for scripts, agents, and external tools.

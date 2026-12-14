@@ -37,8 +37,8 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Install lint tool
-        run: pip install ruff==0.17.7
+      - name: Install lint and schema test tools
+        run: pip install ruff==0.17.7 jsonschema==4.26.0
 
       - name: Lint
         run: python -m ruff check .

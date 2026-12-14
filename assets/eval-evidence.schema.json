@@ -21,9 +21,9 @@
       "required": ["quote"],
       "properties": {
         "source": {"type": "string"},
-        "line": {"type": "integer", "minimum": 1},
-        "char_start": {"type": "integer", "minimum": 0},
-        "char_end": {"type": "integer", "minimum": 0},
+        "line": {"type": ["integer", "null"], "minimum": 1},
+        "char_start": {"type": ["integer", "null"], "minimum": 0},
+        "char_end": {"type": ["integer", "null"], "minimum": 0},
         "quote": {"type": "string"},
         "output_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"}
       },

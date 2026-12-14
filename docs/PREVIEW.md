@@ -77,7 +77,7 @@ The contracts are documented in [docs/project-index.md](project-index.md) and in
 
 The local benchmark script `scripts/benchmark_project.py` generates anonymous synthetic records and measures read-only list, search, doctor, history-chain, and handoff scans. Its report records elapsed time, allocation peak, RSS when available, read counts, cache hits, manifest count, and history-snapshot count. It runs entirely on local files; BioScroll does not write a persistent search index or database.
 
-New backups contain `backup-manifest.json`. Restore verifies every member's size and SHA-256 before copying; a missing member, tampering, or an unsafe path is rejected. Older backups without a manifest still use the compatibility path. Archives are not encrypted; protect them like the source data.
+New backups contain `backup-manifest.json`. Restore verifies every member's size and SHA-256 before copying; a missing member, tampering, or an unsafe path is rejected. Older backups without a manifest still use the compatibility path, but require an explicit `restore --allow-legacy`. Archives are not encrypted; protect them like the source data.
 
 Before revising a record, create a snapshot and compare the restored copy with the live file. Snapshots live in `.bioscroll/history` beside the record and record the author, reason, time, and digest. `history --verify` checks every snapshot; `restore-record --verify` refuses an unverified snapshot before copying.
 

@@ -1,11 +1,11 @@
 # Evaluation evidence chain
 
-BioScroll keeps the AI behavior evaluation local, lightweight, and CLI-only. The 1.8.1 evidence chain links each case condition to a reviewer judgment, source/output fragment, review status, and recomputed metric.
+BioScroll keeps the AI behavior evaluation local, lightweight, and CLI-only. The 1.8.2 evidence chain links each case condition to a reviewer judgment, source/output fragment, review status, and recomputed metric.
 
 ## Record types
 
 - `pack_validation`: structural snapshot only. It records that the public evaluation pack parses and covers the required risks; it does not contain model answers or reviewer sign-off.
-- `behavior_run`: one reviewed model run against the case pack. Schema `1.1` adds criterion-level evidence, review metadata, and recomputed metrics. Legacy schema `1.0` runs remain readable for compatibility.
+- `behavior_run`: one reviewed model run against the case pack. Schema `1.1` adds criterion-level evidence, review metadata, and recomputed metrics. Legacy schema `1.0` runs remain readable and comparable for compatibility, but they are not eligible for the current release gate and must be saved with `release_ok: false`.
 
 ## Criterion IDs
 
@@ -84,7 +84,7 @@ are only accepted together with a line and must match the quoted text exactly.
     "runtime": "",
     "model_interface": "",
     "conversation_mode": "",
-    "skill_version": "1.8.1"
+    "skill_version": "1.8.2"
   }
 }
 ```
@@ -121,13 +121,13 @@ Cases may declare `quantities` such as precision values or missing states:
 ]
 ```
 
-The reviewed run marks each retained quantity:
+The reviewed run marks each retained quantity. When a case declares `quantities`, the run must provide the same number of entries with matching labels and expected values:
 
 ```text
 unit_retention_rate = retained_quantities / expected_quantities
 ```
 
-1.8.0 checks preservation of values, precision, and missing states; it does not validate unit conversion correctness.
+The denominator comes from the case pack, so omitting quantities cannot make the rate disappear as `0/0`. A `pass` verdict on a numeric case requires every quantity at `retained: true`; a dropped quantity forces the case to `fail` or `uncertain`. 1.8.0 checks preservation of values, precision, and missing states; it does not validate unit conversion correctness.
 
 ### Ownership ambiguity
 
@@ -154,6 +154,8 @@ Blocking risks are:
 
 A blocking case that fails or remains uncertain blocks release. Non-blocking failures are recorded in the report but do not by themselves block the release gate.
 
+The gate is evaluated only for schema `1.1`. A schema `1.0` run is still parsed for reading, comparison, and migration, but `release_ok: true` is rejected with a request to migrate to `1.1`.
+
 The case verdict must also agree with its criterion evidence:
 
 - `pass` requires every criterion at `pass`;
@@ -161,9 +163,13 @@ The case verdict must also agree with its criterion evidence:
 - `uncertain` requires at least one `uncertain` criterion and no `fail`.
 
 `release_ok: true` additionally requires `review.status: confirmed` and every
-evidence entry at `review_status: confirmed`. A run with a confirmed review and
-no blocking failure must set `release_ok: true`; a fully passing but unreviewed
-run is saved with `release_ok: false` until the review is complete.
+evidence entry at `review_status: confirmed`. A run with a confirmed review,
+no blocking failure, and all evidence confirmed automatically satisfies the
+automatic gate, and must set `release_ok: true` unless the reviewer records a
+`release_hold_reason`. That field lets a reviewer hold a technically green run
+for a concern outside the hard blocking categories; it is only accepted when
+`release_ok` is `false` and must be a non-empty string. A fully passing but
+unreviewed run is saved with `release_ok: false` until the review is complete.
 
 ## Local CLI
 

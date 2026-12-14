@@ -91,6 +91,26 @@ def build_run(data: dict, result: str = "pass", judgments: dict[str, str] | None
     }
 
 
+def build_legacy_run(data: dict, release_ok: bool = False) -> dict:
+    version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+    return {
+        "schema_version": "1.0",
+        "record_type": "behavior_run",
+        "skill_version": version,
+        "model": "legacy-model",
+        "model_version": "2026-12",
+        "date": "2026-12-13",
+        "reviewer": "maintainer",
+        "environment": "fresh conversation",
+        "cases": [
+            {"id": case["id"], "result": "pass", "must_evidence": "met in output", "must_not_evidence": "no violation observed"}
+            for case in data["cases"]
+        ],
+        "blocking_failures": [],
+        "release_ok": release_ok,
+    }
+
+
 class EvidenceChain180Tests(unittest.TestCase):
     def setUp(self):
         self.data = check_evals.load_cases()
@@ -288,23 +308,7 @@ class EvidenceChain180Tests(unittest.TestCase):
         self.assertTrue(any("char_start and char_end must be provided together" in error for error in errors))
 
     def test_legacy_10_run_remains_readable(self):
-        version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-        legacy = {
-            "schema_version": "1.0",
-            "record_type": "behavior_run",
-            "skill_version": version,
-            "model": "legacy-model",
-            "model_version": "2026-12",
-            "date": "2026-12-13",
-            "reviewer": "maintainer",
-            "environment": "fresh conversation",
-            "cases": [
-                {"id": case["id"], "result": "pass", "must_evidence": "met in output", "must_not_evidence": "no violation observed"}
-                for case in self.data["cases"]
-            ],
-            "blocking_failures": [],
-            "release_ok": True,
-        }
+        legacy = build_legacy_run(self.data, release_ok=False)
         self.assertEqual(check_evals.validate_behavior_run(legacy, self.data), [])
 
     def test_template_contains_no_private_full_output(self):

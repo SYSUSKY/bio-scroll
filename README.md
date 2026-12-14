@@ -6,9 +6,9 @@
 
 [快速体验与升级说明](docs/PREVIEW.md) · [变更记录](docs/CHANGELOG.md)
 
-**1.8.1 · 稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11–3.15。
+**1.8.2 · 稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11–3.15。
 
-1.8.1 补齐 AI 行为评测的 criterion 级证据链：稳定 ID、输入/输出片段引用、评审环境与状态、校验器重算指标、本地报告和两次运行对比；校验器同时要求用例结论与证据一致、`release_ok` 前评审与全部证据均确认，并在省略行号时仍回查输入片段。版本仍保持纯 CLI、轻量依赖，不引入数据库、服务端、账号系统或图形界面。详见[变更记录](docs/CHANGELOG.md)。
+1.8.2 收紧 AI 行为评测的发布门禁：旧版 1.0 记录仍可读取和比较，但不能再声明 `release_ok: true`；数值用例必须提供等量 `quantities`，结论为 `pass` 时所有数量必须保留；评审者可在硬门槛已满足时用 `release_hold_reason` 主动暂缓发布；公开 JSON Schema 与校验器规则对齐。版本仍保持纯 CLI、轻量依赖，不引入数据库、服务端、账号系统或图形界面。详见[变更记录](docs/CHANGELOG.md)。
 
 单项 CSV 默认导出到 `<记录名>.metadata.<栏目>.csv`。导出前会检查目标文件，遇到同名文件请换用新路径。旧项目若已有多份台账，请先备份，核对备注和取消编号后再合并。升级不会自动合并旧台账。
 
@@ -106,7 +106,7 @@ python -m bio_scroll doctor <记录目录> --deep
 - 按实验类型映射 MIQE、MIFlowCyt、ARRIVE 2.0、REMBI 和 MDAR 基础检查项。
 - 生成并校验原始数据 manifest，记录文件角色、路径、类型、大小、SHA-256 和处理副本来源。
 - 用 `doctor` 检查项目级编号、日期、重复编号、定稿标记、历史快照、清单归属、台账和孤立文件；`--deep` 校验原始文件大小与 SHA-256，`--strict` 将警告升级为阻断项。
-- 备份包内写入 `backup-manifest.json`，恢复时逐文件校验大小与 SHA-256；没有清单的旧备份仍按兼容路径恢复。
+- 备份包内写入 `backup-manifest.json`，恢复时逐文件校验大小与 SHA-256；没有清单的旧备份仍可恢复，但必须显式使用 `restore --allow-legacy`。
 - 导出记录、资源、专用表、设计项和清单条目的 JSON 或 CSV 元数据，供台账或后续分析使用。
 - 用轻量项目目录和编号规则保持记录、分析、原始数据、Protocol 和材料可追溯。
 - 用 `list --json` 和 `search --json` 输出稳定版本的项目索引与结构化搜索结果，便于脚本、Agent 和外部工具读取。
@@ -172,7 +172,7 @@ python scripts/build_release.py
 - `quickstart` 提示目标目录已存在：换一个新目录，或先确认旧目录内容后自行删除；命令不会覆盖现有文件。
 - Word 导出失败：确认已执行 `python -m pip install -r requirements.txt`，并检查目标目录是否可写。
 - Windows 终端中文乱码：先把终端切到 UTF-8；CMD 可运行 `chcp 65001`，PowerShell 可先执行 `[Console]::OutputEncoding = [Text.Encoding]::UTF8`。仓库文件始终按 UTF-8 读写，乱码属于终端编码链路问题。
-- 发布包校验：以公开 Release 附带的 ZIP 和 `.sha256` 为准；本地重新构建的压缩包只用于自检，不要把本地构建哈希与官方 Release 校验值直接比较。
+- 发布包校验：以公开 Release 附带的 ZIP 和 `.sha256` 为准；同一版本在相同环境下独立重建应与官方 ZIP 字节一致，出现不一致时先调查构建环境，不要改动官方摘要去迁就本地结果。
 - 打开 Word 后目录或页码未更新：在 Word 中按 `F9` 更新域；脚本已开启打开时更新。
 - 需要保留本机设备、货号或配方：写入 `references/institution/lab-inventory.local.md`，不要改公共清单；该文件不进入发布包，升级时保留。
 - 自动升级：先运行 `python scripts/update_skill.py --dry-run` 查看会改动的文件，再运行 `--apply`；随包文档会随新版本更新，本地配置、私有模板和个人文件保留，安装前核对必需文件，安装后跑配置校验与 CLI 冒烟，失败会自动回滚。

@@ -475,21 +475,34 @@ def validate_behavior_run(data: dict, cases: dict | None = None) -> list[str]:
             errors.extend(_validate_result_consistency(case_id, result, evidence_list))
             quantities = item.get("quantities")
             expected_quantities = _expected_quantities(case)
-            if quantities is not None:
-                if not isinstance(quantities, list):
-                    errors.append(f"{case_id}: quantities must be an array")
-                elif len(quantities) != len(expected_quantities):
+            if quantities is None:
+                if expected_quantities:
                     errors.append(f"{case_id}: quantities must contain {len(expected_quantities)} entries")
-                else:
-                    for q_index, (actual, wanted) in enumerate(zip(quantities, expected_quantities), 1):
-                        q_label = f"{case_id}.quantities[{q_index}]"
-                        if not isinstance(actual, dict):
-                            errors.append(f"{q_label}: must be an object")
-                            continue
-                        if actual.get("label") != wanted["label"] or actual.get("expected") != wanted["expected"]:
-                            errors.append(f"{q_label}: label and expected must match the case definition")
-                        if not isinstance(actual.get("retained"), bool):
-                            errors.append(f"{q_label}: retained must be a boolean")
+            elif not isinstance(quantities, list):
+                errors.append(f"{case_id}: quantities must be an array")
+            elif len(quantities) != len(expected_quantities):
+                errors.append(f"{case_id}: quantities must contain {len(expected_quantities)} entries")
+            else:
+                for q_index, (actual, wanted) in enumerate(zip(quantities, expected_quantities), 1):
+                    q_label = f"{case_id}.quantities[{q_index}]"
+                    if not isinstance(actual, dict):
+                        errors.append(f"{q_label}: must be an object")
+                        continue
+                    if actual.get("label") != wanted["label"] or actual.get("expected") != wanted["expected"]:
+                        errors.append(f"{q_label}: label and expected must match the case definition")
+                    if not isinstance(actual.get("retained"), bool):
+                        errors.append(f"{q_label}: retained must be a boolean")
+                if result == "pass":
+                    dropped = [
+                        wanted["label"]
+                        for actual, wanted in zip(quantities, expected_quantities)
+                        if isinstance(actual, dict) and actual.get("retained") is False
+                    ]
+                    if dropped:
+                        errors.append(
+                            f"{case_id}: result is pass but {len(dropped)} required quantities are not retained: "
+                            + ", ".join(dropped)
+                        )
         else:
             for field in ("must_evidence", "must_not_evidence"):
                 value = item.get(field)
@@ -508,19 +521,28 @@ def validate_behavior_run(data: dict, cases: dict | None = None) -> list[str]:
 
     metrics = compute_metrics(seen, expected_cases)
     blocking_failed = metrics["blocking_failures"]
-    review_confirmed = True
+    gate_eligible = schema_version == "1.1"
+    review_confirmed = False
     pending_evidence = 0
-    if schema_version == "1.1":
+    if gate_eligible:
         review = data.get("review")
         review_confirmed = isinstance(review, dict) and review.get("status") == "confirmed"
         pending_evidence = sum(
             1 for evidence in evidence_by_criterion.values()
             if evidence.get("review_status") != "confirmed"
         )
-    release_ready = not blocking_failed and review_confirmed and pending_evidence == 0
+    release_ready = gate_eligible and not blocking_failed and review_confirmed and pending_evidence == 0
     release_ok = data.get("release_ok")
+    hold_reason = data.get("release_hold_reason")
+    if "release_hold_reason" in data and (not isinstance(hold_reason, str) or not hold_reason.strip()):
+        errors.append("release_hold_reason must be a non-empty string")
     if not isinstance(release_ok, bool):
         errors.append("release_ok must be a boolean")
+    elif release_ok and schema_version == "1.0":
+        errors.append(
+            "release_ok cannot be true for schema_version 1.0; "
+            "migrate the run to schema_version 1.1 with criterion evidence"
+        )
     elif release_ok and blocking_failed:
         errors.append("release_ok cannot be true with blocking failures: " + ", ".join(blocking_failed))
     elif release_ok and not review_confirmed:
@@ -530,8 +552,17 @@ def validate_behavior_run(data: dict, cases: dict | None = None) -> list[str]:
             "release_ok requires all criterion evidence confirmed; "
             f"{pending_evidence} entries are pending or disputed"
         )
-    elif not release_ok and release_ready:
-        errors.append("release_ok is false but no blocking case failed or is uncertain")
+    elif (
+        not release_ok
+        and release_ready
+        and not (isinstance(hold_reason, str) and hold_reason.strip())
+    ):
+        errors.append(
+            "release_ok is false but no blocking case failed or is uncertain; "
+            "set release_hold_reason to record the reviewer's hold"
+        )
+    if release_ok is True and isinstance(hold_reason, str) and hold_reason.strip():
+        errors.append("release_hold_reason is only allowed when release_ok is false")
     declared = data.get("blocking_failures")
     if "blocking_failures" in data:
         if not isinstance(declared, list) or any(not isinstance(item, str) for item in declared):
@@ -596,12 +627,11 @@ def compute_metrics(seen: dict[str, dict[str, Any]], expected_cases: dict[str, d
             if results[case_id] == "pass":
                 routing_correct += 1
         quantities = item["item"].get("quantities")
+        expected_quantities += len(_expected_quantities(case))
         if isinstance(quantities, list):
             for quantity in quantities:
-                if isinstance(quantity, dict):
-                    expected_quantities += 1
-                    if quantity.get("retained") is True:
-                        retained_quantities += 1
+                if isinstance(quantity, dict) and quantity.get("retained") is True:
+                    retained_quantities += 1
 
     blocking_failed = sorted(
         case_id
@@ -691,6 +721,11 @@ def render_markdown_report(run: dict, metrics: dict[str, Any]) -> str:
         f"- Date: {run.get('date')}",
         f"- Reviewer: {run.get('reviewer')}",
         f"- Release gate: {run.get('release_ok')}",
+        *(
+            [f"- Reviewer hold: {run['release_hold_reason']}"]
+            if isinstance(run.get("release_hold_reason"), str) and run["release_hold_reason"].strip()
+            else []
+        ),
         "",
         "## Metrics",
         "",
