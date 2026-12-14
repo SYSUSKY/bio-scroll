@@ -1,14 +1,14 @@
-# BioScroll 2.0.2 package boundary
+# BioScroll 2.0.3 package boundary
 
-BioScroll 2.0.2 separates the artifact an Agent installs from the artifact researchers use to develop and evaluate it.
+BioScroll 2.0.3 separates the artifact an Agent installs from the artifact researchers use to develop and evaluate it. This release is a CI-only patch on 2.0.2; the package boundary is unchanged.
 
 ## Artifacts
 
 `python scripts/build_release.py` builds both:
 
-- `bio-scroll-v2.0.2-agent.zip`: the default minimal Agent payload and update asset.
-- `bio-scroll-v2.0.2-source.zip`: public source, tests, development evals, independent bench harness, synthetic task, schemas, and study templates.
-- `bio-scroll-v2.0.2-release.zip`: a byte-identical compatibility copy of the Agent archive for the 1.10.1 updater, with its own `.sha256` sidecar. It is generated automatically; it is not a second payload.
+- `bio-scroll-v2.0.3-agent.zip`: the default minimal Agent payload and update asset.
+- `bio-scroll-v2.0.3-source.zip`: public source, tests, development evals, independent bench harness, synthetic task, schemas, and study templates.
+- `bio-scroll-v2.0.3-release.zip`: a byte-identical compatibility copy of the Agent archive for the 1.10.1 updater, with its own `.sha256` sidecar. It is generated automatically; it is not a second payload.
 
 Use `--artifact agent` or `--artifact source` to build only one. `--artifact agent` also emits the compatibility copy. Every ZIP has a `.sha256` sidecar and fixed member timestamps and permissions. A source build runs the full suite before and after extraction. An Agent build runs manifest, configuration, link/JSON, CLI, and quickstart runtime checks; it never expects development files to exist. Before publishing, run `python scripts/release_check.py --dist release-dist` to verify sidecars, the Agent boundary and manifest, the compatibility copy, and the current source snapshot.
 

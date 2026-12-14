@@ -7,8 +7,8 @@ authors:
   - name: "SYSUSKY BioScroll contributors"
 repository-code: "https://github.com/SYSUSKY/bio-scroll"
 url: "https://github.com/SYSUSKY/bio-scroll"
-version: "2.0.2"
-date-released: "2026-12-14"
+version: "2.0.3"
+date-released: "2026-12-15"
 license: "Apache-2.0"
 keywords:
   - wet-lab

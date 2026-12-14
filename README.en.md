@@ -6,9 +6,9 @@
 
 [Quick start](#three-minute-quickstart) · [Changelog](docs/CHANGELOG.md) · [Package boundary](docs/package-boundary.md) · [2.0 migration](docs/migration-2.0.md)
 
-**2.0.2 · Engineering stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11–3.15.
+**2.0.3 · Engineering stable** Use the bundled examples; write outputs outside the skill directory. Python 3.11–3.15.
 
-Version 2.0.2 is a patch on the first engineering-stable release. It adds a safe cleanup path for development files left by a 1.x upgrade (`--cleanup-legacy`) and automates the `-release.zip` compatibility asset build and preflight. The minimal Agent payload, source/tests/independent evaluation split, file-level payload manifest, Evaluation Result Schema 2.0, B0/B1/B2/F and ablation scaffolding, read-only legacy import, and independent frozen-matrix release gate are unchanged. The core remains pure CLI with lightweight dependencies and no model invocation, database, server, account system, or GUI. **The behavior gate is not evaluated: zero real model runs have been executed and no real task set has been frozen. Software tests do not establish model behavior.** See the [changelog](docs/CHANGELOG.md).
+Version 2.0.3 is a CI patch on 2.0.2. It moves the macOS tests and the Agent archive build into one Apple Silicon (macOS 26) job, so two jobs no longer compete for the same arm64 runner. Runtime code, package boundaries, and upgrade behavior are unchanged. The minimal Agent payload, source/tests/independent evaluation split, file-level payload manifest, Evaluation Result Schema 2.0, B0/B1/B2/F and ablation scaffolding, read-only legacy import, and independent frozen-matrix release gate are unchanged. The core remains pure CLI with lightweight dependencies and no model invocation, database, server, account system, or GUI. **The behavior gate is not evaluated: zero real model runs have been executed and no real task set has been frozen. Software tests do not establish model behavior.** See the [changelog](docs/CHANGELOG.md).
 
 Single-section CSV exports default to `<record>.metadata.<section>.csv`. Pick a new output path for repeat exports. For projects with multiple old ledgers, back up the project and reconcile notes and cancelled IDs before consolidating the ledgers.
 
