@@ -13,15 +13,15 @@
 | `[animal causal]` | Genetic or pharmacological perturbation in an animal model | Causal contribution in that model | Direct human efficacy or safe dosing |
 | `[inference]` | Synthesis across observations | A hypothesis or explanatory framework | A measured effect or validated target |
 
-When a sentence mixes evidence types, split it before citing it in a manuscript, grant, or report. The note deliberately keeps the mechanistic narrative compact; it does not replace a systematic review. Representative primary references are not listed line-by-line; use the section topic and the stated model/cohort to locate them in PubMed, and verify the original before quoting a number.
+The section table below applies these tags at section level. When a sentence mixes evidence types, split it before citing it in a manuscript, grant, or report. The note deliberately keeps the mechanistic narrative compact; it does not replace a systematic review. Representative primary references are not listed line-by-line; use the section topic and the stated model/cohort to locate them in PubMed, and verify the original before quoting a number.
 
 | Section | Representative claim | Dominant evidence in this note | Model / cohort | Extrapolation boundary |
 |---|---|---|---|---|
-| 6.1 | Location and neighbor composition carry information that bulk abundance does not | Human tissue analysis + conceptual synthesis | HCC tissue zones | Do not treat a spatial pattern as a universal biomarker without assay validation |
-| 6.2 | Transient myeloid activation can precede a tolerant/suppressive state | In vitro monocyte education + animal perturbation | HCC-derived factors, mouse models | Kinetic and context-dependent; not a fixed M1/M2 switch |
-| 6.3 | Glycolysis can feed PD-L1 and IL-1α axes | Human cohort association + in vitro mechanism | HCC cohorts and cell systems | Association is not causality; target validity requires perturbation |
-| 6.4–6.6 | Neutrophils, NK cells, and T cells acquire context-dependent dysfunctional states | Mixed human cohort, in vitro, and mouse evidence | HCC and model systems | Do not convert one compartment's result into a whole-tumor rate |
-| 6.7–6.10 | B cells, stroma, checkpoint context, and therapeutic implications | Mostly mechanistic synthesis | HCC-centered examples | Treat as hypothesis-generating until traced to primary studies; therapeutic implications are not clinical recommendations |
+| 6.1 | Location and neighbor composition carry information that bulk abundance does not | `[human association]` + `[inference]` | HCC tissue zones | Do not treat a spatial pattern as a universal biomarker without assay validation |
+| 6.2 | Transient myeloid activation can precede a tolerant/suppressive state | `[in vitro mechanism]` + `[animal causal]` | HCC-derived factors, mouse models | Kinetic and context-dependent; not a fixed M1/M2 switch |
+| 6.3 | Glycolysis can feed PD-L1 and IL-1α axes | `[human association]` + `[in vitro mechanism]` | HCC cohorts and cell systems | Association is not causality; target validity requires perturbation |
+| 6.4–6.6 | Neutrophils, NK cells, and T cells acquire context-dependent dysfunctional states | `[human association]` + `[in vitro mechanism]` + `[animal causal]` | HCC and model systems | Do not convert one compartment's result into a whole-tumor rate |
+| 6.7–6.10 | B cells, stroma, checkpoint context, and therapeutic implications | `[inference]` | HCC-centered examples | Treat as hypothesis-generating until traced to primary studies; therapeutic implications are not clinical recommendations |
 
 **How to use this table.** Start with the claim, then ask: which row does it come from, what is the dominant evidence type, and what would be needed to move it one level up (association → mechanism → causality → clinical utility)? If that chain cannot be stated, keep the claim inside its original boundary.
 

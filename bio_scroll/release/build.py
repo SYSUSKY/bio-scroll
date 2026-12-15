@@ -209,7 +209,7 @@ def sha256_file(path: Path) -> str:
 def _license_for(relative: str) -> str:
     if relative.startswith("assets/protocol-library/"):
         return "see docs/NOTICE.md and assets/protocol-library license metadata"
-    if relative.endswith((".py", ".json", ".yaml", ".yml", ".toml")) or relative in {"VERSION", "requirements.txt"}:
+    if relative.endswith((".py", ".json", ".yaml", ".yml", ".toml")) or relative in {"VERSION", "requirements.txt", "requirements-dev.txt"}:
         return "Apache-2.0"
     return "CC-BY-4.0"
 
@@ -313,7 +313,19 @@ def validate_agent_payload(root: Path) -> list[str]:
     return errors
 
 
+def require_test_dependencies() -> None:
+    """Fail before test discovery when the release-test toolchain is incomplete."""
+    try:
+        import jsonschema  # noqa: F401
+    except ImportError as exc:
+        raise SystemExit(
+            "Release build requires test dependencies. "
+            "Install them with: python -m pip install -r requirements-dev.txt"
+        ) from exc
+
+
 def test_source_skill(skill_dir: Path) -> None:
+    require_test_dependencies()
     run([sys.executable, "scripts/validate_configs.py"], skill_dir)
     run([sys.executable, "scripts/check_evals.py"], skill_dir)
     run([sys.executable, "scripts/check_links.py"], skill_dir)

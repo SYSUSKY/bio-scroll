@@ -35,13 +35,15 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
           cache: 'pip'
-          cache-dependency-path: requirements.txt
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
 
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: pip install -r requirements-dev.txt
 
-      - name: Install lint and schema test tools
-        run: pip install ruff==0.17.7 jsonschema==4.26.0
+      - name: Install lint tools
+        run: pip install ruff==0.17.7
 
       - name: Audit runtime dependencies
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'

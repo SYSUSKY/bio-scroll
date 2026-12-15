@@ -11,7 +11,7 @@ These notes are study aids. They summarize mechanisms, quantitative relationship
 3. [**Cell Metabolism and Metabolic Engineering**](03-cell-metabolism-and-metabolic-engineering.md) — central carbon metabolism, flux, cofactor balance, metabolic control, and pathway design.
 4. [**Experimental Design and Statistics**](04-experimental-design-and-statistics.md) — replication, randomization, blocking, ANOVA, multiple comparisons, regression, and reporting.
 5. [**Transcriptomics and Cell-Based Assays**](05-transcriptomics-and-cell-based-assays.md) — RNA-seq design and analysis, molecular assay controls, proliferation, autophagy, and cell-death readouts.
-6. [**HCC Tumor Immune Microenvironment: Mechanism Case Notes**](06-tumor-immune-microenvironment.md) — spatial immune logic, myeloid education, metabolic immune regulation, lymphocyte dysfunction, and checkpoint biology, organized as HCC-centered mechanism cases with explicit evidence tags. Not a universal tumor-immunology rulebook.
+6. [**HCC Tumor Immune Microenvironment: Mechanism Case Notes**](06-tumor-immune-microenvironment.md) — spatial immune logic, myeloid education, metabolic immune regulation, lymphocyte dysfunction, and checkpoint biology, organized as HCC-centered mechanism cases with a section-level evidence-boundary table and a defined tag vocabulary. Not a universal tumor-immunology rulebook.
 
 Notes 1–5 are foundational; note 6 is an applied case map and can be read independently. Do not use note 6 to infer that an HCC mechanism generalizes to another tumor type without independent evidence.
 

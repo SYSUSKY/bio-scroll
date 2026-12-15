@@ -9,10 +9,10 @@ machine-readable interface stable.
 ```bash
 python -m venv .venv
 . .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 ```
 
-Use Python 3.11–3.15. The skill directory is the repository root.
+Use Python 3.11–3.15. The skill directory is the repository root. `requirements-dev.txt` includes the runtime dependencies plus the release-test toolchain; runtime-only installs should continue to use `requirements.txt`.
 
 ## Before opening a pull request
 
