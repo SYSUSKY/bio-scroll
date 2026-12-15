@@ -113,6 +113,9 @@ def check_content_and_version(failures: list[str]) -> None:
         ("references/foundations/04-experimental-design-and-statistics.md", "Pearson requires approximate bivariate normality", "its usual significance test assumes approximate bivariate normality"),
         ("references/foundations/05-transcriptomics-and-cell-based-assays.md", "20–40%", "not a guarantee of power"),
         ("references/foundations/06-tumor-immune-microenvironment.md", "More than 85%", "Evidence boundary"),
+        ("references/knowledge/plate-assays.md", "每孔随机 5 个视野", "常见起点为每孔 3–5 个随机视野"),
+        ("references/knowledge/plate-assays.md", "每组至少 3 个复孔、3 个视野", "不能把复孔当独立生物学重复"),
+        ("references/knowledge/cell-culture.md", "每个时间点 3 个复孔", "常见起点为 3 个复孔"),
     ]
     for rel, banned, required in wording_guards:
         text = (SKILL_DIR / rel).read_text(encoding="utf-8")
