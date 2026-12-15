@@ -1,4 +1,4 @@
-# Migration to BioScroll 2.2.0
+# Migration to BioScroll 2.2.1
 
 ## What changes
 
@@ -48,6 +48,6 @@ The importer does not invent timestamps beyond the legacy review date, execution
 
 ## Evaluation status at migration
 
-The 2.x line is engineering-stable for packaging and regression behavior; 2.2.0 packages the Content 2.0 guidance upgrade and does not change runtime or migration behavior. It corrects several interpretation and threshold statements and adds validation modules. It is not a behavior-validated release: no real task set has been supplied or frozen, and no real model rollout has been executed. `bench/study-status.json` records zero executed runs and the behavior release gate as hold.
+The 2.x line is engineering-stable for packaging and regression behavior; 2.2.1 is a content patch on 2.2.0. It changes only the example/starting-point wording for field and replicate counts in migration, scratch, and growth-curve steps; runtime, record formats, migration behavior, and evaluation contracts are unchanged. It is not a behavior-validated release: no real task set has been supplied or frozen, and no real model rollout has been executed. `bench/study-status.json` records zero executed runs and the behavior release gate as hold.
 
 A software release can be reviewed for packaging and regression correctness while the behavior claim remains unevaluated. Do not describe this stable packaging release as having passed a behavior matrix.

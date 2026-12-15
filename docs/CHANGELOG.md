@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.2.1 — 2026-12-15 · Content 2.0 patch
+
+- Replace the remaining fixed field and replicate counts in `references/knowledge/plate-assays.md` (Transwell and scratch) and `references/knowledge/cell-culture.md` (growth curve) with example starting points tied to the experimental unit, variance, and precision.
+- Keep the 2.2.0 interpretation fixes, cell-line identity, antibody validation, quantitative imaging, and spectral/rare-event flow modules unchanged.
+- No CLI, record schema, package-boundary, migration, or updater behavior changes. The packaged suite covers 347 tests. Behavior status is unchanged: `bench/study-status.json` remains `not_evaluated`, with the behavior gate `hold`.
+
 ## 2.2.0 — 2026-12-15 · Content 2.0
 
 - Correct Co-IP interpretation: forward + reverse Co-IP supports association in a complex, not direct binding; direct interaction requires purified components, pull-down with purified proteins, or biophysical evidence.
