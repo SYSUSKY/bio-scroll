@@ -1,6 +1,6 @@
 # BioScroll 内容规范 2.0
 
-**状态**：内容升级已完成，随 2.2.0 发布。
+**状态**：内容升级已完成，随 2.2.0 发布；2.2.1 对步骤级复孔/视野数做示例化收口。
 **日期**：2026-12-15
 **范围**：生物学内容、判读规则、资源字段与知识库索引；不改变 CLI 行为、记录 JSON Schema、包边界或评测门禁。
 
@@ -49,11 +49,13 @@
   - A260/280、A260/230、28S/18S、RIN、−RT 的硬阈值改为条件化表述。
 - `references/knowledge/cell-culture.md`
   - 移除 QGY-7703 推荐行；
-  - 新增问题细胞系警示。
+  - 新增问题细胞系警示；
+  - 2.2.1 补充：生长曲线复孔数改为按精度预设的示例起点。
 - `references/knowledge/plate-assays.md`
   - CCK-8 线性范围；
   - ELISpot 背景上限；
-  - ECAR/PER/glycoPER/CCF。
+  - ECAR/PER/glycoPER/CCF；
+  - 2.2.1 补充：迁移/划痕的视野和复孔数改为示例起点。
 - `references/knowledge/ihc-if.md`
   - 视野数与抽样规则。
 - `references/knowledge/flow-cytometry.md`
@@ -119,6 +121,6 @@ python scripts/check_evals.py
 
 ## 6. 后续建议
 
-1. 本轮随 2.2.0 发布，不改变 CLI/记录 Schema；
+1. 本轮随 2.2.0 发布；2.2.1 仅做步骤级复孔/视野数措辞补丁，不改变 CLI/记录 Schema；
 2. 下一轮再评估 dPCR、光谱流式 panel 设计模板、抗体验证记录字段是否进入 `record-profiles.json`；
 3. 开放资源清单（CRISPR/动物/微生物/肿瘤免疫/Co-IP/病毒载体）作为独立 backlog，按“许可允许 + 真实使用场景”逐条引入，不追覆盖数字。
