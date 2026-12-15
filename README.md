@@ -6,9 +6,9 @@
 
 [快速体验与升级说明](docs/PREVIEW.md) · [变更记录](docs/CHANGELOG.md) · [包边界](docs/package-boundary.md) · [2.2 迁移](docs/migration-2.0.md)
 
-**2.2.1 · 工程稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11–3.15。
+**2.2.2 · 工程稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11–3.15。
 
-2.2.1 是内容规范 2.0 的补丁版本：在 2.2.0 的基础上，把迁移、划痕和生长曲线中的固定视野/复孔数改为随实验单元、变异和精度预设的示例起点；其余判读修正、细胞系身份、抗体验证、定量成像和流式模块与 2.2.0 相同。Agent 运行时、记录格式、包边界、升级行为和评测门禁均未改变。默认最小 Agent 包与源码／测试／独立评测包仍保持分离，文件级 payload 清单、真实 Agent 执行证据 Schema 2.0、B0/B1/B2/F 条件与消融骨架、旧结果只读导入，以及独立冻结矩阵发布门禁不变。核心仍为纯 CLI、轻量依赖，不调用模型，不引入数据库、服务端、账号系统或图形界面。**行为门禁仍未评估：真实模型运行数为 0，没有冻结真实任务集；软件测试通过不等于模型行为验证通过。**详见[变更记录](docs/CHANGELOG.md)。
+2.2.2 是 2.2.1 的发布完整性补丁：新增 `requirements-dev.txt`，把发布测试所需的 `jsonschema` 从 CI 隐式安装改为显式开发依赖，并让源码构建在缺少该依赖时提前给出可操作的错误；同时把肿瘤免疫笔记的证据标签落到章节级表格，修正 README 中“explicit evidence tags”的措辞。Agent 运行时、记录格式、包边界、升级行为和评测门禁均未改变。默认最小 Agent 包与源码／测试／独立评测包仍保持分离，文件级 payload 清单、真实 Agent 执行证据 Schema 2.0、B0/B1/B2/F 条件与消融骨架、旧结果只读导入，以及独立冻结矩阵发布门禁不变。核心仍为纯 CLI、轻量依赖，不调用模型，不引入数据库、服务端、账号系统或图形界面。**行为门禁仍未评估：真实模型运行数为 0，没有冻结真实任务集；软件测试通过不等于模型行为验证通过。**详见[变更记录](docs/CHANGELOG.md)。
 
 单项 CSV 默认导出到 `<记录名>.metadata.<栏目>.csv`。导出前会检查目标文件，遇到同名文件请换用新路径。旧项目若已有多份台账，请先备份，核对备注和取消编号后再合并。升级不会自动合并旧台账。
 
@@ -166,7 +166,13 @@ python tests/run_regression.py
 python scripts/bioscroll_bench.py run --task bench/tasks/software-smoke --condition B0 --output /tmp/bioscroll-smoke
 ```
 
-版本检查（默认 Agent 包可用）与双包构建（仅源码包）：
+发布构建与完整测试需要先安装开发依赖（包含运行时依赖和 `jsonschema`）：
+
+```bash
+python -m pip install -r requirements-dev.txt
+```
+
+版本检查（默认 Agent 包可用）与双包构建（源码包会跑完整测试）：
 
 ```bash
 python scripts/update_skill.py --check

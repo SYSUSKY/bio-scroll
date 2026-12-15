@@ -156,6 +156,15 @@ class AgentPayload200(unittest.TestCase):
             self.assertIn(expected, entries, f"source whitelist does not cover {expected}")
             self.assertTrue((ROOT / expected).is_file(), f"local Action file is missing: {expected}")
 
+    def test_source_whitelist_covers_release_test_dependencies(self):
+        entries = (ROOT / "scripts/source-release-files.txt").read_text(encoding="utf-8").splitlines()
+        self.assertIn("requirements-dev.txt", entries)
+        requirements = (ROOT / "requirements-dev.txt").read_text(encoding="utf-8")
+        self.assertIn("-r requirements.txt", requirements)
+        self.assertIn("jsonschema==", requirements)
+        release_check = (ROOT / "scripts/release_check.py").read_text(encoding="utf-8")
+        self.assertIn('"requirements-dev.txt"', release_check)
+
     def test_runtime_does_not_import_bench(self):
         for path in (ROOT / "bio_scroll").rglob("*.py"):
             text = path.read_text(encoding="utf-8")

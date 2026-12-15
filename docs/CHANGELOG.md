@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2.2 — 2026-12-15 · Release integrity patch
+
+- Add `requirements-dev.txt` with `jsonschema==4.26.0` on top of `requirements.txt`; CI and contributor setup now install this explicit development set instead of relying on a separate CI-only install.
+- Add a release-build preflight that fails with an actionable message when `jsonschema` is missing, and include `requirements-dev.txt` in the source archive and release contract.
+- Apply the tumor-immunology evidence tags at section level in `references/foundations/06-tumor-immune-microenvironment.md` and correct the `references/foundations/README.md` phrase “explicit evidence tags.”
+- No CLI, record schema, package-boundary, migration, or updater behavior changes. The packaged suite covers 348 tests. Behavior status is unchanged: `bench/study-status.json` remains `not_evaluated`, with the behavior gate `hold`.
+
 ## 2.2.1 — 2026-12-15 · Content 2.0 patch
 
 - Replace the remaining fixed field and replicate counts in `references/knowledge/plate-assays.md` (Transwell and scratch) and `references/knowledge/cell-culture.md` (growth curve) with example starting points tied to the experimental unit, variance, and precision.

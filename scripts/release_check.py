@@ -39,6 +39,7 @@ SOURCE_REQUIRED = (
     "README.md",
     "README.en.md",
     "requirements.txt",
+    "requirements-dev.txt",
     "scripts/source-release-files.txt",
     "tests/test_migration_200.py",
     "bench/tasks/software-smoke/task.yaml",
