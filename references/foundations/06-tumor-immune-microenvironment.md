@@ -8,10 +8,10 @@
 
 | Tag | Meaning | What it can support | What it cannot support |
 |---|---|---|---|
-| `[人体关联]` | Human cohort/cross-sectional association | A reproducible correlation in the stated cohort | Causality, mechanism, or universal prevalence |
-| `[体外机制]` | Cell line, primary cell, co-culture, or organoid experiment | A plausible molecular/cellular mechanism under the stated conditions | In vivo necessity/sufficiency or clinical benefit |
-| `[动物因果]` | Genetic or pharmacological perturbation in an animal model | Causal contribution in that model | Direct human efficacy or safe dosing |
-| `[推断]` | Synthesis across observations | A hypothesis or explanatory framework | A measured effect or validated target |
+| `[human association]` | Human cohort/cross-sectional association | A reproducible correlation in the stated cohort | Causality, mechanism, or universal prevalence |
+| `[in vitro mechanism]` | Cell line, primary cell, co-culture, or organoid experiment | A plausible molecular/cellular mechanism under the stated conditions | In vivo necessity/sufficiency or clinical benefit |
+| `[animal causal]` | Genetic or pharmacological perturbation in an animal model | Causal contribution in that model | Direct human efficacy or safe dosing |
+| `[inference]` | Synthesis across observations | A hypothesis or explanatory framework | A measured effect or validated target |
 
 When a sentence mixes evidence types, split it before citing it in a manuscript, grant, or report. The note deliberately keeps the mechanistic narrative compact; it does not replace a systematic review. Representative primary references are not listed line-by-line; use the section topic and the stated model/cohort to locate them in PubMed, and verify the original before quoting a number.
 

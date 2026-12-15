@@ -192,7 +192,7 @@
 - 50 SFC/10⁶ 只能作为部分研究或试剂盒用过的示例，不能作为默认判据。若阴性对照斑点数接近或超过本 assay 预设的背景上限，先排查细胞数、刺激、洗涤、读板参数，不能靠抬高阈值解决。
 - 不要只报“有斑点/无斑点”；要报斑点数和细胞数，并写清阈值来源与验证数据。
 
-**依据**：Bio-protocol ELISpot（ELISA-03）；FLUCOP IFN-γ ELISpot harmonization/qualification（2022；其 LLOQ 34.4 SFU/10⁶ 只是该 assay 的示例）；ELISpot validation white paper（2021；强调 fit-for-purpose、预设 cut point 与 LOD/LOQ）。
+**依据**：Bio-protocol ELISpot（ELISA-03）；FLUCOP IFN-γ ELISpot harmonization/qualification（2022；DOI 10.3389/fimmu.2022.984642；其 LLOQ 34.4 SFU/10⁶ 只是该 assay 的示例）；GCC ELISpot validation white paper（2022；DOI 10.4155/bio-2022-0010；强调 fit-for-purpose、预设 cut point 与 LOD/LOQ）。
 
 ---
 

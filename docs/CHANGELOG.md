@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — Content 2.0
+## 2.2.0 — 2026-12-15 · Content 2.0
 
 - Correct Co-IP interpretation: forward + reverse Co-IP supports association in a complex, not direct binding; direct interaction requires purified components, pull-down with purified proteins, or biophysical evidence.
 - Update qPCR guidance to MIQE 2.0: no-Cq means “not detected / no reliable Cq”, melting-curve single peak is not proof of specificity, and the 80 °C dimer cutoff is not a cross-system rule.
@@ -14,7 +14,8 @@
 - Reframe the tumor-immune foundations note as HCC mechanism case notes with evidence tags and section-level extrapolation boundaries.
 - Soften cross-platform hard thresholds in nucleic-acid QC and replace fixed field/replicate counts with example starting points tied to the experimental unit.
 - Make RRID/Cellosaurus/ICLAC “required when available” in the resource table; add links to the new validation modules.
-- No CLI, JSON Schema, package-boundary, migration, or updater behavior changes.
+- Add `docs/content-2.0.md` as the decision record for adopted, partially adopted, deferred, and rejected review items.
+- No CLI, JSON Schema, package-boundary, migration, or updater behavior changes. The packaged suite covers 347 tests; behavior status remains `not_evaluated`, with the behavior gate `hold`.
 
 ## 2.1.0 — 2026-12-15 · Release integrity minor
 
