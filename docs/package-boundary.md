@@ -1,14 +1,14 @@
-# BioScroll 2.1.0 package boundary
+# BioScroll 2.2.0 package boundary
 
-BioScroll 2.1.0 separates the artifact an Agent installs from the artifact researchers use to develop and evaluate it. This release is a release-integrity minor on 2.0.3; the package boundary is unchanged.
+BioScroll 2.2.0 separates the artifact an Agent installs from the artifact researchers use to develop and evaluate it. This release packages the Content 2.0 guidance upgrade; the package boundary is unchanged.
 
 ## Artifacts
 
 `python scripts/build_release.py` builds the Agent and source archives, plus the compatibility copy:
 
-- `bio-scroll-v2.1.0-agent.zip`: the default minimal Agent payload and update asset.
-- `bio-scroll-v2.1.0-source.zip`: public source, tests, development evals, independent bench harness, synthetic task, schemas, study templates, and the local composite Action used by CI.
-- `bio-scroll-v2.1.0-release.zip`: a byte-identical compatibility copy of the Agent archive for the 1.10.1 updater, with its own `.sha256` sidecar. It is generated automatically; it is not a second payload.
+- `bio-scroll-v2.2.0-agent.zip`: the default minimal Agent payload and update asset.
+- `bio-scroll-v2.2.0-source.zip`: public source, tests, development evals, independent bench harness, synthetic task, schemas, study templates, and the local composite Action used by CI.
+- `bio-scroll-v2.2.0-release.zip`: a byte-identical compatibility copy of the Agent archive for the 1.10.1 updater, with its own `.sha256` sidecar. It is generated automatically; it is not a second payload.
 
 Use `--artifact agent` or `--artifact source` to build only one. `--artifact agent` also emits the compatibility copy. Every ZIP has a `.sha256` sidecar and fixed member timestamps and permissions. A source build runs the full suite before and after extraction. An Agent build runs manifest, configuration, link/JSON, CLI, and quickstart runtime checks; it never expects development files to exist. Before publishing, run `python scripts/release_check.py --dist release-dist` to verify sidecars, the Agent boundary and manifest, the compatibility copy, and the current source snapshot.
 

@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.2.0 — 2026-12-15 · Content 2.0
+
+- Correct Co-IP interpretation: forward + reverse Co-IP supports association in a complex, not direct binding; direct interaction requires purified components, pull-down with purified proteins, or biophysical evidence.
+- Update qPCR guidance to MIQE 2.0: no-Cq means “not detected / no reliable Cq”, melting-curve single peak is not proof of specificity, and the 80 °C dimer cutoff is not a cross-system rule.
+- Replace the universal ELISpot >50 SFC/10⁶ threshold with an assay-specific, pre-specified and validated cut point; 50 SFC is retained only as an example.
+- Remove QGY-7703 from the recommended HCC cell-line table and add a problem-cell-line table covering QGY-7703, SMMC-7721, BEL-7402, BGC-823, and WRL-68 (Cellosaurus/ICLAC).
+- Distinguish ECAR, PER, glycoPER, and mitoPER in the Seahorse section; document buffer factor/CCF and avoid equating ECAR with glycolysis.
+- Add `references/knowledge/cell-line-identity.md`: identity card, STR/mycoplasma, ICLAC, model suitability, and recording rules.
+- Add `references/knowledge/antibody-validation.md`: application-specific validation matrix for WB/IP/IHC/IF/flow/ELISA and PTM antibodies.
+- Extend `references/knowledge/microscopy-imaging.md` with a quantitative imaging analysis contract (acquisition metadata, raw-to-result chain, sampling, segmentation, result tables).
+- Extend `references/knowledge/flow-cytometry.md` with spectral unmixing vs compensation and rare-event Poisson precision/LOD.
+- Reframe the tumor-immune foundations note as HCC mechanism case notes with evidence tags and section-level extrapolation boundaries.
+- Soften cross-platform hard thresholds in nucleic-acid QC and replace fixed field/replicate counts with example starting points tied to the experimental unit.
+- Make RRID/Cellosaurus/ICLAC “required when available” in the resource table; add links to the new validation modules.
+- Add `docs/content-2.0.md` as the decision record for adopted, partially adopted, deferred, and rejected review items.
+- No CLI, JSON Schema, package-boundary, migration, or updater behavior changes. The packaged suite covers 347 tests; behavior status remains `not_evaluated`, with the behavior gate `hold`.
+
 ## 2.1.0 — 2026-12-15 · Release integrity minor
 
 - Fix the source archive so it includes `.github/actions/test-python/action.yml`, the local composite Action referenced by `.github/workflows/ci.yml`. The 2.0.2 and 2.0.3 source archives omitted this file, so an extracted source tree could not run the workflow as shipped.

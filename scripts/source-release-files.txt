@@ -1,5 +1,6 @@
 bio_scroll/
 docs/CHANGELOG.md
+docs/content-2.0.md
 docs/backup-verification.md
 docs/project-doctor.md
 docs/project-index.md
@@ -99,7 +100,9 @@ references/foundations/05-transcriptomics-and-cell-based-assays.md
 references/foundations/06-tumor-immune-microenvironment.md
 references/foundations/README.md
 references/institution/lab-inventory.md
+references/knowledge/antibody-validation.md
 references/knowledge/cell-culture.md
+references/knowledge/cell-line-identity.md
 references/knowledge/electrophoresis.md
 references/knowledge/flow-cytometry.md
 references/knowledge/ihc-if.md
@@ -243,4 +246,4 @@ docs/evaluation-2.0.md
 tests/test_agent_payload_200.py
 tests/test_bench_200.py
 tests/test_migration_200.py
-evals/results/pack-validation-2.1.0.json
+evals/results/pack-validation-2.2.0.json
