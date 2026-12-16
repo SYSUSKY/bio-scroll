@@ -2,15 +2,13 @@
 
 **Biology Experiments: Records & Protocols**
 
-[简体中文](README.md) | **English**
+[Chinese](README.md) | **English**
 
-[Quick start & upgrade](docs/PREVIEW.md) · [Changelog](docs/CHANGELOG.md) · [Package boundary](docs/package-boundary.md) · [2.2 migration](docs/migration-2.0.md)
+[Quick start](docs/PREVIEW.md)
 
-**2.2.3 · Stable release**　Python 3.11–3.15, local-only CLI. Use the bundled examples; keep outputs outside the skill directory.
+**2.2.4 · Stable release**
 
-Version 2.2.3 is the current stable release: a wet-lab skill with two modules — experimental records and result analysis, protocol lookup and experiment planning — plus a shared knowledge base, foundational theory notes, writing guidance, and reproducibility aids.
-
-The core reads and writes local project files only: it does not call a model, and needs no database, server, account system, or GUI. The default Agent payload is separate from the source, tests, and independent evaluation package, and runtime dependencies stay light. **The behavior gate is not evaluated: zero real model runs have been executed and no real task set has been frozen. Software tests do not establish model behavior.**
+Version 2.2.4 is a local CLI for wet-lab biology: experimental records and result analysis, protocol lookup, and experiment planning. It does not call a model and needs no database or GUI. **The behavior gate is not evaluated: zero real model runs have been executed; passing software tests does not establish model behavior.**
 
 ## Three-minute quickstart
 
@@ -21,11 +19,9 @@ python -m pip install -r requirements.txt
 python -m bio_scroll quickstart ../bioscroll-demo
 ```
 
-`quickstart` copies one anonymous record with its manifest and a small sample TIF image, creates `experiments/`, `plans/`, `data/`, `analysis/`, and a ledger, runs strict validation, exports `example-record.docx`, and finishes with project `doctor --deep`. It refuses an existing target, never uses the network, never reads a local inventory, and never writes into the installation. After `Doctor: passed`, open `../bioscroll-demo/example-record.docx` and run the printed next command.
+`quickstart` copies an anonymous example, creates directories and a ledger, runs strict validation, exports `example-record.docx`, and runs `doctor --deep`. It refuses an existing target, never uses the network, and never writes into the installation.
 
-For an empty project, run `python -m bio_scroll init ../bioscroll-project`; it creates the four directories and an empty ledger, then prints the next command.
-
-For scripts or an agent that need a project inventory, run `python -m bio_scroll list ../bioscroll-demo --json`; `search ../bioscroll-demo <query> --json` returns matching records, match positions, and context lines.
+For an empty project, run `python -m bio_scroll init ../bioscroll-project`. Use `list --json` for a project inventory and `search ../bioscroll-demo <query> --json` for search.
 
 Read-only examples (no project is created):
 
@@ -34,11 +30,7 @@ python scripts/bioscroll.py validate references/examples --json
 python scripts/bioscroll.py word references/examples/compliant-record.md -o ../demo.docx
 ```
 
-You can also start from [docs/PREVIEW.md](docs/PREVIEW.md); keep every record project outside the program directory.
-
 ## Common commands
-
-All of these read and write local project files only; they need no database, server, or GUI.
 
 ### Finalize and revise records
 
@@ -49,7 +41,7 @@ python -m bio_scroll history <record.md> --verify
 python -m bio_scroll doctor <record-directory> --deep
 ```
 
-`finalize` validates again, saves an immutable snapshot, and writes a SHA-256 marker; `amend` keeps the finalized version and unlocks the record for review. `history --verify` checks every snapshot's metadata and SHA-256; `doctor` checks project-level IDs, final markers, snapshots, manifests, and the ledger. See [record lifecycle](docs/record-lifecycle.md) and [project doctor](docs/project-doctor.md).
+`finalize` validates and saves an immutable snapshot; `amend` keeps the finalized version and unlocks the record for review. `history --verify` and `doctor --deep` check snapshots and project consistency. See [record lifecycle](docs/record-lifecycle.md) and [project doctor](docs/project-doctor.md).
 
 ### Transactions, ledger, and handoff
 
@@ -64,13 +56,9 @@ python -m bio_scroll transaction complete ../bioscroll-project/experiments/<reco
 python -m bio_scroll ledger check ../bioscroll-project --strict --json
 python -m bio_scroll ledger reconcile ../bioscroll-project --apply --json
 
-# Generate a read-only handoff report without modifying the project
+# Read-only handoff report; --summary prints a Chinese summary; --backup verifies an external backup
 python -m bio_scroll handoff ../bioscroll-project --json
-
-# One-line verdict: a Chinese handoff summary of at most 20 lines, blockers grouped by code
 python -m bio_scroll handoff ../bioscroll-project --summary
-
-# Compare an existing external backup with the project; no extraction, no write-back
 python -m bio_scroll handoff ../bioscroll-project --backup ../project.zip --strict --json
 ```
 
@@ -109,38 +97,30 @@ python -m bio_scroll handoff ../bioscroll-project --backup ../project.zip --stri
 - Specialized operation tables preserve donor/sample recovery, treatment matrices, reagent recipes, antibody/flow panels, plate maps, tissue extraction records, staining rounds, longitudinal observations, EM grids, and cloning/packaging recipes.
 - Map experiment types to relevant reporting checklists: MIQE, MIFlowCyt, ARRIVE 2.0, REMBI, and basic MDAR items.
 - Generate and verify a raw-data manifest with file role, path, type, size, SHA-256, and processed-file provenance.
-- Run project-level `doctor` to check record IDs and dates, duplicate IDs, final markers, history snapshots, manifest association, the ledger, and orphaned artifacts. `--deep` verifies manifest file size and SHA-256; `--strict` promotes warnings to errors.
-- Write `backup-manifest.json` into new backups and verify every file's size and SHA-256 on restore; backups without a manifest still restore through the compatibility path, but only with an explicit `restore --allow-legacy`.
-- Compare an existing external ZIP with the project using `python -m bio_scroll handoff <project> --backup <archive.zip> --strict --json`. This reads both inventories without extracting the archive. Add `--summary` for a Chinese brief of at most twenty lines with the verdict, blockers grouped by code, and the next actions.
-- Export record, resource, specialized-table, design, and manifest metadata as JSON or CSV for later ledger or analysis use.
-- Keep records, analysis, raw data, protocols, and materials traceable through a lightweight project layout and ID convention.
-- Emit a stable project index with `list --json` and structured search results with `search --json` for scripts, agents, and external tools.
-- Keep the 16 Schema 1.x `evals/` cases as a source-only development set, and add an independent `bench/` for real-Agent answers, tool trajectories, before/after filesystem evidence, resources, and human review. B0/B1/B2/F distinguish the overall tool-plus-skill effect from the documentation increment over B2. Schema 1.x imports are development-only; mock runs are software tests. The source-only `bench/study-status.json` records that no real model matrix has run.
-- Record method substitutions, invalid-control outcomes, excluded samples, thresholds, and analysis-scope decisions in an optional lightweight decision log; ordinary routine choices stay in the discussion. The log captures rationale, evidence, and follow-up review.
+- `doctor` checks project-level IDs, dates, duplicate IDs, final markers, history snapshots, manifest association, the ledger, and orphaned artifacts; `--deep` verifies manifest file size and SHA-256, and `--strict` promotes warnings to errors.
+- Write `backup-manifest.json` into new backups and verify every file's size and SHA-256 on restore; backups without a manifest require `restore --allow-legacy`.
+- Export record, resource, specialized-table, design, and manifest metadata as JSON or CSV; emit a project index with `list --json` and search results with `search --json`.
+- Keep records, analysis, raw data, protocols, and materials traceable through a lightweight project layout and ID convention; use an optional decision log for method substitutions, invalid-control outcomes, exclusions, thresholds, and analysis scope.
 - Validate bundled profiles, reporting guidelines, design checklist, and protocol catalog schema, lifecycle values, and date formats.
-- Check the configured GitHub update source (default `SYSUSKY/bio-scroll`) for a newer release; on 1.5.0 or newer, preview added, removed, and changed files with `--dry-run`, then install with a verified backup, and optionally keep only the newest backups with `--prune-backups`.
-- Build separate `agent.zip` and `source.zip` artifacts from the source tree with fixed ZIP permissions and SHA-256 sidecars. The Agent payload manifest records every file's size, hash, license, and runtime necessity; tests, evals, bench, oracles, verifiers, and development caches stay out.
+- Check the configured GitHub update source (default `SYSUSKY/bio-scroll`) for a newer release; on 1.5.0 or newer, preview with `--dry-run`, then install with a verified backup, and optionally keep only the newest backups with `--prune-backups`.
+- Keep the 16 Schema 1.x `evals/` cases as a source-only development set, and an independent `bench/` for real-Agent answers, tool trajectories, before/after filesystem evidence, resources, and human review; B0/B1/B2/F separate the overall tool-plus-skill effect from the documentation increment over B2. The source-only `bench/study-status.json` records that no real model matrix has run.
+- Build `agent.zip` and `source.zip` with SHA-256 sidecars; the Agent payload manifest records file size, hash, license, and runtime necessity, and excludes tests, evals, bench, oracles, verifiers, and development caches.
 
 ## Repository layout
 
 - `SKILL.md`: main workflow and trigger rules for the skill.
-- `docs/`: quick start, changelog, notice, validation, lifecycle, project doctor, project index, backup verification, and refactor notes.
-- `scripts/`: record generation, strict validation, Word compilation, protocol lookup, knowledge search, planning, manifests, metadata export, configuration validation, and updates; the source artifact additionally contains AI evaluation and dual-package build tools.
-- `assets/`: experiment-type profiles, anonymized legacy methods, reporting-guideline mapping, metadata schema, protocol catalog, and open materials.
-- `references/`: recording rules, reproducibility checklist, result analysis, protocol planning, key-resource table, data manifest, decision log, project layout, generic anonymized equipment/reagent inventory with an optional local overlay, anonymized examples, knowledge base, foundational theory notes, and writing guidance.
-- Source only: `tests/` regression fixtures and runner; `evals/` 16 development cases, rubric, and legacy templates; `bench/` independent real-Agent harness, Schema 2.0, synthetic software smoke task, and frozen-plan templates. None ships in the default Agent payload.
-- Source repository/artifact only: `.github/workflows/ci.yml`: GitHub Actions workflow that runs Ruff, configuration/evaluation-pack/link/JSON validation, compilation, unit tests, and the regression suite on Python 3.11, 3.12, 3.13, 3.14, and 3.15, with a `ci-ok` summary over the full matrix; newer pushes to the same branch cancel stale runs, and pip downloads are cached.
-- `agents/`: agent metadata configuration and optional role cards under `agents/roles/` (record writing, protocol planning, statistics and figure review, writing-theory advisor).
-
-The repository root keeps only the skill entry point, READMEs, license, version, and dependency files; secondary documents live in `docs/`, and the release manifest lives in `scripts/`.
-
-Layout notes live in [docs/refactor-1.1.3.md](docs/refactor-1.1.3.md); record lifecycle and validation reports are in [docs/record-lifecycle.md](docs/record-lifecycle.md) and [docs/validation-report.md](docs/validation-report.md); project-level checks and indexing are in [docs/project-doctor.md](docs/project-doctor.md) and [docs/project-index.md](docs/project-index.md).
+- `docs/`: quick start, changelog, package boundary, record lifecycle, project checks, and related documents.
+- `scripts/`: generation, validation, Word compilation, search, planning, manifests, export, configuration validation, and updates; the source artifact adds evaluation and build tools.
+- `assets/`: experiment-type profiles, reporting-guideline mapping, metadata schema, protocol catalog, and open materials.
+- `references/`: recording rules, reproducibility checklist, result analysis, protocol planning, key-resource table, data manifest, decision log, knowledge base, foundational theory notes, writing guidance, and anonymized examples.
+- `agents/`: agent metadata and optional role cards.
+- Source only: `tests/`, `evals/`, `bench/`, and `.github/workflows/ci.yml`; none ships in the default Agent payload.
 
 ## Requirements and examples
 
-Install the Python dependencies listed in `requirements.txt`, then run the scripts from the skill directory. The record and analysis scripts require these Python packages; update checks additionally require GitHub CLI (`gh`) and a working GitHub authentication state. Examples:
-
 ```bash
+python -m pip install -r requirements.txt
+
 python scripts/search_protocols.py --keyword "western blot"
 python scripts/search_knowledge.py --list
 python scripts/new_record.py --type "Western blot" --title "Record title" --recorder "Recorder" --outdir ./records
@@ -150,16 +130,14 @@ python scripts/export_metadata.py --record ./records/<record>.md --manifest ./re
 python scripts/export_metadata.py --record ./records/<record>.md --manifest ./records/data-manifest.json --format csv --out ./records/metadata
 ```
 
-Single-section CSV exports default to `<record>.metadata.<section>.csv`. Pick a new output path for repeat exports.
-
-Strict record and configuration validation (available in the default Agent payload):
+Single-section CSV exports default to `<record>.metadata.<section>.csv`; use a new path if the file exists. Update checks additionally require GitHub CLI (`gh`) and a working GitHub authentication state.
 
 ```bash
 python scripts/check_record.py <record.md> --strict
 python scripts/validate_configs.py
 ```
 
-Development checks below require the source artifact:
+Commands below run from the source artifact only:
 
 ```bash
 python scripts/check_evals.py
@@ -173,34 +151,28 @@ Release builds and the complete test suite require the development dependencies 
 
 ```bash
 python -m pip install -r requirements-dev.txt
-```
-
-Update checks (Agent payload) and dual-package builds (source artifact):
-
-```bash
-python scripts/update_skill.py --check
-python scripts/update_skill.py --apply
 python scripts/build_release.py --artifact all
 ```
+
+Update with `python scripts/update_skill.py --check` or `--apply`.
 
 ## FAQ
 
 - `quickstart` says the target exists: choose a new directory, or inspect and remove the old one yourself; the command never overwrites files.
-- Word export fails: run `python -m pip install -r requirements.txt` and check that the output directory is writable.
-- Windows console shows garbled Chinese output: switch the terminal to UTF-8. In CMD, run `chcp 65001`; in PowerShell, run `[Console]::OutputEncoding = [Text.Encoding]::UTF8`. Repository files are read and written as UTF-8; garbling is a terminal encoding-chain issue.
-- Release verification: use `agent.zip` for installation and `source.zip` for development/evaluation, each with its own `.sha256`. A same-version rebuild in the same environment should match the corresponding official ZIP byte-for-byte; investigate a mismatch rather than editing the official digest.
-- Word fields look stale: press `F9` in Word to update the table of contents and page fields; automatic update is enabled.
-- Keep local equipment, catalog numbers, or recipes in `references/institution/lab-inventory.local.md`; do not edit the public inventory. The local file is excluded from release archives and preserved across updates.
-- Multiple old ledgers: back up the project and reconcile notes and cancelled IDs before consolidating; upgrades never merge ledgers automatically.
-- Auto-update: run `python scripts/update_skill.py --dry-run` to preview additions, retirements, overwrites, modified official files, and preserved paths, then `--apply`. If a locally modified official file is detected, `--apply` stops before changing the installation unless `--accept-official-overwrites` is supplied; the pre-update backup retains the old bytes. Bundled documentation follows the new version, while local configuration, private templates, and personal files are preserved; the installer verifies required files, runs config validation and a CLI smoke test, and rolls back on failure.
-- Uninstall by deleting the standalone BioScroll copy. Record projects outside the program directory are unaffected; back up records, manifests, and history snapshots first.
+- Word export fails: confirm `requirements.txt` is installed and the output directory is writable.
+- Windows console shows garbled Chinese output: switch the terminal to UTF-8, e.g. `chcp 65001` in CMD; repository files are always UTF-8.
+- Release verification: use `agent.zip` for installation and `source.zip` for development/evaluation, each with its own `.sha256`.
+- Local equipment, catalog numbers, or recipes: write them to `references/institution/lab-inventory.local.md` rather than editing the public inventory; the file is preserved across updates.
+- Update: run `--dry-run` first, then `--apply`; locally modified official files block the update unless `--accept-official-overwrites` is passed, and a backup is kept first.
+- Word fields look stale: press `F9` in Word to update the table of contents and page fields.
+- Uninstall: delete the standalone BioScroll copy; record projects outside the program directory are unaffected.
 
 ## Material boundary
 
 - `assets/protocol-library/corpus/open/` contains only redistributable open-license materials.
-- `references/knowledge/` is an original synthesis of public manuals, standards, and anonymized training notes; it does not reproduce the source documents. See `docs/NOTICE.md` for provenance and limits.
-- `references/foundations/` contains English foundational theory notes that reorganize concepts and mechanisms by knowledge type; it includes no paper citations or source files. Verify against textbooks, reviews, and primary literature before formal writing.
-- Copyrighted materials, free-access web pages, and CC BY-NC-ND sources are retained as citations, links, and license judgments only; their text or PDFs are not copied into this repository.
+- `references/knowledge/` is an original synthesis of public manuals, standards, and anonymized training notes; it does not reproduce the source documents.
+- `references/foundations/` contains English foundational theory notes with no paper citations or source files; verify against textbooks, reviews, and primary literature before formal writing.
+- Copyrighted materials, free-access web pages, and CC BY-NC-ND sources are retained as citations, links, and license judgments only; their text or PDFs are not copied.
 - Third-party attribution, sources, and licenses are listed in `docs/NOTICE.md` and `assets/protocol-library/LICENSES/`.
 
 ## License
