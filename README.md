@@ -4,15 +4,13 @@
 
 **简体中文** | [English](README.en.md)
 
-[快速体验与升级说明](docs/PREVIEW.md) · [变更记录](docs/CHANGELOG.md) · [包边界](docs/package-boundary.md) · [2.2 迁移](docs/migration-2.0.md)
+[快速体验与升级](docs/PREVIEW.md) · [变更记录](docs/CHANGELOG.md) · [包边界](docs/package-boundary.md) · [2.2 迁移](docs/migration-2.0.md)
 
-**2.2.2 · 工程稳定版**　使用仓库自带的示例，输出文件放在程序目录外。Python 3.11–3.15。
+**2.2.3 · 正式版**　Python 3.11–3.15，纯本地 CLI。使用仓库自带的示例，输出文件放在程序目录外。
 
-2.2.2 是 2.2.1 的发布完整性补丁：新增 `requirements-dev.txt`，把发布测试所需的 `jsonschema` 从 CI 隐式安装改为显式开发依赖，并让源码构建在缺少该依赖时提前给出可操作的错误；同时把肿瘤免疫笔记的证据标签落到章节级表格，修正 README 中“explicit evidence tags”的措辞。Agent 运行时、记录格式、包边界、升级行为和评测门禁均未改变。默认最小 Agent 包与源码／测试／独立评测包仍保持分离，文件级 payload 清单、真实 Agent 执行证据 Schema 2.0、B0/B1/B2/F 条件与消融骨架、旧结果只读导入，以及独立冻结矩阵发布门禁不变。核心仍为纯 CLI、轻量依赖，不调用模型，不引入数据库、服务端、账号系统或图形界面。**行为门禁仍未评估：真实模型运行数为 0，没有冻结真实任务集；软件测试通过不等于模型行为验证通过。**详见[变更记录](docs/CHANGELOG.md)。
+2.2.3 是当前正式版，面向生物学湿实验，包含两个模块：实验记录与结果分析、Protocol 查询与实验计划，并共享知识库、基础理论笔记、写作辅助和复现性辅助。
 
-单项 CSV 默认导出到 `<记录名>.metadata.<栏目>.csv`。导出前会检查目标文件，遇到同名文件请换用新路径。旧项目若已有多份台账，请先备份，核对备注和取消编号后再合并。升级不会自动合并旧台账。
-
-内部结构见 [docs/refactor-1.1.3.md](docs/refactor-1.1.3.md)；记录生命周期与校验报告见 [docs/record-lifecycle.md](docs/record-lifecycle.md)、[docs/validation-report.md](docs/validation-report.md)；项目级检查与索引见 [docs/project-doctor.md](docs/project-doctor.md)、[docs/project-index.md](docs/project-index.md)。
+核心只读写本地项目文件：不调用模型，不依赖数据库、服务端、账号系统或图形界面。默认 Agent 包与源码／测试／独立评测包分离，运行时依赖轻量。**行为门禁仍未评估：真实模型运行数为 0，没有冻结真实任务集；软件测试通过不等于模型行为验证通过。**
 
 ## 3 分钟体验
 
@@ -29,9 +27,31 @@ python -m bio_scroll quickstart ../bioscroll-demo
 
 需要给脚本或 AI 读取项目清单时，用 `python -m bio_scroll list ../bioscroll-demo --json`；`search ../bioscroll-demo <关键词> --json` 返回匹配记录、匹配位置和上下文行。
 
-## 追溯与交接 CLI
+已有示例命令（只读仓库，不创建项目）：
+
+```sh
+python scripts/bioscroll.py validate references/examples --json
+python scripts/bioscroll.py word references/examples/compliant-record.md -o ../demo.docx
+```
+
+第一次使用也可以从 [docs/PREVIEW.md](docs/PREVIEW.md) 的 First run 开始；记录项目始终放在程序目录外。
+
+## 常用命令
 
 以下命令都只读写本地项目文件，不需要数据库、服务端或图形界面。
+
+### 记录定稿与修订
+
+```sh
+python -m bio_scroll finalize <记录.md> --author <定稿人> --reason <原因>
+python -m bio_scroll amend <记录.md> --author <修订人> --reason <原因>
+python -m bio_scroll history <记录.md> --verify
+python -m bio_scroll doctor <记录目录> --deep
+```
+
+`finalize` 会再次严格校验、保存不可覆盖快照并写入 SHA-256 标记；`amend` 保留定稿版本后把记录解锁为待复核。`history --verify` 校验全部快照，`doctor` 检查项目级编号、定稿标记、快照、清单和台账。详见 [docs/record-lifecycle.md](docs/record-lifecycle.md) 与 [docs/project-doctor.md](docs/project-doctor.md)。
+
+### 事务、台账与交接
 
 ```bash
 # 列出中断事务；检查、回滚或确认完成
@@ -53,28 +73,6 @@ python -m bio_scroll handoff ../bioscroll-project --summary
 # 对照项目核验已有的外部备份，不解压、不写回
 python -m bio_scroll handoff ../bioscroll-project --backup ../project.zip --strict --json
 ```
-
-已有示例命令（只读仓库，不创建项目）：
-
-```sh
-python scripts/bioscroll.py validate references/examples --json
-python scripts/bioscroll.py word references/examples/compliant-record.md -o ../demo.docx
-```
-
-第一次使用也可以从 [docs/PREVIEW.md](docs/PREVIEW.md) 的 First run 开始；记录项目始终放在程序目录外。
-
-记录定稿与修订：
-
-```sh
-python -m bio_scroll finalize <记录.md> --author <定稿人> --reason <原因>
-python -m bio_scroll amend <记录.md> --author <修订人> --reason <原因>
-python -m bio_scroll history <记录.md> --verify
-python -m bio_scroll doctor <记录目录> --deep
-```
-
-`finalize` 会再次严格校验、保存不可覆盖快照并写入 SHA-256 标记；`amend` 保留定稿版本后把记录解锁为待复核。`history --verify` 校验全部快照，`doctor` 检查项目级编号、定稿标记、快照、清单和台账。详见 [docs/record-lifecycle.md](docs/record-lifecycle.md) 与 [docs/project-doctor.md](docs/project-doctor.md)。
-
-双模块生物学湿实验技能：实验记录与结果分析、Protocol 查询与实验计划，并附通用湿实验知识库、基础理论笔记、写作理论速查、关键资源表、专用操作表、领域报告指南、原始数据清单、Protocol 生命周期和实验设计清单。
 
 ## 功能
 
@@ -135,6 +133,8 @@ python -m bio_scroll doctor <记录目录> --deep
 
 根目录只保留技能入口、README、许可证、版本号和依赖文件；次级文档收在 `docs/`，发布清单收在 `scripts/`。
 
+内部结构见 [docs/refactor-1.1.3.md](docs/refactor-1.1.3.md)；记录生命周期与校验报告见 [docs/record-lifecycle.md](docs/record-lifecycle.md)、[docs/validation-report.md](docs/validation-report.md)；项目级检查与索引见 [docs/project-doctor.md](docs/project-doctor.md)、[docs/project-index.md](docs/project-index.md)。
+
 ## 运行依赖与示例
 
 安装 `requirements.txt` 中的 Python 依赖后，可在技能目录下执行脚本。记录与分析脚本依赖这些 Python 包；版本检查额外依赖 GitHub CLI（`gh`）及可用的 GitHub 认证状态。示例：
@@ -148,6 +148,8 @@ python scripts/manifest.py verify --manifest ./records/data-manifest.json
 python scripts/export_metadata.py --record ./records/<记录>.md --manifest ./records/data-manifest.json --out ./records/metadata.json
 python scripts/export_metadata.py --record ./records/<记录>.md --manifest ./records/data-manifest.json --format csv --out ./records/metadata
 ```
+
+单项 CSV 默认导出到 `<记录名>.metadata.<栏目>.csv`。导出前会检查目标文件，遇到同名文件请换用新路径。
 
 严格记录校验与配置校验（默认 Agent 包可用）：
 
@@ -188,6 +190,7 @@ python scripts/build_release.py --artifact all
 - 发布包校验：默认安装使用 `agent.zip`，开发评测使用 `source.zip`，分别核对其 `.sha256`；同一版本在相同环境下独立重建应与对应官方 ZIP 字节一致，出现不一致时先调查构建环境，不要改动官方摘要去迁就本地结果。
 - 打开 Word 后目录或页码未更新：在 Word 中按 `F9` 更新域；脚本已开启打开时更新。
 - 需要保留本机设备、货号或配方：写入 `references/institution/lab-inventory.local.md`，不要改公共清单；该文件不进入发布包，升级时保留。
+- 多份旧台账：先备份项目，核对备注和取消编号后再合并；升级不会自动合并旧台账。
 - 自动升级：先运行 `python scripts/update_skill.py --dry-run` 查看新增、退休、覆盖、修改过的官方文件和保留路径，再运行 `--apply`；如果检测到本地修改过的官方文件，`--apply` 会在改动安装前停止，除非显式传入 `--accept-official-overwrites`，升级前备份会保留旧字节。随包文档会随新版本更新，本地配置、私有模板和个人文件保留，安装前核对必需文件，安装后跑配置校验与 CLI 冒烟，失败会自动回滚。
 - 卸载：删除独立的 BioScroll 程序副本即可；放在程序目录之外的记录项目不受影响。删除前先备份仍在使用的记录、清单和历史快照。
 

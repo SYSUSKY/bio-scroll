@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2.3 — 2026-12-16 · README refresh and release label
+
+- Rewrite `README.md` and `README.en.md`: clearer section order, no per-version change summary, and the release label 正式版 / Stable release replaces 工程稳定版 / Engineering stable.
+- Add the trailing newline to `requirements-dev.txt`.
+- Bump version metadata, templates, study status, package-boundary and migration docs, and the pack-validation snapshot to 2.2.3.
+- No CLI, record schema, package-boundary, migration, updater, or content judgment changes. The packaged suite covers 348 tests. Behavior status is unchanged: `bench/study-status.json` remains `not_evaluated`, with the behavior gate `hold`.
+
 ## 2.2.2 — 2026-12-15 · Release integrity patch
 
 - Add `requirements-dev.txt` with `jsonschema==4.26.0` on top of `requirements.txt`; CI and contributor setup now install this explicit development set instead of relying on a separate CI-only install.
