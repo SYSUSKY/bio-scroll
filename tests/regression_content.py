@@ -45,10 +45,10 @@ def check_content_and_version(failures: list[str]) -> None:
             failures.append("README language links are missing")
         if "## Features" in readme_zh or "## 功能" in readme_en:
             failures.append("README files are not language-separated")
-        zh_intro = _intro_after(readme_zh, f"**{version} · 工程稳定版**")
+        zh_intro = _intro_after(readme_zh, f"**{version} · 正式版**")
         if not zh_intro.startswith(f"{version} "):
             failures.append("Chinese README introduction does not match VERSION or stable status")
-        en_intro = _intro_after(readme_en, f"**{version} · Engineering stable**")
+        en_intro = _intro_after(readme_en, f"**{version} · Stable release**")
         if not en_intro.startswith(f"Version {version} "):
             failures.append("English README introduction does not match VERSION or stable status")
         if version.startswith("2."):

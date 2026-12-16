@@ -76,8 +76,8 @@ class AgentPayload200(unittest.TestCase):
     def test_release_metadata_and_asset_names_match_version(self):
         readme_zh = (ROOT / "README.md").read_text(encoding="utf-8")
         readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
-        self.assertIn(f"**{VERSION} · 工程稳定版**", readme_zh)
-        self.assertIn(f"**{VERSION} · Engineering stable**", readme_en)
+        self.assertIn(f"**{VERSION} · 正式版**", readme_zh)
+        self.assertIn(f"**{VERSION} · Stable release**", readme_en)
         self.assertNotIn("工程候选版", readme_zh)
         self.assertNotIn("Engineering candidate", readme_en)
         boundary = (ROOT / "docs/package-boundary.md").read_text(encoding="utf-8")
