@@ -1,14 +1,14 @@
-# BioScroll 2.2.3 package boundary
+# BioScroll 2.2.4 package boundary
 
-BioScroll 2.2.3 separates the artifact an Agent installs from the artifact researchers use to develop and evaluate it. This release is a documentation refresh on 2.2.2; the package boundary is unchanged.
+BioScroll 2.2.4 separates the artifact an Agent installs from the artifact researchers use to develop and evaluate it. This release is a README trim on 2.2.3; the package boundary is unchanged.
 
 ## Artifacts
 
 `python scripts/build_release.py` builds the Agent and source archives, plus the compatibility copy:
 
-- `bio-scroll-v2.2.3-agent.zip`: the default minimal Agent payload and update asset.
-- `bio-scroll-v2.2.3-source.zip`: public source, tests, development evals, independent bench harness, synthetic task, schemas, study templates, and the local composite Action used by CI.
-- `bio-scroll-v2.2.3-release.zip`: a byte-identical compatibility copy of the Agent archive for the 1.10.1 updater, with its own `.sha256` sidecar. It is generated automatically; it is not a second payload.
+- `bio-scroll-v2.2.4-agent.zip`: the default minimal Agent payload and update asset.
+- `bio-scroll-v2.2.4-source.zip`: public source, tests, development evals, independent bench harness, synthetic task, schemas, study templates, and the local composite Action used by CI.
+- `bio-scroll-v2.2.4-release.zip`: a byte-identical compatibility copy of the Agent archive for the 1.10.1 updater, with its own `.sha256` sidecar. It is generated automatically; it is not a second payload.
 
 The source archive also includes `requirements-dev.txt` for the release-test toolchain. The Agent payload continues to include only `requirements.txt`; runtime installs do not need `jsonschema`.
 
