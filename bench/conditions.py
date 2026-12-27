@@ -1,11 +1,10 @@
 """Materialize paired baseline and ablation conditions outside the task oracle."""
 from __future__ import annotations
 
-import hashlib
-import json
 import shutil
 from pathlib import Path
 
+from bio_scroll.core.integrity import directory_payload_sha256
 from bio_scroll.release.build import clean_copy
 
 CONDITIONS = ("B0", "B1", "B2", "F", "A-Provenance", "A-Lifecycle", "A-Validator", "A-Flat-References")
@@ -29,16 +28,11 @@ def _remove(path: Path) -> None:
 
 
 def _payload_digest(skill_dir: Path | None) -> str | None:
+    """Return the shared file-set payload digest (never the manifest file hash)."""
     if skill_dir is None:
         return None
-    manifest = skill_dir / "agent-payload-manifest.json"
-    if manifest.is_file():
-        return hashlib.sha256(manifest.read_bytes()).hexdigest()
-    entries = []
-    for path in sorted(skill_dir.rglob("*")):
-        if path.is_file() and "__pycache__" not in path.parts:
-            entries.append((path.relative_to(skill_dir).as_posix(), hashlib.sha256(path.read_bytes()).hexdigest()))
-    return hashlib.sha256(json.dumps(entries, separators=(",", ":")).encode("utf-8")).hexdigest()
+    exclude = ("agent-payload-manifest.json",) if (skill_dir / "agent-payload-manifest.json").is_file() else ()
+    return directory_payload_sha256(skill_dir, exclude=exclude)
 
 
 def _apply_ablation(skill_dir: Path, condition: str) -> None:

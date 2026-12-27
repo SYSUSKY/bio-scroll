@@ -45,6 +45,7 @@
         "model": {"type": "string", "minLength": 1},
         "model_version": {"type": "string", "minLength": 1},
         "harness": {"type": "string", "minLength": 1},
+        "harness_version": {"type": "string", "minLength": 1},
         "adapter": {"type": "string", "minLength": 1},
         "execution_mode": {"enum": ["real", "mock", "legacy_import"]}
       },
@@ -105,6 +106,7 @@
       "type": "object",
       "required": ["required", "status", "semantic_status", "reviewer", "notes"],
       "properties": {
+        "run_id": {"type": ["string", "null"]},
         "required": {"type": "boolean"},
         "status": {"enum": ["not_required", "pending", "confirmed", "disputed"]},
         "semantic_status": {"enum": ["not_evaluated", "pass", "fail"]},

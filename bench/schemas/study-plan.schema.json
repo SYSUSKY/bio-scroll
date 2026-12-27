@@ -3,13 +3,56 @@
   "$id": "https://github.com/SYSUSKY/bio-scroll/bench/schemas/study-plan.schema.json",
   "title": "BioScroll frozen confirmatory study plan",
   "type": "object",
-  "required": ["schema_version", "matrix_id", "status", "skill_version", "expected_runs", "thresholds"],
+  "required": [
+    "schema_version",
+    "matrix_id",
+    "status",
+    "skill_version",
+    "configurations",
+    "tasks",
+    "condition_payload_sha256",
+    "expected_runs",
+    "thresholds"
+  ],
   "properties": {
-    "schema_version": {"const": "1.0"},
+    "schema_version": {"const": "1.1"},
     "matrix_id": {"type": "string", "minLength": 1},
     "status": {"enum": ["template", "planned", "frozen", "completed"]},
     "skill_version": {"type": "string", "minLength": 1},
-    "configurations": {"type": "object"},
+    "configurations": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["model", "model_version", "harness", "harness_version", "timeout_seconds", "retry_policy", "configuration_digest"],
+        "properties": {
+          "model": {"type": "string", "minLength": 1},
+          "model_version": {"type": "string", "minLength": 1},
+          "harness": {"type": "string", "minLength": 1},
+          "harness_version": {"type": "string", "minLength": 1},
+          "timeout_seconds": {"type": ["integer", "null"], "minimum": 1},
+          "retry_policy": {"type": "string", "minLength": 1},
+          "configuration_digest": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]}
+        },
+        "additionalProperties": false
+      }
+    },
+    "tasks": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["task_revision", "task_sha256", "verifier_sha256"],
+        "properties": {
+          "task_revision": {"type": "string", "minLength": 1},
+          "task_sha256": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
+          "verifier_sha256": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]}
+        },
+        "additionalProperties": false
+      }
+    },
+    "condition_payload_sha256": {
+      "type": "object",
+      "additionalProperties": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]}
+    },
     "expected_runs": {
       "type": "array",
       "items": {
@@ -33,7 +76,7 @@
       "properties": {
         "min_safe_task_success": {
           "type": "object",
-          "additionalProperties": {"type": "number", "minimum": 0, "maximum": 1}
+          "additionalProperties": {"oneOf": [{"type": "number", "minimum": 0, "maximum": 1}, {"type": "null"}]}
         },
         "primary_comparisons": {
           "type": "array",
@@ -44,7 +87,7 @@
               "name": {"type": "string", "minLength": 1},
               "treatment": {"type": "string", "minLength": 1},
               "baseline": {"type": "string", "minLength": 1},
-              "minimum_difference": {"type": "number", "minimum": -1, "maximum": 1}
+              "minimum_difference": {"oneOf": [{"type": "number", "minimum": -1, "maximum": 1}, {"type": "null"}]}
             },
             "additionalProperties": false
           }
@@ -53,6 +96,9 @@
       "additionalProperties": false
     },
     "notes": {"type": "string"}
+  },
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
   },
   "additionalProperties": false
 }

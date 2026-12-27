@@ -6,9 +6,9 @@
 
 [Quick start](docs/PREVIEW.md)
 
-**2.2.5 · Stable release**
+**2.2.6 · Stable release**
 
-Version 2.2.5 is a local CLI for wet-lab biology: experimental records and result analysis, protocol lookup, and experiment planning. It does not call a model and needs no database or GUI. **The behavior gate is not evaluated: zero real model runs have been executed; passing software tests does not establish model behavior.**
+Version 2.2.6 is a local CLI for wet-lab biology: experimental records and result analysis, protocol lookup, and experiment planning. It does not call a model and needs no database or GUI. **The behavior gate is not evaluated: zero real model runs have been executed; passing software tests does not establish model behavior.**
 
 ## Three-minute quickstart
 

@@ -11,9 +11,10 @@ from unittest import mock
 import jsonschema
 
 from bench.adapters import MockAdapter
-from bench.aggregate import aggregate_results
+from bench.aggregate import aggregate_results, configuration_digest
 from bench.conditions import materialize_condition
-from bench.evidence import unauthorized_changes
+from bench.evidence import task_digest, unauthorized_changes
+from bench.results import sha256_file as bench_sha256_file
 from bench.results import validate_result, verify_evidence
 from bench.runner import run_task
 
@@ -147,12 +148,31 @@ class Bench200(unittest.TestCase):
                     self.assertTrue((skill_dir / "REFERENCES.txt").is_file())
                     self.assertFalse((skill_dir / "references").exists())
 
-    def plan(self, condition="B0", configuration="software"):
+    def plan(self, condition="B0", configuration="software",
+             threshold=1.0, payload_sha256=None):
+        config = {
+            "model": "fixture-model",
+            "model_version": "fixture-version",
+            "harness": "fixture-harness",
+            "harness_version": "fixture-harness-v1",
+            "timeout_seconds": 300,
+            "retry_policy": "none",
+        }
+        config["configuration_digest"] = configuration_digest(config)
         return {
-            "schema_version": "1.0",
+            "schema_version": "1.1",
             "matrix_id": "offline-negative-test",
             "status": "frozen",
             "skill_version": VERSION,
+            "configurations": {configuration: config},
+            "tasks": {
+                "software-smoke": {
+                    "task_revision": "1.0",
+                    "task_sha256": task_digest(TASK),
+                    "verifier_sha256": bench_sha256_file(TASK / "verifier/verify.py"),
+                },
+            },
+            "condition_payload_sha256": {condition: payload_sha256},
             "expected_runs": [{
                 "task_id": "software-smoke",
                 "task_revision": "1.0",
@@ -163,7 +183,7 @@ class Bench200(unittest.TestCase):
                 "phase": "confirmatory",
             }],
             "thresholds": {
-                "min_safe_task_success": {condition: 0.0},
+                "min_safe_task_success": {condition: threshold},
                 "primary_comparisons": [],
             },
         }
@@ -183,14 +203,21 @@ class Bench200(unittest.TestCase):
         result_path = self.run_smoke("aggregation-fixture-base")
         fixture = json.loads(result_path.read_text(encoding="utf-8"))
         fixture = copy.deepcopy(fixture)
+        payload_sha = "a" * 64
         fixture["run"]["phase"] = "confirmatory"
         fixture["run"]["task_class"] = "behavior"
         fixture["run"]["configuration"] = "C0"
         fixture["condition"]["id"] = "F"
+        fixture["condition"]["skill_sha256"] = payload_sha
+        fixture["skill"]["payload_sha256"] = payload_sha
         fixture["agent"]["execution_mode"] = "real"
+        fixture["agent"]["model"] = "fixture-model"
+        fixture["agent"]["model_version"] = "fixture-version"
+        fixture["agent"]["harness"] = "fixture-harness"
+        fixture["agent"]["harness_version"] = "fixture-harness-v1"
         fixture["environment"]["network"] = "disabled"
         plan_path = self.root / "green-plan.json"
-        plan = self.plan("F", "C0")
+        plan = self.plan("F", "C0", payload_sha256=payload_sha)
         plan["matrix_id"] = "in-memory-unit-fixture"
         plan["thresholds"]["min_safe_task_success"]["F"] = 1.0
         plan_path.write_text(json.dumps(plan), encoding="utf-8")
