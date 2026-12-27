@@ -93,13 +93,23 @@ class Bench226(unittest.TestCase):
             "verifier_sha256": verifier_sha or bench_sha256_file(TASK / "verifier/verify.py"),
         }
         return {
-            "schema_version": "1.1",
+            "schema_version": "1.2",
             "matrix_id": "bench-226-fixture",
             "status": "frozen",
             "skill_version": VERSION,
             "configurations": {"C0": config},
             "tasks": {"software-smoke": entry} if tasks is None else tasks,
             "condition_payload_sha256": {"F": payload_sha},
+            "condition_specs": {
+                "F": {
+                    "guidance_sha256": "b" * 64,
+                    "guidance_language": "zh",
+                    "injection_mode": "skill_file",
+                    "guidance_chars": 14475,
+                    "guidance_tokens": None,
+                    "tokenizer_id": None,
+                }
+            },
             "expected_runs": [{
                 "task_id": "software-smoke",
                 "task_revision": "1.0",
@@ -125,6 +135,10 @@ class Bench226(unittest.TestCase):
             "cli_available": True,
             "references_available": True,
             "skill_sha256": PAYLOAD_SHA,
+            "guidance_sha256": "b" * 64,
+            "guidance_language": "zh",
+            "injection_mode": "skill_file",
+            "guidance_chars": 14475,
         })
         result["skill"]["payload_sha256"] = PAYLOAD_SHA
         result["agent"].update({
@@ -146,6 +160,11 @@ class Bench226(unittest.TestCase):
             "attached_at": "2026-12-27T00:00:00Z",
             "output_sha256": review_output_digest(result),
         }
+        result["provenance"].update({
+            "guidance_sha256": "b" * 64,
+            "guidance_language": "zh",
+            "injection_mode": "skill_file",
+        })
         result["environment"]["network"] = "disabled"
         _write_json(result_path.parent / "review.json", result["human_review"])
         manifest_path = result_path.parent / "run-manifest.json"
@@ -162,6 +181,9 @@ class Bench226(unittest.TestCase):
             "harness": "H1",
             "harness_version": "1.0",
             "network": "disabled",
+            "guidance_sha256": "b" * 64,
+            "guidance_language": "zh",
+            "injection_mode": "skill_file",
         })
         _write_json(manifest_path, manifest)
         _write_json(result_path, result)
@@ -221,7 +243,7 @@ class Bench226(unittest.TestCase):
     def test_template_plan_placeholders_are_accepted_but_never_release(self):
         template = ROOT / "bench/plans/TEMPLATE.json"
         payload = json.loads(template.read_text(encoding="utf-8"))
-        self.assertEqual(payload["schema_version"], "1.1")
+        self.assertEqual(payload["schema_version"], "1.2")
         self.assertIsNone(payload["thresholds"]["min_safe_task_success"]["F"])
         _summary, decision = aggregate_results(template, [], self.root / "template-out")
         self.assertFalse(decision["release_ok"])

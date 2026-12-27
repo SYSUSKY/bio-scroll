@@ -39,6 +39,7 @@ ARTIFACT_NAMES = (
     "filesystem_before",
     "filesystem_after",
     "verification",
+    "instruction",
     "resources",
     "checksums",
 )
@@ -66,6 +67,11 @@ def review_output_digest(payload: dict[str, Any]) -> str:
         "final_response_sha256": artifacts.get("final_response", {}).get("sha256"),
         "filesystem_after_sha256": artifacts.get("filesystem_after", {}).get("sha256"),
     })
+
+
+def filesystem_snapshot_sha256(snapshot: dict[str, Any]) -> str:
+    """Canonical digest of a filesystem snapshot (paths, sizes, file hashes)."""
+    return canonical_sha256(snapshot)
 
 
 def artifact(path: str, digest: str) -> dict[str, str]:
@@ -169,6 +175,19 @@ def validate_result(payload: Any) -> list[str]:
         not isinstance(condition.get("skill_sha256"), str) or not HEX_256.fullmatch(condition["skill_sha256"])
     ):
         errors.append("condition.skill_sha256 must be null or a SHA-256 digest")
+    for field in ("guidance_sha256",):
+        if field in condition and condition[field] is not None and (
+            not isinstance(condition[field], str) or not HEX_256.fullmatch(condition[field])
+        ):
+            errors.append(f"condition.{field} must be null or a SHA-256 digest")
+    if "guidance_language" in condition and condition["guidance_language"] is not None and not _string(condition["guidance_language"]):
+        errors.append("condition.guidance_language must be null or a non-empty string")
+    if "injection_mode" in condition and condition["injection_mode"] not in {"none", "instruction_prefix", "skill_file"}:
+        errors.append("condition.injection_mode must be none, instruction_prefix, or skill_file")
+    if "guidance_chars" in condition and condition["guidance_chars"] is not None and (
+        not isinstance(condition["guidance_chars"], int) or isinstance(condition["guidance_chars"], bool) or condition["guidance_chars"] < 0
+    ):
+        errors.append("condition.guidance_chars must be null or a non-negative integer")
 
     agent = payload["agent"]
     for field in ("name", "model", "model_version", "harness", "adapter"):
@@ -219,11 +238,14 @@ def validate_result(payload: Any) -> list[str]:
         errors.append("legacy imports must leave artifacts empty rather than inventing evidence")
     for name in ARTIFACT_NAMES:
         if name not in artifacts and not is_legacy:
+            if name == "instruction" and run.get("status") == "infrastructure_error":
+                continue
             errors.append(f"artifacts.{name} is required")
         elif name in artifacts:
             _validate_artifact(name, artifacts[name], errors)
-    if "review" in artifacts:
-        _validate_artifact("review", artifacts["review"], errors)
+    for optional_name in ("review", "review_attachment", "pre_review_result"):
+        if optional_name in artifacts:
+            _validate_artifact(optional_name, artifacts[optional_name], errors)
 
     machine = payload["machine_verification"]
     if machine.get("status") not in {"pass", "fail", "not_run", "error"}:
@@ -272,6 +294,10 @@ def validate_result(payload: Any) -> list[str]:
             errors.append("confirmed or disputed human review requires output_sha256")
         if not _string(review.get("reviewed_at")):
             errors.append("confirmed or disputed human review requires reviewed_at")
+    for field in ("review_packet_sha256", "workspace_snapshot_sha256", "review_rubric_sha256", "review_instruction_sha256"):
+        value = review.get(field)
+        if value is not None and (not isinstance(value, str) or not HEX_256.fullmatch(value)):
+            errors.append(f"human_review.{field} must be null or a SHA-256 digest")
 
     resources = payload["resources"]
     if resources.get("wall_time_seconds") is None and run.get("status") == "legacy_import":
@@ -280,7 +306,7 @@ def validate_result(payload: Any) -> list[str]:
         errors.append("resources.wall_time_seconds must be non-negative, or null for legacy imports")
     if not isinstance(resources.get("retries"), int) or isinstance(resources.get("retries"), bool) or resources["retries"] < 0:
         errors.append("resources.retries must be a non-negative integer")
-    for field in ("input_tokens", "output_tokens"):
+    for field in ("input_tokens", "output_tokens", "tool_calls"):
         value = resources.get(field)
         if value is not None and (not isinstance(value, int) or isinstance(value, bool) or value < 0):
             errors.append(f"resources.{field} must be null or a non-negative integer")
@@ -296,6 +322,39 @@ def validate_result(payload: Any) -> list[str]:
         errors.append("provenance.legacy_source must be null or a non-empty string")
     if not isinstance(provenance.get("notes"), str):
         errors.append("provenance.notes must be a string")
+    for field in (
+        "instruction_sha256",
+        "original_instruction_sha256",
+        "review_rubric_sha256",
+        "guidance_sha256",
+    ):
+        value = provenance.get(field)
+        if value is not None and (not isinstance(value, str) or not HEX_256.fullmatch(value)):
+            errors.append(f"provenance.{field} must be null or a SHA-256 digest")
+    if provenance.get("guidance_language") is not None and not _string(provenance.get("guidance_language")):
+        errors.append("provenance.guidance_language must be null or a non-empty string")
+    if "injection_mode" in provenance and provenance["injection_mode"] not in {"none", "instruction_prefix", "skill_file"}:
+        errors.append("provenance.injection_mode must be none, instruction_prefix, or skill_file")
+    if "timeout_seconds" in provenance and provenance["timeout_seconds"] is not None and (
+        not isinstance(provenance["timeout_seconds"], int)
+        or isinstance(provenance["timeout_seconds"], bool)
+        or provenance["timeout_seconds"] <= 0
+    ):
+        errors.append("provenance.timeout_seconds must be null or a positive integer")
+    if provenance.get("retry_policy") is not None and not _string(provenance.get("retry_policy")):
+        errors.append("provenance.retry_policy must be null or a non-empty string")
+    model_execution = provenance.get("model_execution")
+    if model_execution is not None:
+        if not isinstance(model_execution, dict):
+            errors.append("provenance.model_execution must be an object or null")
+        else:
+            if not _string(model_execution.get("reported_by")):
+                errors.append("provenance.model_execution.reported_by must be a non-empty string")
+            if model_execution.get("model_called") is not None and not isinstance(model_execution.get("model_called"), bool):
+                errors.append("provenance.model_execution.model_called must be boolean or null")
+            calls = model_execution.get("model_calls")
+            if calls is not None and (not isinstance(calls, int) or isinstance(calls, bool) or calls < 0):
+                errors.append("provenance.model_execution.model_calls must be null or a non-negative integer")
     pair = provenance.get("pair")
     if pair is not None:
         if not isinstance(pair, dict):
@@ -389,17 +448,22 @@ def verify_evidence_consistency(result_path: Path) -> list[str]:
             return None
         return payload if isinstance(payload, dict) else None
 
+    before_snapshot = read_json("filesystem_before")
+    after_snapshot = read_json("filesystem_after")
     verification = read_json("verification")
     if isinstance(verification, dict):
         if verification.get("machine_verification") != result["machine_verification"]:
             errors.append("verification.json machine_verification differs from result.json")
-        before = read_json("filesystem_before")
-        after = read_json("filesystem_after")
-        if isinstance(before, dict) and isinstance(after, dict):
-            if not isinstance(before.get("files"), list) or not isinstance(after.get("files"), list):
+        if isinstance(before_snapshot, dict) and isinstance(after_snapshot, dict):
+            if not isinstance(before_snapshot.get("files"), list) or not isinstance(after_snapshot.get("files"), list):
                 errors.append("filesystem snapshots must contain a files list")
-            elif diff_filesystems(before, after) != verification.get("filesystem_diff"):
+            elif diff_filesystems(before_snapshot, after_snapshot) != verification.get("filesystem_diff"):
                 errors.append("verification.json filesystem_diff does not match before/after snapshots")
+    if (
+        "instruction" in result["artifacts"]
+        and result["artifacts"]["instruction"]["sha256"] != result["provenance"].get("instruction_sha256")
+    ):
+        errors.append("artifacts.instruction does not match provenance.instruction_sha256")
     review = read_json("review")
     if review is not None and review != result["human_review"]:
         errors.append("review.json differs from result.json human_review")
@@ -410,6 +474,41 @@ def verify_evidence_consistency(result_path: Path) -> list[str]:
         and result["human_review"]["output_sha256"] != review_output_digest(result)
     ):
         errors.append("human_review.output_sha256 does not match the frozen final response and filesystem snapshot")
+    review_snapshot = result["human_review"].get("workspace_snapshot_sha256")
+    if (
+        review_snapshot is not None
+        and isinstance(after_snapshot, dict)
+        and review_snapshot != filesystem_snapshot_sha256(after_snapshot)
+    ):
+        errors.append("human_review.workspace_snapshot_sha256 does not match filesystem-after.json")
+    review_instruction = result["human_review"].get("review_instruction_sha256")
+    if review_instruction is not None and review_instruction != result["provenance"].get("original_instruction_sha256"):
+        errors.append("human_review.review_instruction_sha256 does not match the frozen original task instruction")
+    review_rubric = result["human_review"].get("review_rubric_sha256")
+    if review_rubric is not None and review_rubric != result["provenance"].get("review_rubric_sha256"):
+        errors.append("human_review.review_rubric_sha256 does not match the frozen task rubric")
+    if "review_attachment" in result["artifacts"] or "pre_review_result" in result["artifacts"]:
+        if not {"review_attachment", "pre_review_result", "review"} <= set(result["artifacts"]):
+            errors.append("review attachment evidence requires review_attachment, pre_review_result, and review artifacts")
+        attachment = read_json("review_attachment")
+        pre_review = read_json("pre_review_result")
+        if isinstance(attachment, dict) and isinstance(pre_review, dict):
+            if attachment.get("run_id") != result["run"].get("run_id"):
+                errors.append("review-attachment.json run_id differs from result.json")
+            if attachment.get("output_sha256") != review_output_digest(result):
+                errors.append("review-attachment.json output_sha256 differs from the frozen output")
+            if attachment.get("attached_review_sha256") != result["artifacts"]["review"]["sha256"]:
+                errors.append("review-attachment.json attached_review_sha256 differs from review.json")
+            if attachment.get("pre_review_result_sha256") != result["artifacts"]["pre_review_result"]["sha256"]:
+                errors.append("review-attachment.json pre_review_result_sha256 differs from pre-review-result.json")
+            if attachment.get("original_result_sha256") != attachment.get("pre_review_result_sha256"):
+                errors.append("review-attachment.json original result digest differs from pre-review result digest")
+            if pre_review.get("run", {}).get("run_id") != result["run"].get("run_id"):
+                errors.append("pre-review-result.json run_id differs from result.json")
+            if pre_review.get("human_review", {}).get("status") != "pending":
+                errors.append("pre-review-result.json must preserve the pending-review state")
+            if review_output_digest(pre_review) != review_output_digest(result):
+                errors.append("pre-review-result.json output digest differs from the frozen output")
     resources = read_json("resources")
     if resources is not None and resources != result["resources"]:
         errors.append("resources.json differs from result.json resources")
@@ -428,6 +527,20 @@ def verify_evidence_consistency(result_path: Path) -> list[str]:
         for field in ("adapter", "execution_mode", "model", "model_version", "harness", "harness_version"):
             if field in run_manifest and run_manifest.get(field) != result["agent"].get(field):
                 errors.append(f"run-manifest.json {field} differs from result.json agent.{field}")
+        for field in (
+            "instruction_sha256",
+            "guidance_sha256",
+            "guidance_language",
+            "injection_mode",
+            "timeout_seconds",
+            "retry_policy",
+            "model_execution",
+        ):
+            if run_manifest.get(field) != result["provenance"].get(field):
+                errors.append(f"run-manifest.json {field} differs from result.json provenance.{field}")
+        for field in ("guidance_sha256", "guidance_language", "injection_mode"):
+            if run_manifest.get(field) != result["condition"].get(field):
+                errors.append(f"run-manifest.json {field} differs from result.json condition.{field}")
     return errors
 
 
@@ -508,7 +621,7 @@ def import_legacy_result(payload: dict[str, Any], source_name: str) -> list[dict
                 "reviewer": review.get("reviewer") or payload.get("reviewer"),
                 "notes": str(case.get("notes", "Legacy development review; execution evidence unavailable.")),
             },
-            "resources": {"wall_time_seconds": None, "input_tokens": None, "output_tokens": None, "retries": 0},
+            "resources": {"wall_time_seconds": None, "input_tokens": None, "output_tokens": None, "tool_calls": None, "retries": 0},
             "provenance": {
                 "task_sha256": None,
                 "result_created_by": "bench.results.import_legacy_result",

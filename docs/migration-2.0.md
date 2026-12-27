@@ -1,4 +1,4 @@
-# Migration to BioScroll 2.3.0
+# Migration to BioScroll 2.3.1
 
 ## What changes
 
@@ -48,6 +48,6 @@ The importer does not invent timestamps beyond the legacy review date, execution
 
 ## Evaluation status at migration
 
-The 2.x line is stable for packaging and regression behavior; 2.3.0 adds research-readiness controls: condition B3 (BioScroll CLI plus domain-agnostic generic reliability guidance), optional task metadata (`allowed-changes.json`, `protected-artifacts.json`, `pair-definition.json`), and a two-stage post-run human semantic review (`review prepare` / `review attach`) bound to the run id and frozen output digest. Runtime, record formats, and migration behavior are unchanged. It is not a behavior-validated release: no real task set has been supplied or frozen, and no real model rollout has been executed. `bench/study-status.json` records zero executed runs and the behavior release gate as hold.
+The 2.x line is stable for packaging and regression behavior; 2.3.0 added condition B3 (BioScroll CLI plus domain-agnostic generic reliability guidance), optional task metadata (`allowed-changes.json`, `protected-artifacts.json`, `pair-definition.json`), and a two-stage post-run human semantic review (`review prepare` / `review attach`) bound to the run id and frozen output digest. 2.3.1 corrects evaluation semantics and evidence binding: confirmed pass/fail reviews are both eligible (fail STS = 0; pending/disputed block), frozen plans carry per-condition guidance identity and execution-config checks, review packets bind task/rubric/instruction/workspace digests and preserve immutable pre-review evidence, CommandAdapter reports model/tool resource statistics via an optional sidecar, and docs/templates align with measured counts and schema 1.2. Runtime, record formats, and migration behavior are unchanged. It is not a behavior-validated release: no real task set has been supplied or frozen, and no real model rollout has been executed. `bench/study-status.json` records zero executed runs and the behavior release gate as hold.
 
 A software release can be reviewed for packaging and regression correctness while the behavior claim remains unevaluated. Do not describe this stable packaging release as having passed a behavior matrix.
