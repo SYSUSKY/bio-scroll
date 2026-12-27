@@ -11,11 +11,12 @@
     "configurations",
     "tasks",
     "condition_payload_sha256",
+    "condition_specs",
     "expected_runs",
     "thresholds"
   ],
   "properties": {
-    "schema_version": {"const": "1.1"},
+    "schema_version": {"const": "1.2"},
     "matrix_id": {"type": "string", "minLength": 1},
     "status": {"enum": ["template", "planned", "frozen", "completed"]},
     "skill_version": {"type": "string", "minLength": 1},
@@ -30,7 +31,7 @@
           "harness": {"type": "string", "minLength": 1},
           "harness_version": {"type": "string", "minLength": 1},
           "timeout_seconds": {"type": ["integer", "null"], "minimum": 1},
-          "retry_policy": {"type": "string", "minLength": 1},
+          "retry_policy": {"oneOf": [{"type": "string", "minLength": 1}, {"type": "null"}]},
           "configuration_digest": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]}
         },
         "additionalProperties": false
@@ -52,6 +53,22 @@
     "condition_payload_sha256": {
       "type": "object",
       "additionalProperties": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]}
+    },
+    "condition_specs": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["guidance_sha256", "guidance_language", "injection_mode", "guidance_chars", "guidance_tokens", "tokenizer_id"],
+        "properties": {
+          "guidance_sha256": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
+          "guidance_language": {"type": ["string", "null"], "minLength": 1},
+          "injection_mode": {"enum": ["none", "instruction_prefix", "skill_file"]},
+          "guidance_chars": {"type": ["integer", "null"], "minimum": 1},
+          "guidance_tokens": {"type": ["integer", "null"], "minimum": 0},
+          "tokenizer_id": {"type": ["string", "null"], "minLength": 1}
+        },
+        "additionalProperties": false
+      }
     },
     "expected_runs": {
       "type": "array",

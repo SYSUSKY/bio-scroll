@@ -160,7 +160,7 @@ class Bench200(unittest.TestCase):
         }
         config["configuration_digest"] = configuration_digest(config)
         return {
-            "schema_version": "1.1",
+            "schema_version": "1.2",
             "matrix_id": "offline-negative-test",
             "status": "frozen",
             "skill_version": VERSION,
@@ -173,6 +173,16 @@ class Bench200(unittest.TestCase):
                 },
             },
             "condition_payload_sha256": {condition: payload_sha256},
+            "condition_specs": {
+                condition: {
+                    "guidance_sha256": None if condition == "B0" else "b" * 64,
+                    "guidance_language": None if condition == "B0" else "zh",
+                    "injection_mode": "none" if condition == "B0" else "skill_file",
+                    "guidance_chars": None if condition == "B0" else 14475,
+                    "guidance_tokens": None,
+                    "tokenizer_id": None,
+                }
+            },
             "expected_runs": [{
                 "task_id": "software-smoke",
                 "task_revision": "1.0",
@@ -209,6 +219,17 @@ class Bench200(unittest.TestCase):
         fixture["run"]["configuration"] = "C0"
         fixture["condition"]["id"] = "F"
         fixture["condition"]["skill_sha256"] = payload_sha
+        fixture["condition"].update({
+            "guidance_sha256": "b" * 64,
+            "guidance_language": "zh",
+            "injection_mode": "skill_file",
+            "guidance_chars": 14475,
+        })
+        fixture["provenance"].update({
+            "guidance_sha256": "b" * 64,
+            "guidance_language": "zh",
+            "injection_mode": "skill_file",
+        })
         fixture["skill"]["payload_sha256"] = payload_sha
         fixture["agent"]["execution_mode"] = "real"
         fixture["agent"]["model"] = "fixture-model"

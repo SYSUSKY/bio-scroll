@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "record_type": "study_status",
-  "skill_version": "2.3.0",
+  "skill_version": "2.3.1",
   "status": "not_evaluated",
   "as_of": "2026-12-27",
   "real_model_runs_executed": 0,
@@ -11,5 +11,5 @@
     "role": "development_only"
   },
   "release_behavior_gate": "hold",
-  "notes": "Research-readiness release (2.3.0): adds condition B3 (CLI plus generic reliability guidance), optional task-package metadata (allowed-changes, protected-artifacts, pair-definition), and two-stage post-run human semantic review bound to the frozen output digest. The behavior gate is not evaluated: no real model rollout, credential, result, exclusion, or behavior pass is claimed. The bundled software-smoke task tests only the harness."
+  "notes": "Research-readiness patch (2.3.1): confirmed pass/fail human reviews are eligible (fail STS=0), pending/disputed reviews block; frozen condition_specs bind guidance digest, language, injection mode and character count; review packets are bound to task, rubric, instruction and workspace digests with immutable pre-review evidence; CommandAdapter reports structured model/tool resource statistics from an optional sidecar; plan schema 1.2 and docs/templates aligned. The behavior gate is not evaluated: no real model rollout, credential, result, exclusion, or behavior pass is claimed. The bundled software-smoke task tests only the harness."
 }

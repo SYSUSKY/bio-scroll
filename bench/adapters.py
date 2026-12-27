@@ -11,6 +11,40 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
 
+RESOURCE_SIDECAR_ENV = "BIOSCROLL_RESOURCES"
+RESOURCE_SIDECAR_NAME = ".external-resources.json"
+RESOURCE_COUNT_FIELDS = ("input_tokens", "output_tokens", "tool_calls", "retries", "model_calls")
+
+
+def read_resource_sidecar(path: Path, *, strict: bool = True) -> dict[str, Any]:
+    """Read optional adapter-reported resource statistics without inventing values.
+
+    Unknown keys are ignored. Measured quantities stay None when the adapter
+    does not report them; malformed known values raise when strict, otherwise
+    return an empty mapping for failure paths.
+    """
+    if not path.is_file():
+        return {}
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(payload, dict):
+            raise ValueError("resource sidecar must contain a JSON object")
+        stats: dict[str, Any] = {}
+        for key in RESOURCE_COUNT_FIELDS:
+            value = payload.get(key)
+            if value is not None and (not isinstance(value, int) or isinstance(value, bool) or value < 0):
+                raise ValueError(f"resource sidecar {key} must be a non-negative integer")
+            stats[key] = value
+        model_called = payload.get("model_called")
+        if model_called is not None and not isinstance(model_called, bool):
+            raise ValueError("resource sidecar model_called must be boolean")
+        stats["model_called"] = model_called
+        return stats
+    except (OSError, UnicodeError, json.JSONDecodeError, ValueError):
+        if strict:
+            raise
+        return {}
+
 
 @dataclass
 class AdapterContext:
@@ -29,6 +63,10 @@ class AdapterOutput:
     trajectory: list[dict[str, Any]]
     input_tokens: int | None = None
     output_tokens: int | None = None
+    tool_calls: int | None = None
+    retries: int | None = None
+    model_called: bool | None = None
+    model_calls: int | None = None
 
 
 class Adapter(Protocol):
@@ -42,10 +80,18 @@ class Adapter(Protocol):
 class AdapterFailure(RuntimeError):
     """Structured, secret-free diagnostics for an external adapter failure."""
 
-    def __init__(self, message: str, *, exit_code: int | None = None, stderr_sha256: str | None = None) -> None:
+    def __init__(
+        self,
+        message: str,
+        *,
+        exit_code: int | None = None,
+        stderr_sha256: str | None = None,
+        resources: dict[str, Any] | None = None,
+    ) -> None:
         super().__init__(message)
         self.exit_code = exit_code
         self.stderr_sha256 = stderr_sha256
+        self.resources = resources or {}
 
 
 class AdapterTimeout(TimeoutError):
@@ -53,6 +99,10 @@ class AdapterTimeout(TimeoutError):
 
     exit_code = None
     stderr_sha256 = None
+
+    def __init__(self, message: str, *, resources: dict[str, Any] | None = None) -> None:
+        super().__init__(message)
+        self.resources = resources or {}
 
 
 class MockAdapter:
@@ -74,6 +124,10 @@ class MockAdapter:
             ],
             input_tokens=0,
             output_tokens=0,
+            tool_calls=0,
+            retries=0,
+            model_called=False,
+            model_calls=0,
         )
 
 
@@ -114,12 +168,14 @@ class CommandAdapter:
             if name not in os.environ:
                 raise ValueError(f"requested adapter environment variable is not set: {name}")
             env[name] = os.environ[name]
+        sidecar = context.trajectory_path.with_name(RESOURCE_SIDECAR_NAME)
         env.update({
             "BIOSCROLL_WORKSPACE": str(context.workspace),
             "BIOSCROLL_INSTRUCTION": str(context.instruction_path),
             "BIOSCROLL_CONDITION": context.condition,
             "BIOSCROLL_SKILL_DIR": str(context.skill_dir) if context.skill_dir else "",
             "BIOSCROLL_TRAJECTORY": str(context.trajectory_path),
+            RESOURCE_SIDECAR_ENV: str(sidecar),
         })
         arguments = self._arguments(context)
         try:
@@ -135,7 +191,11 @@ class CommandAdapter:
                 check=False,
             )
         except subprocess.TimeoutExpired as exc:
-            raise AdapterTimeout(f"external adapter exceeded {context.timeout_seconds} seconds") from exc
+            stats = read_resource_sidecar(sidecar, strict=False)
+            raise AdapterTimeout(
+                f"external adapter exceeded {context.timeout_seconds} seconds",
+                resources=stats,
+            ) from exc
         stderr_sha256 = hashlib.sha256(completed.stderr.encode("utf-8")).hexdigest()
         trajectory = [
             {
@@ -151,11 +211,17 @@ class CommandAdapter:
             },
         ]
         if completed.returncode != 0:
+            stats = read_resource_sidecar(sidecar, strict=False)
             raise AdapterFailure(
                 f"external adapter exited with status {completed.returncode}; see trajectory stderr digest",
                 exit_code=completed.returncode,
                 stderr_sha256=stderr_sha256,
+                resources=stats,
             )
+        try:
+            stats = read_resource_sidecar(sidecar, strict=True)
+        except ValueError as exc:
+            raise AdapterFailure(f"invalid adapter resource sidecar: {exc}", exit_code=0) from exc
         if context.trajectory_path.is_file():
             for line_number, line in enumerate(context.trajectory_path.read_text(encoding="utf-8").splitlines(), 1):
                 if not line.strip():
@@ -165,17 +231,48 @@ class CommandAdapter:
                 except json.JSONDecodeError as exc:
                     raise RuntimeError(f"external trajectory line {line_number} is not valid JSON") from exc
                 trajectory.append({"event": "agent_event", "data": redact(event)})
-        return AdapterOutput(final_response=completed.stdout, trajectory=trajectory)
+        return AdapterOutput(
+            final_response=completed.stdout,
+            trajectory=trajectory,
+            input_tokens=stats.get("input_tokens"),
+            output_tokens=stats.get("output_tokens"),
+            tool_calls=stats.get("tool_calls"),
+            retries=stats.get("retries"),
+            model_called=stats.get("model_called"),
+            model_calls=stats.get("model_calls"),
+        )
 
 
 SECRET_KEY = re.compile(r"(api[_-]?key|authorization|password|secret|token|credential)", re.IGNORECASE)
+SAFE_STAT_KEYS = {
+    "input_tokens",
+    "output_tokens",
+    "token_count",
+    "token_usage",
+    "total_tokens",
+    "prompt_tokens",
+    "completion_tokens",
+    "max_tokens",
+    "tool_calls",
+    "model_calls",
+    "model_called",
+    "retries",
+}
 SECRET_VALUE = re.compile(r"(?i)(bearer\s+)[A-Za-z0-9._~+/=-]+|\bsk-[A-Za-z0-9_-]{8,}")
 
 
 def redact(value):
     """Best-effort redaction for external trajectory events; secrets stay in env."""
     if isinstance(value, dict):
-        return {key: "[REDACTED]" if SECRET_KEY.search(str(key)) else redact(item) for key, item in value.items()}
+        result = {}
+        for key, item in value.items():
+            if key in SAFE_STAT_KEYS:
+                result[key] = redact(item)
+            elif SECRET_KEY.search(str(key)):
+                result[key] = "[REDACTED]"
+            else:
+                result[key] = redact(item)
+        return result
     if isinstance(value, list):
         return [redact(item) for item in value]
     if isinstance(value, str):

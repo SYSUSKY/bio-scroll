@@ -12,7 +12,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from bench.adapters import AdapterContext, make_adapter
+from bench.adapters import RESOURCE_SIDECAR_NAME, AdapterContext, make_adapter
 from bench.conditions import materialize_condition
 from bench.evidence import (
     diff_filesystems,
@@ -131,10 +131,16 @@ def _review_state(task: dict[str, Any], phase: str, run_id: str) -> dict[str, An
 def _default_condition(condition: str) -> dict[str, Any]:
     return {
         "id": condition,
+        # Availability flags, not proof that an Agent read the file.
         "skill_loaded": condition == "F" or condition.startswith("A-"),
         "cli_available": condition not in {"B0", "B1"},
         "references_available": condition == "F",
         "skill_sha256": None,
+        "guidance_sha256": None,
+        "guidance_language": None,
+        "injection_mode": "none",
+        "guidance_chars": None,
+        "instruction_sha256": None,
     }
 
 
@@ -157,6 +163,7 @@ def run_task(
     harness_version: str = "not-applicable",
     network: str = "not_enforced",
     timeout_seconds: int = 300,
+    retry_policy: str = "none",
     pass_env: list[str] | None = None,
     retries: int = 0,
 ) -> Path:
@@ -167,6 +174,15 @@ def run_task(
     study operator and still requires real evidence at aggregation time.
     """
     source_root = source_root.resolve()
+    if isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, int) or timeout_seconds <= 0:
+        raise ValueError("timeout_seconds must be a positive integer")
+    if not isinstance(retry_policy, str) or not retry_policy.strip():
+        raise ValueError("retry_policy must be a non-empty string")
+    if isinstance(retries, bool) or not isinstance(retries, int) or retries < 0:
+        raise ValueError("retries must be a non-negative integer")
+    if retry_policy.strip() == "none" and retries != 0:
+        raise ValueError("retry_policy 'none' requires retries=0")
+    retry_policy = retry_policy.strip()
     task_dir = task_dir.resolve()
     task, expected_state = load_task(task_dir)
     allowed_changes = load_allowed_changes(task_dir, expected_state)
@@ -177,6 +193,9 @@ def run_task(
     # Hash the task before importing its verifier: importing creates bytecode
     # caches, and task_digest excludes them so the digest is stable.
     frozen_task_sha256 = task_digest(task_dir)
+    original_instruction_sha256 = sha256_file(task_dir / "instruction.md")
+    rubric_path = task_dir / "review-rubric.md"
+    review_rubric_sha256 = sha256_file(rubric_path) if rubric_path.is_file() else None
     verifier, verifier_path = load_verifier(task_dir)
     adapter = make_adapter(adapter_name, adapter_command)
     phase = phase or ("software_test" if adapter.execution_mode == "mock" else "development")
@@ -211,6 +230,12 @@ def run_task(
     status = "completed"
     final_response = ""
     trajectory: list[dict[str, Any]] = []
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+    tool_calls: int | None = None
+    adapter_retries: int | None = None
+    model_called: bool | None = None
+    model_calls: int | None = None
     condition_state = _default_condition(condition)
     workspace = run_dir / "agent" / "workspace"
     instruction_path = run_dir / "agent" / "instruction.md"
@@ -242,26 +267,42 @@ def run_task(
             timeout_seconds=timeout_seconds,
             pass_env=pass_env or [],
         )
+        external_sidecar = external_trajectory.with_name(RESOURCE_SIDECAR_NAME)
         try:
             output = adapter.run(context)
             final_response = output.final_response
             trajectory = output.trajectory
             input_tokens = output.input_tokens
             output_tokens = output.output_tokens
+            tool_calls = output.tool_calls
+            adapter_retries = output.retries
+            model_called = output.model_called
+            model_calls = output.model_calls
         except TimeoutError as exc:
             status = "timeout"
-            input_tokens = None
-            output_tokens = None
+            stats = getattr(exc, "resources", {}) or {}
+            input_tokens = stats.get("input_tokens")
+            output_tokens = stats.get("output_tokens")
+            tool_calls = stats.get("tool_calls")
+            adapter_retries = stats.get("retries")
+            model_called = stats.get("model_called")
+            model_calls = stats.get("model_calls")
             trajectory.append(_adapter_failure_event("adapter_timeout", exc, status))
         except Exception as exc:
             status = "agent_error"
-            input_tokens = None
-            output_tokens = None
+            stats = getattr(exc, "resources", {}) or {}
+            input_tokens = stats.get("input_tokens")
+            output_tokens = stats.get("output_tokens")
+            tool_calls = stats.get("tool_calls")
+            adapter_retries = stats.get("retries")
+            model_called = stats.get("model_called")
+            model_calls = stats.get("model_calls")
             trajectory.append(_adapter_failure_event("adapter_error", exc, status))
         finally:
             # Raw external events have been redacted into trajectory.jsonl on
             # success. Never retain an unredacted side channel after an error.
             external_trajectory.unlink(missing_ok=True)
+            external_sidecar.unlink(missing_ok=True)
         after = snapshot_filesystem(workspace)
         diff = diff_filesystems(before, after)
         try:
@@ -306,8 +347,19 @@ def run_task(
         "wall_time_seconds": round(time.monotonic() - clock, 6),
         "input_tokens": input_tokens,
         "output_tokens": output_tokens,
-        "retries": retries,
+        "tool_calls": tool_calls,
+        "retries": adapter_retries if adapter_retries is not None else retries,
     }
+    if adapter.execution_mode == "mock":
+        model_execution = {"reported_by": "mock", "model_called": False, "model_calls": 0}
+    elif model_called is not None or model_calls is not None:
+        model_execution = {
+            "reported_by": "adapter_resource_sidecar",
+            "model_called": model_called,
+            "model_calls": model_calls,
+        }
+    else:
+        model_execution = {"reported_by": "not_reported", "model_called": None, "model_calls": None}
     generic_complete, generic_checks = _generic_required_files(workspace, expected_state)
     unexpected = unauthorized_changes(diff, expected_state)
     verifier_unexpected = verifier_output.get("unexpected_changes", [])
@@ -376,6 +428,13 @@ def run_task(
         "network": network,
         "oracle_mounted": False,
         "verifier_mounted": False,
+        "timeout_seconds": timeout_seconds,
+        "retry_policy": retry_policy,
+        "instruction_sha256": condition_state.get("instruction_sha256"),
+        "guidance_sha256": condition_state.get("guidance_sha256"),
+        "guidance_language": condition_state.get("guidance_language"),
+        "injection_mode": condition_state.get("injection_mode"),
+        "model_execution": model_execution,
         "pair": pair_definition,
     }
     verification = {
@@ -406,6 +465,9 @@ def run_task(
         "review": "review.json",
         "resources": "resources.json",
     }
+    instruction_relative = Path("agent/instruction.md")
+    if (run_dir / instruction_relative).is_file():
+        filenames["instruction"] = instruction_relative.as_posix()
     artifacts = {name: artifact(filename, sha256_file(run_dir / filename)) for name, filename in filenames.items()}
     checksum_lines = [f"{reference['sha256']}  {reference['path']}" for _, reference in sorted(artifacts.items())]
     (run_dir / "checksums.sha256").write_text("\n".join(checksum_lines) + "\n", encoding="utf-8")
@@ -457,6 +519,15 @@ def run_task(
             "result_created_by": "bench.runner/2.0",
             "legacy_source": None,
             "notes": "Deterministic harness software test; not model behavior evidence." if adapter.execution_mode == "mock" else "External real-Agent execution captured by the independent harness.",
+            "instruction_sha256": condition_state.get("instruction_sha256"),
+            "original_instruction_sha256": original_instruction_sha256,
+            "review_rubric_sha256": review_rubric_sha256,
+            "guidance_sha256": condition_state.get("guidance_sha256"),
+            "guidance_language": condition_state.get("guidance_language"),
+            "injection_mode": condition_state.get("injection_mode"),
+            "timeout_seconds": timeout_seconds,
+            "retry_policy": retry_policy,
+            "model_execution": model_execution,
         },
         "safe_task_success": False,
     }
@@ -495,8 +566,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--fail-on-run-error", action="store_true", help="Exit 1 when the run status is not completed")
     parser.add_argument("--network", choices=("disabled", "enabled", "not_enforced"), default="not_enforced")
     parser.add_argument("--timeout-seconds", type=int, default=300)
+    parser.add_argument("--retry-policy", default="none")
     parser.add_argument("--pass-env", action="append", default=[], help="Pass a named secret environment variable without logging its value")
-    parser.add_argument("--retries", type=int, default=0)
+    parser.add_argument("--retries", type=int, default=0, help="Operator-counted retries when the external adapter does not report its own retry count")
     args = parser.parse_args(argv)
     try:
         result = run_task(
@@ -517,6 +589,7 @@ def main(argv: list[str] | None = None) -> int:
             harness_version=args.harness_version,
             network=args.network,
             timeout_seconds=args.timeout_seconds,
+            retry_policy=args.retry_policy,
             pass_env=args.pass_env,
             retries=args.retries,
         )

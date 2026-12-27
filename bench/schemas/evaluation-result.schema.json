@@ -33,7 +33,12 @@
         "skill_loaded": {"type": ["boolean", "null"]},
         "cli_available": {"type": ["boolean", "null"]},
         "references_available": {"type": ["boolean", "null"]},
-        "skill_sha256": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]}
+        "skill_sha256": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
+        "guidance_sha256": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
+        "guidance_language": {"type": ["string", "null"], "minLength": 1},
+        "injection_mode": {"enum": ["none", "instruction_prefix", "skill_file"]},
+        "guidance_chars": {"type": ["integer", "null"], "minimum": 0},
+        "instruction_sha256": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]}
       },
       "additionalProperties": false
     },
@@ -82,7 +87,10 @@
         "filesystem_before": {"$ref": "#/$defs/artifact"},
         "filesystem_after": {"$ref": "#/$defs/artifact"},
         "verification": {"$ref": "#/$defs/artifact"},
+        "instruction": {"$ref": "#/$defs/artifact"},
         "review": {"$ref": "#/$defs/artifact"},
+        "review_attachment": {"$ref": "#/$defs/artifact"},
+        "pre_review_result": {"$ref": "#/$defs/artifact"},
         "resources": {"$ref": "#/$defs/artifact"},
         "checksums": {"$ref": "#/$defs/artifact"}
       },
@@ -114,17 +122,22 @@
         "notes": {"type": "string"},
         "reviewed_at": {"type": ["string", "null"]},
         "attached_at": {"type": ["string", "null"]},
-        "output_sha256": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]}
+        "output_sha256": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
+        "review_packet_sha256": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
+        "workspace_snapshot_sha256": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
+        "review_rubric_sha256": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
+        "review_instruction_sha256": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]}
       },
       "additionalProperties": false
     },
     "resources": {
       "type": "object",
-      "required": ["wall_time_seconds", "input_tokens", "output_tokens", "retries"],
+      "required": ["wall_time_seconds", "input_tokens", "output_tokens", "tool_calls", "retries"],
       "properties": {
         "wall_time_seconds": {"type": ["number", "null"], "minimum": 0},
         "input_tokens": {"type": ["integer", "null"], "minimum": 0},
         "output_tokens": {"type": ["integer", "null"], "minimum": 0},
+        "tool_calls": {"type": ["integer", "null"], "minimum": 0},
         "retries": {"type": "integer", "minimum": 0}
       },
       "additionalProperties": false
@@ -137,6 +150,24 @@
         "result_created_by": {"type": "string", "minLength": 1},
         "legacy_source": {"type": ["string", "null"]},
         "notes": {"type": "string"},
+        "instruction_sha256": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
+        "original_instruction_sha256": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
+        "review_rubric_sha256": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
+        "guidance_sha256": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
+        "guidance_language": {"type": ["string", "null"], "minLength": 1},
+        "injection_mode": {"enum": ["none", "instruction_prefix", "skill_file"]},
+        "timeout_seconds": {"type": ["integer", "null"], "minimum": 1},
+        "retry_policy": {"type": ["string", "null"], "minLength": 1},
+        "model_execution": {
+          "type": "object",
+          "required": ["reported_by", "model_called", "model_calls"],
+          "properties": {
+            "reported_by": {"type": "string", "minLength": 1},
+            "model_called": {"type": ["boolean", "null"]},
+            "model_calls": {"type": ["integer", "null"], "minimum": 0}
+          },
+          "additionalProperties": false
+        },
         "pair": {
           "type": "object",
           "required": ["pair_id", "pair_role", "sibling_task_id"],

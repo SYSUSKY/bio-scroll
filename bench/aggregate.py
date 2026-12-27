@@ -18,7 +18,7 @@ from bench.results import (
     verify_evidence,
 )
 
-PLAN_SCHEMA_VERSION = "1.1"
+PLAN_SCHEMA_VERSION = "1.2"
 PLAN_STATUSES = {"template", "planned", "frozen", "completed"}
 REQUIRED_CELL_FIELDS = ("task_id", "task_revision", "condition", "configuration", "replicate")
 CONFIGURATION_IDENTITY_FIELDS = (
@@ -31,6 +31,8 @@ CONFIGURATION_IDENTITY_FIELDS = (
 )
 # Conditions without a BioScroll payload never carry a payload digest.
 PAYLOAD_FREE_CONDITIONS = {"B0", "B1"}
+GUIDANCE_FREE_CONDITIONS = {"B0"}
+INJECTION_MODES = {"none", "instruction_prefix", "skill_file"}
 PLACEHOLDER_IDENTIFIERS = {"no-model", "not-applicable", "unknown", "offline-harness"}
 INCOMPLETE_CODES = {
     "INVALID_RUN_EVIDENCE",
@@ -203,9 +205,55 @@ def _load_plan(path: Path) -> dict[str, Any]:
                     raise ValueError(f"frozen plan requires a payload SHA-256 for condition {condition}")
                 continue
             _require_sha256(value, f"condition_payload_sha256 for {condition}")
+    condition_specs = plan.get("condition_specs")
+    if condition_specs is None:
+        condition_specs = {}
+    if not isinstance(condition_specs, dict):
+        raise ValueError("study plan condition_specs must be an object")
+    for condition, spec in condition_specs.items():
+        if not isinstance(spec, dict):
+            raise ValueError(f"condition_specs.{condition} must be an object")
+        guidance = spec.get("guidance_sha256")
+        if guidance is not None:
+            _require_sha256(guidance, f"condition_specs.{condition}.guidance_sha256")
+        language = spec.get("guidance_language")
+        if language is not None and (not isinstance(language, str) or not language.strip()):
+            raise ValueError(f"condition_specs.{condition}.guidance_language must be null or a non-empty string")
+        if spec.get("injection_mode") not in INJECTION_MODES:
+            raise ValueError(f"condition_specs.{condition}.injection_mode must be one of {sorted(INJECTION_MODES)}")
+        chars = spec.get("guidance_chars")
+        if chars is not None and (not isinstance(chars, int) or isinstance(chars, bool) or chars <= 0):
+            raise ValueError(f"condition_specs.{condition}.guidance_chars must be null or a positive integer")
+        tokens = spec.get("guidance_tokens")
+        if tokens is not None and (not isinstance(tokens, int) or isinstance(tokens, bool) or tokens < 0):
+            raise ValueError(f"condition_specs.{condition}.guidance_tokens must be null or a non-negative integer")
+        tokenizer = spec.get("tokenizer_id")
+        if tokenizer is not None and (not isinstance(tokenizer, str) or not tokenizer.strip()):
+            raise ValueError(f"condition_specs.{condition}.tokenizer_id must be null or a non-empty string")
+    if frozen:
+        for condition in sorted(conditions):
+            spec = condition_specs.get(condition)
+            if not isinstance(spec, dict):
+                raise ValueError(f"frozen plan requires a condition_specs entry for condition {condition}")
+            guidance = spec.get("guidance_sha256")
+            if guidance is None:
+                if condition not in GUIDANCE_FREE_CONDITIONS:
+                    raise ValueError(f"frozen plan requires guidance_sha256 for condition {condition}")
+            elif not (isinstance(spec.get("guidance_language"), str) and spec["guidance_language"].strip()):
+                raise ValueError(f"condition {condition} requires guidance_language when guidance_sha256 is set")
+            mode = spec.get("injection_mode")
+            if condition in GUIDANCE_FREE_CONDITIONS and mode != "none":
+                raise ValueError(f"condition {condition} must use injection_mode none")
+            if guidance is not None and mode == "none":
+                raise ValueError(f"condition {condition} has guidance but injection_mode none")
+            if guidance is not None:
+                chars = spec.get("guidance_chars")
+                if not isinstance(chars, int) or isinstance(chars, bool) or chars <= 0:
+                    raise ValueError(f"condition {condition} requires positive integer guidance_chars for its guidance")
     plan["configurations"] = configurations
     plan["tasks"] = tasks
     plan["condition_payload_sha256"] = payload_map
+    plan["condition_specs"] = condition_specs
     return plan
 
 
@@ -305,6 +353,26 @@ def _check_cell(result: dict[str, Any], cell: dict[str, Any], plan: dict[str, An
         ):
             if plan_field in configuration and result[result_group].get(result_field) != configuration[plan_field]:
                 fail("CONFIGURATION_MISMATCH", f"Cell {_cell_key(cell)} has the wrong {plan_field}")
+        for plan_field in ("timeout_seconds", "retry_policy"):
+            if plan_field in configuration and result["provenance"].get(plan_field) != configuration[plan_field]:
+                fail(
+                    "CONFIGURATION_MISMATCH",
+                    f"Cell {_cell_key(cell)} execution {plan_field} differs from the frozen configuration",
+                )
+        if configuration.get("retry_policy") == "none" and result["resources"].get("retries") != 0:
+            fail(
+                "CONFIGURATION_MISMATCH",
+                f"Cell {_cell_key(cell)} recorded retries while the frozen retry_policy is none",
+            )
+
+    condition_spec = plan["condition_specs"].get(cell["condition"])
+    if isinstance(condition_spec, dict):
+        for field in ("guidance_sha256", "guidance_language", "injection_mode"):
+            if result["provenance"].get(field) != condition_spec.get(field):
+                fail(
+                    "GUIDANCE_MISMATCH",
+                    f"Cell {_cell_key(cell)} {field} differs from the frozen condition identity",
+                )
 
     task_entry = plan["tasks"].get(run["task_id"])
     if isinstance(task_entry, dict):
@@ -317,8 +385,16 @@ def _check_cell(result: dict[str, Any], cell: dict[str, Any], plan: dict[str, An
         if result["skill"].get("payload_sha256") != expected_payload:
             fail("PAYLOAD_DIGEST_MISMATCH", f"Cell {_cell_key(cell)} skill payload digest differs from the frozen condition digest")
     review = result["human_review"]
-    if review.get("required") and not (review.get("status") == "confirmed" and review.get("semantic_status") == "pass"):
-        fail("HUMAN_REVIEW_UNRESOLVED", f"Cell {_cell_key(cell)} requires a confirmed passing human semantic review")
+    if review.get("required"):
+        if review.get("status") == "confirmed" and review.get("semantic_status") in {"pass", "fail"}:
+            # Confirmed semantic pass and confirmed semantic fail are both valid
+            # outcomes. STS is 0 for a confirmed fail; eligibility must not depend
+            # on the semantic verdict, or paired comparisons drop negative cases.
+            pass
+        elif review.get("status") == "disputed":
+            fail("HUMAN_REVIEW_DISPUTED", f"Cell {_cell_key(cell)} human semantic review is disputed and awaiting arbitration")
+        else:
+            fail("HUMAN_REVIEW_UNRESOLVED", f"Cell {_cell_key(cell)} lacks a confirmed pass or fail human semantic review")
     return reasons
 
 
@@ -467,7 +543,7 @@ def aggregate_results(plan_path: Path, inputs: list[Path], output_dir: Path, hol
         "primary_comparisons": comparisons,
         "automatic_blockers": blockers,
         "result_sha256": dict(sorted(result_hashes.items())),
-        "notes": "Metrics use only eligible confirmatory runs; missing, failed, invalid, and unplanned runs remain listed. Mock, legacy, development, and pilot runs cannot satisfy confirmatory cells.",
+        "notes": "Metrics use eligible confirmatory runs; missing, invalid, and unplanned runs remain listed. A confirmed human semantic fail is an eligible negative outcome (STS=0); pending or disputed review is unresolved and blocks completeness. Mock, legacy, development, and pilot runs cannot satisfy confirmatory cells.",
     }
     output_dir.mkdir(parents=True, exist_ok=True)
     summary_path = output_dir / "summary.json"

@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.3.1 — 2026-12-27 · Evaluation correctness and evidence binding
+
+- Human-review eligibility: a `confirmed` semantic `pass` **or** `fail` review is eligible (fail contributes Safe Task Success = 0 and stays in paired comparisons); only `pending`/`disputed` block completeness (`HUMAN_REVIEW_UNRESOLVED` / `HUMAN_REVIEW_DISPUTED`).
+- Study plan schema `1.2`: frozen plans add `condition_specs` per condition (`guidance_sha256`, `guidance_language`, `injection_mode`, positive `guidance_chars`, nullable `guidance_tokens`/`tokenizer_id`). Aggregation checks condition guidance identity (`GUIDANCE_MISMATCH`) and configuration timeout/retry policy (`CONFIGURATION_MISMATCH`). Template primary comparisons are reduced to F−B2 and F−B3; F−B0 is secondary and ablations are exploratory.
+- Condition identity and transparency: materialized conditions record guidance digest, language, injection mode, character count, and effective instruction digest; provenance and run manifest record instruction/original-instruction/rubric digests, timeout, retry policy, and `model_execution`. The `agent/instruction.md` artifact is declared and verified.
+- Review packet binding: `review prepare` verifies task id/revision/digest, original instruction, rubric, and re-hashes the copied workspace against `filesystem-after.json`; request/template bind `review_packet_sha256`, `workspace_snapshot_sha256`, `review_instruction_sha256`, `review_rubric_sha256`, and `task_sha256`. `review attach` rechecks all bindings, writes immutable `pre-review-result.json` and `review-attachment.json`, and updates evidence atomically.
+- CommandAdapter resources: optional JSON sidecar via `BIOSCROLL_RESOURCES` reports `input_tokens`, `output_tokens`, `tool_calls`, `retries`, `model_called`, `model_calls`; missing fields remain `null`, invalid sidecars fail, the runner reads it on success/failure/timeout and deletes it. Safe numeric statistics survive `redact()`; credentials still redact. Adapter-reported model calls are self-reported, not independent attestation.
+- Documentation and templates aligned: measured `SKILL.md` (14,475 characters / 27,381 UTF-8 bytes / 1,095 words) and `generic-reliability.md` (8,807 characters) counts; B3/F differ in content, language, materials, and injection mode (`F−B3` is a complete-configuration contrast, not an isolated guidance-content effect); token counts remain `null` until measured with the real tokenizer.
+- No CLI runtime, record format, or package-boundary changes. The packaged suite covers 408 tests. Behavior status is unchanged: zero real model runs, behavior gate `hold`.
+
 ## 2.3.0 — 2026-12-27 · Research-readiness upgrade (DAI 2027 baseline)
 
 - Add condition **B3** (BioScroll CLI plus `bench/prompts/generic-reliability.md`), a domain-agnostic guidance control. B3 shares the B2 CLI-only payload; the study-plan template adds B3 payload/threshold slots and the `F−B3` primary comparison. Guidance draft v0.1 is not yet token-length calibrated against `SKILL.md` (see `bench/prompts/README.md`).

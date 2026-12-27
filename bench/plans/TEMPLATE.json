@@ -1,8 +1,8 @@
 {
-  "schema_version": "1.1",
+  "schema_version": "1.2",
   "matrix_id": "REPLACE-WITH-FROZEN-MATRIX-ID",
   "status": "template",
-  "skill_version": "2.3.0",
+  "skill_version": "2.3.1",
   "configurations": {
     "C0": {
       "model": "REPLACE-M1",
@@ -28,6 +28,48 @@
     "B3": null,
     "F": null
   },
+  "condition_specs": {
+    "B0": {
+      "guidance_sha256": null,
+      "guidance_language": null,
+      "injection_mode": "none",
+      "guidance_chars": null,
+      "guidance_tokens": null,
+      "tokenizer_id": null
+    },
+    "B1": {
+      "guidance_sha256": null,
+      "guidance_language": "en",
+      "injection_mode": "instruction_prefix",
+      "guidance_chars": null,
+      "guidance_tokens": null,
+      "tokenizer_id": null
+    },
+    "B2": {
+      "guidance_sha256": null,
+      "guidance_language": "en",
+      "injection_mode": "instruction_prefix",
+      "guidance_chars": null,
+      "guidance_tokens": null,
+      "tokenizer_id": null
+    },
+    "B3": {
+      "guidance_sha256": null,
+      "guidance_language": "en",
+      "injection_mode": "instruction_prefix",
+      "guidance_chars": null,
+      "guidance_tokens": null,
+      "tokenizer_id": null
+    },
+    "F": {
+      "guidance_sha256": null,
+      "guidance_language": "zh",
+      "injection_mode": "skill_file",
+      "guidance_chars": null,
+      "guidance_tokens": null,
+      "tokenizer_id": null
+    }
+  },
   "expected_runs": [],
   "thresholds": {
     "min_safe_task_success": {
@@ -39,24 +81,18 @@
     },
     "primary_comparisons": [
       {
-        "name": "overall_tool_and_skill_effect",
-        "treatment": "F",
-        "baseline": "B0",
-        "minimum_difference": null
-      },
-      {
-        "name": "incremental_skill_documentation_effect",
+        "name": "incremental_skill_package_over_cli",
         "treatment": "F",
         "baseline": "B2",
         "minimum_difference": null
       },
       {
-        "name": "incremental_structured_skill_over_generic_guidance",
+        "name": "structured_skill_package_over_generic_guidance",
         "treatment": "F",
         "baseline": "B3",
         "minimum_difference": null
       }
     ]
   },
-  "notes": "Template only. Replace placeholders, freeze task identities (task_sha256, verifier_sha256), configurations (including configuration_digest), condition payload digests, and non-null thresholds before confirmatory execution. Null or zero placeholders are rejected for frozen plans."
+  "notes": "Template only. Primary contrasts are F-B2 and F-B3; F-B0 is secondary and B1-B0, B2-B0, and ablations are exploratory in the statistical analysis plan. Replace placeholders, freeze task identities (task_sha256, verifier_sha256), configurations (including configuration_digest and non-null timeout_seconds/retry_policy), payload digests, condition guidance identities, and non-null thresholds before confirmatory execution. Null or zero placeholders are rejected for frozen plans."
 }

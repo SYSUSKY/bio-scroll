@@ -249,7 +249,8 @@ tests/test_agent_payload_200.py
 tests/test_bench_200.py
 tests/test_bench_226.py
 tests/test_bench_230.py
+tests/test_bench_231.py
 tests/test_migration_200.py
 tests/test_review_230.py
 tests/test_taskmeta_230.py
-evals/results/pack-validation-2.3.0.json
+evals/results/pack-validation-2.3.1.json
