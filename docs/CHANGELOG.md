@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.3.0 — 2026-12-27 · Research-readiness upgrade (DAI 2027 baseline)
+
+- Add condition **B3** (BioScroll CLI plus `bench/prompts/generic-reliability.md`), a domain-agnostic guidance control. B3 shares the B2 CLI-only payload; the study-plan template adds B3 payload/threshold slots and the `F−B3` primary comparison. Guidance draft v0.1 is not yet token-length calibrated against `SKILL.md` (see `bench/prompts/README.md`).
+- Add optional task-package metadata covered by `task_digest`: `allowed-changes.json` (authoritative; must agree with `expected-state.json`), `protected-artifacts.json` (modified/removed protected files fail closed as `protected:<kind>:<path>`), and `pair-definition.json` (recorded in `provenance.pair` and `run-manifest.json`).
+- Replace the run-time `--review` option with two-stage post-run human review: `review prepare` writes a blinded packet bound to `run_id` and `output_sha256`; `review attach` validates the binding and updates `review.json`, `result.json`, and `checksums.sha256` without rerunning a model. Confirmed/disputed reviews require `output_sha256` and `reviewed_at`; evidence verification rechecks the digest.
+- Evaluation Result Schema 2.0 gains optional `human_review.reviewed_at`, `human_review.attached_at`, `human_review.output_sha256`, and `provenance.pair` fields; legacy imports and pending/mock results remain valid.
+- Update `docs/evaluation-2.0.md` with task metadata, the blinded review workflow, and B3 attribution notes; version metadata, templates, study status, package boundary, migration note, and the pack-validation snapshot move to 2.3.0.
+- No CLI runtime, record format, or package-boundary changes. The packaged suite covers 395 tests. Behavior status is unchanged: `bench/study-status.json` remains `not_evaluated`, with the behavior gate `hold`.
+
 ## 2.2.6 — 2026-12-27 · Bench integrity upgrade
 
 - Study plan schema is now `1.1`: unfilled fields are `null` placeholders; `configurations` require model/model-version/harness/harness-version/timeout/retry-policy plus `configuration_digest`; `tasks` require `task_revision`, `task_sha256`, `verifier_sha256`; `condition_payload_sha256` records the payload digest per condition; frozen plans reject `null`/`0.0` thresholds, placeholder identities, and missing identity entries.

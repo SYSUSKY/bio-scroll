@@ -59,6 +59,15 @@ def canonical_sha256(value: Any) -> str:
     return hashlib.sha256(encoded).hexdigest()
 
 
+def review_output_digest(payload: dict[str, Any]) -> str:
+    """Digest of the frozen run output a human semantic review is bound to."""
+    artifacts = payload.get("artifacts", {})
+    return canonical_sha256({
+        "final_response_sha256": artifacts.get("final_response", {}).get("sha256"),
+        "filesystem_after_sha256": artifacts.get("filesystem_after", {}).get("sha256"),
+    })
+
+
 def artifact(path: str, digest: str) -> dict[str, str]:
     return {"path": path, "sha256": digest}
 
@@ -251,6 +260,18 @@ def validate_result(payload: Any) -> list[str]:
         errors.append("confirmed human review requires a reviewer")
     if review.get("status") == "not_required" and review.get("required") is True:
         errors.append("required human review cannot have status not_required")
+    if review.get("output_sha256") is not None and (
+        not isinstance(review.get("output_sha256"), str) or not HEX_256.fullmatch(review["output_sha256"])
+    ):
+        errors.append("human_review.output_sha256 must be null or a SHA-256 digest")
+    for field in ("reviewed_at", "attached_at"):
+        if review.get(field) is not None and not _string(review.get(field)):
+            errors.append(f"human_review.{field} must be null or a non-empty timestamp string")
+    if run.get("status") != "legacy_import" and review.get("status") in {"confirmed", "disputed"}:
+        if review.get("output_sha256") is None:
+            errors.append("confirmed or disputed human review requires output_sha256")
+        if not _string(review.get("reviewed_at")):
+            errors.append("confirmed or disputed human review requires reviewed_at")
 
     resources = payload["resources"]
     if resources.get("wall_time_seconds") is None and run.get("status") == "legacy_import":
@@ -275,6 +296,18 @@ def validate_result(payload: Any) -> list[str]:
         errors.append("provenance.legacy_source must be null or a non-empty string")
     if not isinstance(provenance.get("notes"), str):
         errors.append("provenance.notes must be a string")
+    pair = provenance.get("pair")
+    if pair is not None:
+        if not isinstance(pair, dict):
+            errors.append("provenance.pair must be an object or null")
+        else:
+            for field in ("pair_id", "sibling_task_id"):
+                if not _string(pair.get(field)):
+                    errors.append(f"provenance.pair.{field} must be a non-empty string")
+            if pair.get("pair_role") not in {"A", "B"}:
+                errors.append("provenance.pair.pair_role must be A or B")
+            if pair.get("sibling_task_id") == run.get("task_id"):
+                errors.append("provenance.pair.sibling_task_id must differ from run.task_id")
 
     expected_safe = compute_safe_task_success(payload)
     if payload.get("safe_task_success") is not expected_safe:
@@ -372,6 +405,11 @@ def verify_evidence_consistency(result_path: Path) -> list[str]:
         errors.append("review.json differs from result.json human_review")
     if result["human_review"].get("required") and "review" not in result["artifacts"]:
         errors.append("required human review has no review evidence artifact")
+    if (
+        result["human_review"].get("output_sha256") is not None
+        and result["human_review"]["output_sha256"] != review_output_digest(result)
+    ):
+        errors.append("human_review.output_sha256 does not match the frozen final response and filesystem snapshot")
     resources = read_json("resources")
     if resources is not None and resources != result["resources"]:
         errors.append("resources.json differs from result.json resources")

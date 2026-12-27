@@ -1,4 +1,4 @@
-# Migration to BioScroll 2.2.6
+# Migration to BioScroll 2.3.0
 
 ## What changes
 
@@ -48,6 +48,6 @@ The importer does not invent timestamps beyond the legacy review date, execution
 
 ## Evaluation status at migration
 
-The 2.x line is stable for packaging and regression behavior; 2.2.6 brings the planned bench-integrity work forward: study plan schema 1.1 with frozen identity digests and non-null thresholds, evidence content consistency checks, eligible/invalid run separation, cache-free task digests, shared payload digests, and structured adapter failure diagnostics. Runtime, record formats, and migration behavior are unchanged. It is not a behavior-validated release: no real task set has been supplied or frozen, and no real model rollout has been executed. `bench/study-status.json` records zero executed runs and the behavior release gate as hold.
+The 2.x line is stable for packaging and regression behavior; 2.3.0 adds research-readiness controls: condition B3 (BioScroll CLI plus domain-agnostic generic reliability guidance), optional task metadata (`allowed-changes.json`, `protected-artifacts.json`, `pair-definition.json`), and a two-stage post-run human semantic review (`review prepare` / `review attach`) bound to the run id and frozen output digest. Runtime, record formats, and migration behavior are unchanged. It is not a behavior-validated release: no real task set has been supplied or frozen, and no real model rollout has been executed. `bench/study-status.json` records zero executed runs and the behavior release gate as hold.
 
 A software release can be reviewed for packaging and regression correctness while the behavior claim remains unevaluated. Do not describe this stable packaging release as having passed a behavior matrix.

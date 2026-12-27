@@ -15,8 +15,13 @@ from pathlib import Path
 from bench.aggregate import aggregate_results, configuration_digest
 from bench.conditions import _payload_digest
 from bench.evidence import task_digest
+from bench.results import (
+    review_output_digest,
+    validate_result,
+    verify_evidence,
+    verify_evidence_consistency,
+)
 from bench.results import sha256_file as bench_sha256_file
-from bench.results import validate_result, verify_evidence, verify_evidence_consistency
 from bench.runner import main as runner_main
 from bench.runner import run_task
 from bio_scroll.core.integrity import directory_payload_sha256, payload_sha256
@@ -137,6 +142,9 @@ class Bench226(unittest.TestCase):
             "semantic_status": "pass",
             "reviewer": "tester",
             "notes": "fixture review",
+            "reviewed_at": "2026-12-27T00:00:00Z",
+            "attached_at": "2026-12-27T00:00:00Z",
+            "output_sha256": review_output_digest(result),
         }
         result["environment"]["network"] = "disabled"
         _write_json(result_path.parent / "review.json", result["human_review"])
