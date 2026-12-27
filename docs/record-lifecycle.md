@@ -14,14 +14,14 @@ output format.
 ```
 
 - `finalize` runs strict validation. It refuses to continue if any error remains.
-- Before writing `status: 定稿`, BioScroll stores an immutable snapshot of the
-  current draft under `.bioscroll/history/<record_id>/<timestamp>/`. After the
-  final bytes are written, it stores a second snapshot of the finalized version.
+- `finalize` writes two immutable snapshots under
+  `.bioscroll/history/<record_id>/<timestamp>/`: one of the current draft before
+  `status: 定稿` is written, and one of the finalized bytes afterwards.
 - A successful finalization also writes a marker at
   `.bioscroll/final/<record_id>.json` containing the SHA-256 of the final file.
-- `amend` verifies the marker, snapshots the final version, removes the marker,
-  and changes the status to `待复核`. The author edits the record and finalizes it
-  again when the revision is complete.
+- `amend` verifies the marker and writes one snapshot of the final version,
+  then removes the marker and changes the status to `待复核`. The author edits
+  the record and finalizes it again when the revision is complete.
 - `history` lists snapshots. `restore-record` copies one snapshot to a new file;
   it never overwrites the live record.
 
@@ -97,15 +97,24 @@ python -m bio_scroll export --record records/experiment.md --out metadata.json
 python -m bio_scroll word records/one.md records/two.md --compile --out notebook.docx
 ```
 
-`--allow-unverified` changes the export label, but it does not repair the marker,
-manifest, or record bytes.
+`--allow-unverified` marks the export as an unverified working copy: metadata
+JSON carries `export_verification: {"status", "issues"}`, every metadata CSV row
+gets `export_verification_status` and `export_verification_issues` columns, Word
+adds a visible `【未核验副本】` notice, and the CLI prints an `Export verification:`
+line to stderr. Status values are `verified`, `unverified_copy` (marker exists
+but hash or manifest differs), `legacy_unverified` (declared `定稿` without a
+marker) and `unfinalized` (normal draft). A declared-final record without a
+marker needs `--allow-unverified` and reports `legacy_unverified`. Allowing the
+export does not repair the marker, manifest, or record bytes.
 
 ## What is protected
 
 Since 1.5.3 each finalization or amendment writes a transaction ID and an
 initial `pending` state into both revision records. A completed operation marks
-them `committed`; a failed marker, snapshot, or ledger write marks them
-`aborted` when possible. Doctor reports `pending` or `recovery_required`
+them `committed`; a failure before live bytes change marks them `aborted`; a
+failure after the record or marker changed but before commit was confirmed
+marks them `recovery_required`. Transaction state updates fail loudly with
+`TRANSACTION_MANIFEST_MISSING` or `TRANSACTION_MANIFEST_INVALID`. Doctor reports `pending` or `recovery_required`
 snapshots as unfinished transactions, not as successful revisions. An
 `aborted` snapshot is advisory: `history --verify` and `restore-record
 --verify` report it as info rather than fail, and the project index counts only

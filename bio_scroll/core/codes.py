@@ -67,6 +67,7 @@ PROJECT_ERROR_CODES: Final[frozenset[str]] = frozenset(
         "LEDGER_STATUS_MISMATCH",
         "MANIFEST_ALREADY_LINKED",
         "MANIFEST_CHANGED",
+        "MANIFEST_DUPLICATE_PATH",
         "MANIFEST_EMPTY",
         "MANIFEST_EXISTS",
         "MANIFEST_FORMAT",

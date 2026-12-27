@@ -141,6 +141,7 @@ def build_manifest(record: Path, out: Path) -> dict[str, object]:
         if not one_sample:
             item["notes"] = "待确认样本归属"
         entries.append(item)
+    _reject_duplicate_paths(entries, "record file list")
     _check_destination(record, out, fm, entries)
     return {"record_id": record_id, "entries": entries}
 
@@ -150,6 +151,32 @@ def _path_key(value: str) -> str:
     return os.path.normcase(os.path.normpath(value.replace("\\", "/")))
 
 
+def _duplicate_paths(entries: list[dict]) -> list[str]:
+    """Return file_path values whose normalized form appears more than once."""
+    seen: set[str] = set()
+    duplicates: list[str] = []
+    for row in entries:
+        if not isinstance(row, dict):
+            continue
+        raw = row.get("file_path")
+        if not isinstance(raw, str) or not raw.strip():
+            continue
+        key = _path_key(raw)
+        if key in seen and raw not in duplicates:
+            duplicates.append(raw)
+        seen.add(key)
+    return duplicates
+
+
+def _reject_duplicate_paths(entries: list[dict], label: str = "manifest") -> None:
+    duplicates = _duplicate_paths(entries)
+    if duplicates:
+        raise project_error(
+            "MANIFEST_DUPLICATE_PATH",
+            f"{label} has multiple entries for the same normalized path: " + ", ".join(sorted(duplicates)),
+        )
+
+
 def _merge_manual_entries(old: dict, new: dict) -> tuple[dict, int]:
     """Keep human-maintained fields for files that still exist in the record."""
     if old.get("record_id") != new.get("record_id"):
@@ -157,6 +184,8 @@ def _merge_manual_entries(old: dict, new: dict) -> tuple[dict, int]:
             "MANIFEST_ID_MISMATCH: existing manifest belongs to "
             f"{old.get('record_id', '-')}, not {new.get('record_id', '-')}"
         )
+    _reject_duplicate_paths(old.get("entries", []), "existing manifest")
+    _reject_duplicate_paths(new.get("entries", []), "candidate manifest")
     old_by_path = {
         _path_key(str(row.get("file_path", ""))): row
         for row in old.get("entries", [])
@@ -205,6 +234,8 @@ DIFF_FIELDS = (
 
 def diff_manifests(old: dict, new: dict) -> dict[str, object]:
     """Return a read-only row-level diff between two manifest documents."""
+    _reject_duplicate_paths(old.get("entries", []), "existing manifest")
+    _reject_duplicate_paths(new.get("entries", []), "candidate manifest")
     old_entries = {
         _path_key(str(row.get("file_path", ""))): row
         for row in old.get("entries", [])
@@ -426,6 +457,7 @@ def validate_manifest(data: dict, fm: dict[str, str] | None = None, *, allow_unr
     allowed = sample_ids(fm.get("sample_ids", "")) if fm is not None else []
     if not data["entries"]:
         raise ValueError("MANIFEST_EMPTY: no files found. Check filenames and quote paths containing spaces.")
+    _reject_duplicate_paths(data["entries"])
     for i, entry in enumerate(data["entries"], 1):
         if not isinstance(entry, dict) or entry.get("record_id") != owner:
             raise ValueError(f"ENTRY_ID_MISMATCH: entry {i} does not belong to {owner}")

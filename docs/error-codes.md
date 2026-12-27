@@ -95,6 +95,7 @@ it belongs to this family even though it does not use the `FINAL_` prefix.
 | `MANIFEST_READ_ERROR` | A generic manifest read error occurred. |
 | `MANIFEST_ALREADY_LINKED` | The record already links to another manifest. |
 | `MANIFEST_CHANGED` | The manifest changed; retry after reviewing the manifest. |
+| `MANIFEST_DUPLICATE_PATH` | Multiple entries resolve to the same normalized file path; resolve the ambiguity before refreshing or validating. |
 | `MANIFEST_MANUAL_CONFLICT` | Manual manifest fields conflict; review before applying the refresh. |
 | `MANIFEST_REFRESH_FINALIZED` | A finalized record cannot be refreshed; amend it first. |
 | `MANIFEST_REFRESH_TARGET` | Provide `--out` or link an existing manifest before refreshing. |

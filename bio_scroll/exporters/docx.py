@@ -345,10 +345,39 @@ def render_info_line(doc, fm: dict, cfg: dict) -> None:
     style_run(run, cfg["font_body"], cfg["size_body"])
 
 
-def render_record(doc, rec: dict, cfg: dict, page_break_before: bool = False) -> None:
+def _export_notice_text(export_status: dict) -> str:
+    status = str(export_status.get("status", ""))
+    issues = "；".join(str(item) for item in (export_status.get("issues") or []))
+    text = f"【未核验副本】导出核验状态：{status}。"
+    if issues:
+        text += f"问题：{issues}。"
+    return text + "本文件不是已核验的定稿副本，仅供审阅。"
+
+
+def _announce_export_status(export_status: dict) -> None:
+    status = str(export_status.get("status", ""))
+    if status in {"unverified_copy", "legacy_unverified"}:
+        issues = "; ".join(str(item) for item in (export_status.get("issues") or []))
+        print(f"Export verification: {status} ({issues})", file=sys.stderr)
+
+
+def _add_export_notice(doc, cfg: dict, export_status: dict) -> None:
+    status = str(export_status.get("status", ""))
+    if status not in {"unverified_copy", "legacy_unverified"}:
+        return
+    p = doc.add_paragraph()
+    run = p.add_run(_export_notice_text(export_status))
+    style_run(run, cfg["font_body"], cfg["size_body"])
+    run.bold = True
+
+
+def render_record(doc, rec: dict, cfg: dict, page_break_before: bool = False,
+                  export_status: dict | None = None) -> None:
     if page_break_before:
         doc.add_page_break()
     doc.add_heading(display_title(rec), level=1)
+    if export_status is not None:
+        _add_export_notice(doc, cfg, export_status)
     has_info_line = any(
         block[0] == "p" and "实验人：" in block[1] for block in rec["preamble"]
     )
@@ -515,8 +544,17 @@ def lookup_value(mapping: dict[str, str], label: str) -> str:
     return ""
 
 
-def fill_template(template: Path, out_path: Path, rec: dict, cfg: dict) -> None:
+def fill_template(template: Path, out_path: Path, rec: dict, cfg: dict,
+                  export_status: dict | None = None) -> None:
     doc = Document(template)
+    if export_status is not None and export_status.get("status") in {"unverified_copy", "legacy_unverified"}:
+        if doc.paragraphs:
+            notice_paragraph = doc.paragraphs[0].insert_paragraph_before()
+        else:
+            notice_paragraph = doc.add_paragraph()
+        notice_run = notice_paragraph.add_run(_export_notice_text(export_status))
+        style_run(notice_run, cfg["font_body"], cfg["size_body"])
+        notice_run.bold = True
     mapping = {k: v for k, v in build_mapping(rec).items() if v}
     for paragraph in doc.paragraphs:
         replace_in_paragraph(paragraph, mapping)
@@ -570,11 +608,12 @@ def clean_core_metadata(doc) -> None:
 
 def build_single(path: Path, out_path: Path, cfg: dict, template: Path | None,
                  *, allow_unverified: bool = False) -> None:
-    check_exportable(path, allow_unverified=allow_unverified)
+    export_status = check_exportable(path, allow_unverified=allow_unverified)
+    _announce_export_status(export_status)
     rec = parse_record(path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     if template:
-        fill_template(template, out_path, rec, cfg)
+        fill_template(template, out_path, rec, cfg, export_status=export_status)
         print(f"Generated (institutional template): {out_path}")
         return
 
@@ -585,7 +624,7 @@ def build_single(path: Path, out_path: Path, cfg: dict, template: Path | None,
     build_header(section, cfg, rec["fm"])
     build_footer(section, cfg)
     set_page_start(section, 1)
-    render_record(doc, rec, cfg)
+    render_record(doc, rec, cfg, export_status=export_status)
     enable_update_fields(doc)
     doc.core_properties.title = display_title(rec)
     doc.core_properties.author = rec["fm"].get("recorder", "")
@@ -598,10 +637,14 @@ def build_single(path: Path, out_path: Path, cfg: dict, template: Path | None,
 def build_compile(paths: list[Path], out_path: Path, cfg: dict,
                   project: str, recorder: str, notebook: str,
                   *, allow_unverified: bool = False) -> None:
+    export_statuses = []
     for path in paths:
-        check_exportable(path, allow_unverified=allow_unverified)
-    recs = [parse_record(p) for p in paths]
-    recs.sort(key=lambda r: (r["fm"].get("date", ""), r["fm"].get("record_id", "")))
+        status = check_exportable(path, allow_unverified=allow_unverified)
+        _announce_export_status(status)
+        export_statuses.append(status)
+    paired = list(zip([parse_record(p) for p in paths], export_statuses))
+    paired.sort(key=lambda item: (item[0]["fm"].get("date", ""), item[0]["fm"].get("record_id", "")))
+    recs = [rec for rec, _ in paired]
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
     doc = Document()
@@ -617,8 +660,8 @@ def build_compile(paths: list[Path], out_path: Path, cfg: dict,
     set_page_start(body_section, 1)
 
     add_toc(doc, cfg)
-    for rec in recs:
-        render_record(doc, rec, cfg, page_break_before=True)
+    for rec, status in paired:
+        render_record(doc, rec, cfg, page_break_before=True, export_status=status)
 
     enable_update_fields(doc)
     doc.core_properties.title = f"{project or 'Experiment'} notebook"

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.2.5 — 2026-12-27 · Data reliability patch
+
+- Reject manifests with two entries that normalize to the same file path (`MANIFEST_DUPLICATE_PATH`) on build, validate, refresh merge, and diff instead of silently dropping manual fields.
+- Propagate export verification status: metadata JSON gains `export_verification`, CSV rows gain `export_verification_status` / `export_verification_issues`, Word adds a `【未核验副本】` notice, and the CLI prints an `Export verification:` line. A finalized record without a marker is reported as `legacy_unverified` and requires `--allow-unverified`.
+- `staged_batch` now publishes each target without overwriting an existing file and rolls back every target created by the batch when a later publish fails.
+- Transaction state updates fail loudly when the manifest is missing or invalid; a commit failure after the record or marker changed is recorded as `recovery_required` instead of `aborted`.
+- Fix README sample wording, `CITATION.cff` release date, the evidence-validation command in `docs/evaluation-2.0.md`, and snapshot counts in `docs/record-lifecycle.md`.
+- No CLI command, record format, package-boundary, migration, or updater contract changes. The packaged suite covers 363 tests. Behavior status is unchanged: `bench/study-status.json` remains `not_evaluated`, with the behavior gate `hold`.
+
 ## 2.2.4 — 2026-12-16 · README trim
 
 - Trim both READMEs: one header link instead of four, shorter intro and FAQ, condensed feature and layout notes.

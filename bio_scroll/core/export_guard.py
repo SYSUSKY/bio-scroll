@@ -27,8 +27,13 @@ def check_exportable(path: Path, *, allow_unverified: bool = False) -> dict[str,
     marker = None
     issues: list[str] = []
 
-    if status != "定稿" or marker_path is None or not marker_path.exists():
+    if status != "定稿":
         return {"status": "unfinalized", "fm": fm, "marker": None, "issues": issues}
+    if marker_path is None or not marker_path.exists():
+        issues.append("FINAL_MARKER_MISSING: finalized record has no final marker")
+        if not allow_unverified:
+            raise ExportGuardError("; ".join(issues))
+        return {"status": "legacy_unverified", "fm": fm, "marker": None, "issues": issues}
 
     marker = read_final_marker(record, rid)
     if str(marker.get("record_id", "")) != rid:
