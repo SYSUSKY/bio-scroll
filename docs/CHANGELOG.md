@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.2.6 — 2026-12-27 · Bench integrity upgrade
+
+- Study plan schema is now `1.1`: unfilled fields are `null` placeholders; `configurations` require model/model-version/harness/harness-version/timeout/retry-policy plus `configuration_digest`; `tasks` require `task_revision`, `task_sha256`, `verifier_sha256`; `condition_payload_sha256` records the payload digest per condition; frozen plans reject `null`/`0.0` thresholds, placeholder identities, and missing identity entries.
+- `verify_evidence` adds content consistency checks across `verification.json`, `review.json`, `resources.json`, `run-manifest.json`, and before/after filesystem snapshots; `human_review.run_id` binds review evidence to the run.
+- Aggregation separates submitted, eligible, invalid, missing, and unplanned runs; metrics use eligible confirmatory runs only, while invalid and missing cells stay in the denominator and are listed in `summary.json`.
+- `task_digest` is computed before the verifier import and excludes `__pycache__`/`.pyc`/`.pyo`; release build, conditions, and bench now share one canonical payload digest (`bio_scroll.core.integrity`).
+- External adapter failures record structured diagnostics in `trajectory.jsonl` (`exit_code`, `stderr_sha256`, `error_type`, `execution_status`, `failure_stage`); the CLI prints the real run status and supports `--fail-on-run-error`.
+- `docs/evaluation-2.0.md` documents the plan fields, eligibility rules, and the interpretation limits of ablation conditions.
+- No CLI runtime, record format, package-boundary, or migration contract changes. The packaged suite covers 379 tests. Behavior status is unchanged: `bench/study-status.json` remains `not_evaluated`, with the behavior gate `hold`.
+
 ## 2.2.5 — 2026-12-27 · Data reliability patch
 
 - Reject manifests with two entries that normalize to the same file path (`MANIFEST_DUPLICATE_PATH`) on build, validate, refresh merge, and diff instead of silently dropping manual fields.

@@ -18,6 +18,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 
+from bio_scroll.core.integrity import payload_sha256
 from bio_scroll.core.paths import SKILL_DIR as SOURCE_ROOT
 from bio_scroll.release import json_check, links
 
@@ -249,7 +250,7 @@ def write_agent_payload_manifest(root: Path) -> Path:
         "schema_version": "1.0",
         "package_type": "minimal-agent",
         "skill_version": (root / "VERSION").read_text(encoding="utf-8").strip(),
-        "payload_sha256": hashlib.sha256(json.dumps(identity, separators=(",", ":")).encode("utf-8")).hexdigest(),
+        "payload_sha256": payload_sha256(identity),
         "file_count": len(entries),
         "files": entries,
         "excluded_categories": ["tests", "evals", "bench", "benchmarks", "oracle", "verifier", "development caches"],
@@ -307,7 +308,7 @@ def validate_agent_payload(root: Path) -> list[str]:
     if manifest.get("file_count") != len(entries):
         errors.append("agent payload file_count does not match files")
     identity = [{"path": entry["path"], "sha256": entry.get("sha256")} for entry in entries]
-    digest = hashlib.sha256(json.dumps(identity, separators=(",", ":")).encode("utf-8")).hexdigest()
+    digest = payload_sha256(identity)
     if manifest.get("payload_sha256") != digest:
         errors.append("agent payload_sha256 does not match its file entries")
     return errors

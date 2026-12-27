@@ -10,6 +10,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from bench.evidence import diff_filesystems
+
 SCHEMA_VERSION = "2.0"
 TOP_LEVEL_FIELDS = (
     "schema_version",
@@ -163,6 +165,10 @@ def validate_result(payload: Any) -> list[str]:
     for field in ("name", "model", "model_version", "harness", "adapter"):
         if not _string(agent.get(field)):
             errors.append(f"agent.{field} must be a non-empty string")
+    if "harness_version" in agent and not _string(agent.get("harness_version")):
+        errors.append("agent.harness_version must be a non-empty string")
+    if run.get("phase") == "confirmatory" and not _string(agent.get("harness_version")):
+        errors.append("confirmatory runs require agent.harness_version")
     if agent.get("execution_mode") not in EXECUTION_MODES:
         errors.append(f"agent.execution_mode must be one of {sorted(EXECUTION_MODES)}")
     if run.get("phase") == "software_test" and agent.get("execution_mode") != "mock":
@@ -183,6 +189,8 @@ def validate_result(payload: Any) -> list[str]:
         not isinstance(skill.get("payload_sha256"), str) or not HEX_256.fullmatch(skill["payload_sha256"])
     ):
         errors.append("skill.payload_sha256 must be null or a SHA-256 digest")
+    if run.get("status") != "legacy_import" and condition.get("skill_sha256") != skill.get("payload_sha256"):
+        errors.append("condition.skill_sha256 must equal skill.payload_sha256")
 
     environment = payload["environment"]
     for field in ("os", "python", "network"):
@@ -227,6 +235,8 @@ def validate_result(payload: Any) -> list[str]:
         errors.append("machine_verification.verifier_sha256 must be a SHA-256 digest, or null for legacy imports")
 
     review = payload["human_review"]
+    if review.get("run_id") is not None and review.get("run_id") != run.get("run_id"):
+        errors.append("human_review.run_id must match run.run_id")
     if not isinstance(review.get("required"), bool):
         errors.append("human_review.required must be boolean")
     if review.get("status") not in REVIEW_STATUSES:
@@ -316,6 +326,70 @@ def verify_evidence(result_path: Path) -> list[str]:
             continue
         if checksum_entries.get(reference["path"]) != reference["sha256"]:
             errors.append(f"checksums.sha256 does not cover artifacts.{name}")
+    if not errors:
+        errors.extend(verify_evidence_consistency(result_path))
+    return errors
+
+
+def verify_evidence_consistency(result_path: Path) -> list[str]:
+    """Check that evidence files agree with the fields duplicated in result.json."""
+    errors: list[str] = []
+    try:
+        result = load_result(result_path)
+    except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as exc:
+        return [str(exc)]
+    if result["run"].get("status") == "legacy_import":
+        return errors
+    root = Path(result_path).parent.resolve()
+
+    def read_json(name: str) -> dict[str, Any] | None:
+        reference = result["artifacts"].get(name)
+        if not isinstance(reference, dict):
+            return None
+        path = (root / reference["path"]).resolve()
+        if root not in path.parents or not path.is_file():
+            return None
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, json.JSONDecodeError):
+            errors.append(f"artifacts.{name}: evidence file is not valid JSON")
+            return None
+        return payload if isinstance(payload, dict) else None
+
+    verification = read_json("verification")
+    if isinstance(verification, dict):
+        if verification.get("machine_verification") != result["machine_verification"]:
+            errors.append("verification.json machine_verification differs from result.json")
+        before = read_json("filesystem_before")
+        after = read_json("filesystem_after")
+        if isinstance(before, dict) and isinstance(after, dict):
+            if not isinstance(before.get("files"), list) or not isinstance(after.get("files"), list):
+                errors.append("filesystem snapshots must contain a files list")
+            elif diff_filesystems(before, after) != verification.get("filesystem_diff"):
+                errors.append("verification.json filesystem_diff does not match before/after snapshots")
+    review = read_json("review")
+    if review is not None and review != result["human_review"]:
+        errors.append("review.json differs from result.json human_review")
+    if result["human_review"].get("required") and "review" not in result["artifacts"]:
+        errors.append("required human review has no review evidence artifact")
+    resources = read_json("resources")
+    if resources is not None and resources != result["resources"]:
+        errors.append("resources.json differs from result.json resources")
+    run_manifest = read_json("run_manifest")
+    if isinstance(run_manifest, dict):
+        for field in ("run_id", "task_id", "task_revision", "task_class", "configuration", "phase", "status", "started_at", "ended_at"):
+            if run_manifest.get(field) != result["run"].get(field):
+                errors.append(f"run-manifest.json {field} differs from result.json run.{field}")
+        if run_manifest.get("condition") != result["condition"].get("id"):
+            errors.append("run-manifest.json condition differs from result.json condition.id")
+        if run_manifest.get("network") != result["environment"].get("network"):
+            errors.append("run-manifest.json network differs from result.json environment.network")
+        for field in ("oracle_mounted", "verifier_mounted"):
+            if run_manifest.get(field) != result["environment"].get(field):
+                errors.append(f"run-manifest.json {field} differs from result.json environment.{field}")
+        for field in ("adapter", "execution_mode", "model", "model_version", "harness", "harness_version"):
+            if field in run_manifest and run_manifest.get(field) != result["agent"].get(field):
+                errors.append(f"run-manifest.json {field} differs from result.json agent.{field}")
     return errors
 
 

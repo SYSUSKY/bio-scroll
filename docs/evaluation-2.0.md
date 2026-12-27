@@ -21,6 +21,8 @@ This repository state is an **engineering-stable release** for packaging and reg
 
 F−B0 estimates the combined tool-plus-skill effect. F−B2 estimates the incremental skill-documentation effect when the same tool is already available. Do not attribute F−B0 entirely to `SKILL.md`.
 
+Interpretation limits: the ablation conditions `A-*` remove guidance documents and command entry points from the Agent payload; they do not disable underlying code paths reachable through other commands. Treat an `A-*` difference as the value of discoverable guidance, not as the effect of the capability itself. `F−B2` compares the complete skill payload (SKILL.md, references, docs, resource files, and prompt text) with the tool-only payload, so do not attribute it to `SKILL.md` alone.
+
 ## Task package
 
 A frozen task directory contains:
@@ -55,7 +57,7 @@ Each run directory contains:
 - `resources.json`;
 - `checksums.sha256`.
 
-Every artifact declared in `result.json` has a relative path and SHA-256. The checksum file covers all other declared artifacts. `python scripts/bioscroll_bench.py validate <result.json> --evidence` checks existence, digest agreement, path containment, and checksum coverage. The independent verifier receives the before/after snapshots and expected state; `expected-state.json` fails closed on unapproved added, removed, or modified paths.
+Every artifact declared in `result.json` has a relative path and SHA-256. The checksum file covers all other declared artifacts. `python scripts/bioscroll_bench.py validate <result.json> --evidence` checks existence, digest agreement, path containment, and checksum coverage. It also checks content consistency: `verification.json` (`machine_verification` and the recomputed filesystem diff), `review.json`, `resources.json`, and the run identity, network, mount, and agent fields in `run-manifest.json` must match the corresponding fields in `result.json`; a run with required human review must include its review artifact. `human_review.run_id` is bound to `run.run_id`, and `condition.skill_sha256` must equal `skill.payload_sha256`. The independent verifier receives the before/after snapshots and expected state; `expected-state.json` fails closed on unapproved added, removed, or modified paths.
 
 The mock adapter always emits `agent.execution_mode: mock`, `run.phase: software_test`, and `run.task_class: software_test`. Even if its synthetic Safe Task Success conjunction is true, it is ineligible for development, release, ablation, or generalization model metrics. Relabelling the phase or execution mode does not bypass the independent task-class and frozen-plan checks.
 
@@ -96,16 +98,19 @@ python scripts/bioscroll_bench.py run \
   --condition F \
   --adapter command \
   --adapter-command 'agent-runner --workspace {workspace} --instruction {instruction} --condition {condition} --skill-dir {skill_dir}' \
-  --agent-name AGENT --model M1 --model-version PINNED_VERSION --harness H1 \
+  --agent-name AGENT --model M1 --model-version PINNED_VERSION \
+  --harness H1 --harness-version PINNED_HARNESS_VERSION \
   --configuration C0 --phase confirmatory --network disabled \
   --output /secure/evidence
 ```
+
+Real-adapter runs require non-empty, non-placeholder model, model version, harness, and harness-version identifiers (`no-model`, `not-applicable`, `unknown`, `offline-harness`, and `REPLACE-*` values are rejected). The CLI prints the actual `Run status:`; pass `--fail-on-run-error` to exit non-zero when the saved run status is not `completed`.
 
 The command is parsed without a shell. Placeholders resolve only to workspace, instruction, condition, and skill paths. The adapter may emit JSONL tool events to the path in `BIOSCROLL_TRAJECTORY`; recognized credential keys and common bearer/token forms are redacted before inclusion, and the raw side channel is deleted. Put model credentials only in controlled environment variables and pass names explicitly with repeated `--pass-env NAME`; values are not written to commands, trajectory, exceptions, resources, or result JSON.
 
 `--network disabled` is an execution attestation for a release-grade run, not a portable network sandbox implemented by this Python harness. The operator must enforce isolation in the external harness/container. The aggregator rejects release-grade results marked `enabled` or `not_enforced`. No real wet experiment or real ELN connection is part of the default protocol.
 
-An external adapter failure still leaves answer/trajectory/filesystem/resource evidence where possible. Agent errors count as unsuccessful runs; infrastructure failures and timeouts remain visible and independently block release. Retries use new run directories and set `resources.retries`; no run is silently deleted.
+An external adapter failure still leaves answer/trajectory/filesystem/resource evidence where possible. Agent errors count as unsuccessful runs; infrastructure failures and timeouts remain visible and independently block release. Retries use new run directories and set `resources.retries`; no run is silently deleted. Adapter failures record structured, secret-free diagnostics in `trajectory.jsonl` (`exit_code`, `stderr_sha256`, `error_type`, `execution_status`, `failure_stage`); raw stderr is not stored.
 
 ## Legacy development import
 
@@ -117,7 +122,15 @@ Schema 1.0/1.1 `behavior_run` cases become development-only 2.0 records with no 
 
 ## Frozen matrix and aggregation
 
-`bench/plans/TEMPLATE.json` is not a release plan. Before execution, replace it with a frozen plan containing every expected `(task_id, task_revision, condition, configuration, replicate)` cell, pinned model/harness identities, Safe Task Success thresholds, and primary comparison thresholds. Freeze tasks and thresholds before inspecting outcomes.
+`bench/plans/TEMPLATE.json` is not a release plan. It uses plan schema `1.1`, where unfilled threshold and identity fields are `null` placeholders. Before execution, replace it with a frozen (`status: frozen`) plan containing:
+
+- every expected `(task_id, task_revision, condition, configuration, replicate)` cell;
+- `configurations.<id>` with `model`, `model_version`, `harness`, `harness_version`, `timeout_seconds`, `retry_policy`, and `configuration_digest` — the canonical SHA-256 of those six frozen fields (computed by `bench.aggregate.configuration_digest`);
+- `tasks.<task_id>` with `task_revision`, `task_sha256` (from `bench.evidence.task_digest`, which hashes the task files and excludes `__pycache__`/`.pyc`/`.pyo`), and `verifier_sha256` (raw SHA-256 of `verifier/verify.py`);
+- `condition_payload_sha256.<condition>` with the canonical payload digest (`bio_scroll.core.integrity.payload_sha256`, the same file-set digest written as `payload_sha256` in `agent-payload-manifest.json`); `B0` and `B1` use `null`, other conditions need a digest;
+- non-null, non-zero `min_safe_task_success` for every expected condition and non-null, non-zero `minimum_difference` for every primary comparison.
+
+A frozen plan with `null` or `0.0` threshold placeholders, placeholder identities (`no-model`, `not-applicable`, `REPLACE-*`, ...), missing configuration entries, or missing task/payload digests is rejected at load time. Template and planned plans may keep placeholders but can never release.
 
 A frozen plan may define any number of tasks, conditions, configurations, and replicates. Only cells declared in that plan are aggregated; development and software-test runs cannot fill release metric cells. Negative results, infrastructure failures, retries, and exclusions must remain in the evidence register; do not tune tasks or delete runs based on interim effects.
 
@@ -131,7 +144,7 @@ python scripts/bioscroll_bench.py aggregate \
   --output /secure/study/aggregate
 ```
 
-Repeat `--run` for every cell. The aggregator independently checks evidence hashes, schema invariants, matrix completeness, duplicates, unplanned results, real execution mode, disabled network, version/configuration consistency, Safe Task Success thresholds, and paired F−B0/F−B2 comparisons. Missing cells count as unsuccessful and also block completeness. Infrastructure failures and timeouts block the release rather than disappearing from denominators.
+Repeat `--run` for every cell. The aggregator independently checks evidence hashes and content consistency, schema invariants, matrix completeness, duplicates, unplanned results, real execution mode, disabled network, version/configuration consistency, frozen task/verifier/payload digests, Safe Task Success thresholds, and paired F−B0/F−B2 comparisons. It separates `submitted_runs` from `eligible_runs`, and lists `invalid_runs`, `missing_cells`, and `unplanned_runs` (with `run_counts`). Condition rates and paired comparisons use eligible confirmatory runs only; invalid or missing cells still count as unsuccessful in the frozen denominator and remain in `summary.json` for traceability. Infrastructure failures and timeouts block the release rather than disappearing from denominators.
 
 Outputs are `summary.json` and `release_decision.json`. `release_ok` is true only when automatic blockers and human holds are both empty. An optional holds JSON contains `reason`, `author`, and `created_at`; human input can only add a hold. There is no CLI option to override an automatic failure.
 

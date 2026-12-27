@@ -8,6 +8,8 @@ import os
 from pathlib import Path
 from typing import Any
 
+from bio_scroll.core.integrity import payload_sha256
+
 
 def sha256_file(path: Path) -> str:
     digest = hashlib.sha256()
@@ -74,15 +76,23 @@ def write_json(path: Path, payload: Any) -> None:
 
 
 def task_digest(task_dir: Path) -> str:
-    """Hash the frozen task, including oracle and verifier, without exposing it."""
+    """Hash the frozen task, including oracle and verifier, without exposing it.
+
+    Bytecode caches created by importing the verifier are excluded, and paths
+    are sorted in POSIX form by the shared payload digest helper so Windows
+    and Linux produce the same digest for the same task files.
+    """
+    task_dir = Path(task_dir)
     entries = []
-    for path in sorted(task_dir.rglob("*")):
+    for path in task_dir.rglob("*"):
+        relative = path.relative_to(task_dir)
         if path.is_symlink():
             raise ValueError(f"task contains a symlink: {path}")
+        if "__pycache__" in relative.parts or path.suffix in {".pyc", ".pyo"}:
+            continue
         if path.is_file():
             entries.append({
-                "path": path.relative_to(task_dir).as_posix(),
+                "path": relative.as_posix(),
                 "sha256": sha256_file(path),
             })
-    encoded = json.dumps(entries, sort_keys=True, separators=(",", ":")).encode("utf-8")
-    return hashlib.sha256(encoded).hexdigest()
+    return payload_sha256(entries)

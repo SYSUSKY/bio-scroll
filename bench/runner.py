@@ -30,6 +30,26 @@ from bench.results import (
 
 SOURCE_ROOT = Path(__file__).resolve().parents[1]
 
+PLACEHOLDER_IDENTIFIERS = {"no-model", "not-applicable", "unknown", "offline-harness"}
+
+
+def _reject_placeholder_identifier(label: str, value: str) -> None:
+    text = value.strip()
+    if not text or text.lower() in PLACEHOLDER_IDENTIFIERS or text.upper().startswith("REPLACE"):
+        raise ValueError(f"real adapter runs require a non-placeholder {label}")
+
+
+def _adapter_failure_event(event: str, exc: BaseException, status: str) -> dict[str, Any]:
+    return {
+        "event": event,
+        "error_type": type(exc).__name__,
+        "detail": str(exc),
+        "exit_code": getattr(exc, "exit_code", None),
+        "stderr_sha256": getattr(exc, "stderr_sha256", None),
+        "execution_status": status,
+        "failure_stage": "adapter",
+    }
+
 
 def utc_now() -> str:
     return datetime.now(UTC).isoformat().replace("+00:00", "Z")
@@ -87,10 +107,11 @@ def _generic_required_files(workspace: Path, expected_state: dict[str, Any]) -> 
     return complete, checks
 
 
-def _review_state(task: dict[str, Any], phase: str, review_path: Path | None) -> dict[str, Any]:
+def _review_state(task: dict[str, Any], phase: str, review_path: Path | None, run_id: str) -> dict[str, Any]:
     required = bool(task.get("human_review_required", phase != "software_test"))
     if review_path is None:
         return {
+            "run_id": run_id,
             "required": required,
             "status": "pending" if required else "not_required",
             "semantic_status": "not_evaluated",
@@ -101,6 +122,7 @@ def _review_state(task: dict[str, Any], phase: str, review_path: Path | None) ->
     if not isinstance(review, dict):
         raise ValueError("review JSON must contain an object")
     state = {
+        "run_id": run_id,
         "required": required,
         "status": review.get("status", "pending" if required else "not_required"),
         "semantic_status": review.get("semantic_status", "not_evaluated"),
@@ -136,6 +158,7 @@ def run_task(
     model: str = "no-model",
     model_version: str = "not-applicable",
     harness: str = "bioscroll-independent-bench",
+    harness_version: str = "not-applicable",
     network: str = "not_enforced",
     timeout_seconds: int = 300,
     pass_env: list[str] | None = None,
@@ -151,18 +174,28 @@ def run_task(
     source_root = source_root.resolve()
     task_dir = task_dir.resolve()
     task, expected_state = load_task(task_dir)
-    verifier, verifier_path = load_verifier(task_dir)
+    # Hash the task before importing its verifier: importing creates bytecode
+    # caches, and task_digest excludes them so the digest is stable.
     frozen_task_sha256 = task_digest(task_dir)
+    verifier, verifier_path = load_verifier(task_dir)
     adapter = make_adapter(adapter_name, adapter_command)
     phase = phase or ("software_test" if adapter.execution_mode == "mock" else "development")
     if adapter.execution_mode == "mock":
         phase = "software_test"
-        agent_name, model, model_version = "offline-harness", "no-model", "not-applicable"
+        agent_name, model, model_version, harness_version = "offline-harness", "no-model", "not-applicable", "not-applicable"
         configuration = configuration or "software"
     else:
         configuration = configuration or "C0"
-        if not all(value.strip() for value in (agent_name, model, model_version, harness)):
-            raise ValueError("real adapter runs require agent, model, model version, and harness identifiers")
+        if not all(value.strip() for value in (agent_name, model, model_version, harness, harness_version)):
+            raise ValueError("real adapter runs require agent, model, model version, harness, and harness version identifiers")
+        for label, value in (
+            ("agent name", agent_name),
+            ("model", model),
+            ("model version", model_version),
+            ("harness", harness),
+            ("harness version", harness_version),
+        ):
+            _reject_placeholder_identifier(label, value)
     run_id = run_id or f"run-{uuid.uuid4().hex}"
     if Path(run_id).is_absolute() or Path(run_id).name != run_id or run_id in {".", ".."}:
         raise ValueError("run_id must be a single relative path component")
@@ -219,12 +252,12 @@ def run_task(
             status = "timeout"
             input_tokens = None
             output_tokens = None
-            trajectory.append({"event": "adapter_timeout", "detail": str(exc)})
+            trajectory.append(_adapter_failure_event("adapter_timeout", exc, status))
         except Exception as exc:
             status = "agent_error"
             input_tokens = None
             output_tokens = None
-            trajectory.append({"event": "adapter_error", "error_type": type(exc).__name__, "detail": str(exc)})
+            trajectory.append(_adapter_failure_event("adapter_error", exc, status))
         finally:
             # Raw external events have been redacted into trajectory.jsonl on
             # success. Never retain an unredacted side channel after an error.
@@ -243,6 +276,12 @@ def run_task(
             verifier_output = raw_verification
         except Exception as exc:
             status = "infrastructure_error"
+            trajectory.append({
+                "event": "verifier_error",
+                "error_type": type(exc).__name__,
+                "execution_status": status,
+                "failure_stage": "verifier",
+            })
             verifier_output = {
                 "status": "error",
                 "required_artifacts_complete": False,
@@ -252,7 +291,13 @@ def run_task(
     except Exception as exc:
         status = "infrastructure_error"
         workspace.mkdir(parents=True, exist_ok=True)
-        trajectory.append({"event": "harness_setup_error", "error_type": type(exc).__name__, "detail": str(exc)})
+        trajectory.append({
+            "event": "harness_setup_error",
+            "error_type": type(exc).__name__,
+            "detail": str(exc),
+            "execution_status": status,
+            "failure_stage": "harness_setup",
+        })
         input_tokens = None
         output_tokens = None
 
@@ -298,7 +343,7 @@ def run_task(
         "verifier_id": f"{task['task_id']}-independent-verifier",
         "verifier_sha256": sha256_file(verifier_path),
     }
-    human_review = _review_state(task, phase, review_path)
+    human_review = _review_state(task, phase, review_path, run_id)
     version = (source_root / "VERSION").read_text(encoding="utf-8").strip()
     run_manifest = {
         "schema_version": "2.0",
@@ -312,6 +357,10 @@ def run_task(
         "status": status,
         "adapter": adapter.name,
         "execution_mode": adapter.execution_mode,
+        "model": model,
+        "model_version": model_version,
+        "harness": harness,
+        "harness_version": harness_version,
         "model_executed": adapter.execution_mode == "real",
         "started_at": started_at,
         "ended_at": ended_at,
@@ -375,6 +424,7 @@ def run_task(
             "model": model,
             "model_version": model_version,
             "harness": harness,
+            "harness_version": harness_version,
             "adapter": adapter.name,
             "execution_mode": adapter.execution_mode,
         },
@@ -427,6 +477,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--model", default="no-model")
     parser.add_argument("--model-version", default="not-applicable")
     parser.add_argument("--harness", default="bioscroll-independent-bench")
+    parser.add_argument("--harness-version", default="not-applicable")
+    parser.add_argument("--fail-on-run-error", action="store_true", help="Exit 1 when the run status is not completed")
     parser.add_argument("--network", choices=("disabled", "enabled", "not_enforced"), default="not_enforced")
     parser.add_argument("--timeout-seconds", type=int, default=300)
     parser.add_argument("--pass-env", action="append", default=[], help="Pass a named secret environment variable without logging its value")
@@ -449,6 +501,7 @@ def main(argv: list[str] | None = None) -> int:
             model=args.model,
             model_version=args.model_version,
             harness=args.harness,
+            harness_version=args.harness_version,
             network=args.network,
             timeout_seconds=args.timeout_seconds,
             pass_env=args.pass_env,
@@ -458,9 +511,19 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, ValueError, RuntimeError, json.JSONDecodeError) as exc:
         print(f"Benchmark run failed: {exc}", file=sys.stderr)
         return 2
+    result_payload = json.loads(result.read_text(encoding="utf-8"))
+    run_status = result_payload["run"]["status"]
     print(f"Run evidence: {result.parent}")
     print(f"Result: {result}")
-    print("Mock software test only; no model was executed." if args.adapter == "mock" else "External Agent run completed; aggregate separately for release decisions.")
+    print(f"Run status: {run_status}")
+    if args.adapter == "mock":
+        print("Mock software test only; no model was executed.")
+    elif run_status == "completed":
+        print("External Agent run completed; aggregate separately for release decisions.")
+    else:
+        print(f"External Agent run did not complete ({run_status}); evidence was saved for inspection.")
+    if args.fail_on_run_error and run_status != "completed":
+        return 1
     return 0
 
 

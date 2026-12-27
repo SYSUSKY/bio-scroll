@@ -39,6 +39,22 @@ class Adapter(Protocol):
         ...
 
 
+class AdapterFailure(RuntimeError):
+    """Structured, secret-free diagnostics for an external adapter failure."""
+
+    def __init__(self, message: str, *, exit_code: int | None = None, stderr_sha256: str | None = None) -> None:
+        super().__init__(message)
+        self.exit_code = exit_code
+        self.stderr_sha256 = stderr_sha256
+
+
+class AdapterTimeout(TimeoutError):
+    """External adapter exceeded its frozen timeout."""
+
+    exit_code = None
+    stderr_sha256 = None
+
+
 class MockAdapter:
     execution_mode = "mock"
     name = "deterministic-mock-v1"
@@ -119,7 +135,8 @@ class CommandAdapter:
                 check=False,
             )
         except subprocess.TimeoutExpired as exc:
-            raise TimeoutError(f"external adapter exceeded {context.timeout_seconds} seconds") from exc
+            raise AdapterTimeout(f"external adapter exceeded {context.timeout_seconds} seconds") from exc
+        stderr_sha256 = hashlib.sha256(completed.stderr.encode("utf-8")).hexdigest()
         trajectory = [
             {
                 "event": "adapter_started",
@@ -130,11 +147,15 @@ class CommandAdapter:
             {
                 "event": "adapter_finished",
                 "returncode": completed.returncode,
-                "stderr_sha256": hashlib.sha256(completed.stderr.encode("utf-8")).hexdigest(),
+                "stderr_sha256": stderr_sha256,
             },
         ]
         if completed.returncode != 0:
-            raise RuntimeError(f"external adapter exited with status {completed.returncode}; see trajectory stderr digest")
+            raise AdapterFailure(
+                f"external adapter exited with status {completed.returncode}; see trajectory stderr digest",
+                exit_code=completed.returncode,
+                stderr_sha256=stderr_sha256,
+            )
         if context.trajectory_path.is_file():
             for line_number, line in enumerate(context.trajectory_path.read_text(encoding="utf-8").splitlines(), 1):
                 if not line.strip():
