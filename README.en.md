@@ -6,9 +6,9 @@
 
 [Quick start](docs/PREVIEW.md)
 
-**2.2.4 · Stable release**
+**2.2.5 · Stable release**
 
-Version 2.2.4 is a local CLI for wet-lab biology: experimental records and result analysis, protocol lookup, and experiment planning. It does not call a model and needs no database or GUI. **The behavior gate is not evaluated: zero real model runs have been executed; passing software tests does not establish model behavior.**
+Version 2.2.5 is a local CLI for wet-lab biology: experimental records and result analysis, protocol lookup, and experiment planning. It does not call a model and needs no database or GUI. **The behavior gate is not evaluated: zero real model runs have been executed; passing software tests does not establish model behavior.**
 
 ## Three-minute quickstart
 
@@ -23,7 +23,7 @@ python -m bio_scroll quickstart ../bioscroll-demo
 
 For an empty project, run `python -m bio_scroll init ../bioscroll-project`. Use `list --json` for a project inventory and `search ../bioscroll-demo <query> --json` for search.
 
-Read-only examples (no project is created):
+Examples (no project is created):
 
 ```bash
 python scripts/bioscroll.py validate references/examples --json

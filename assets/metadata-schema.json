@@ -9,7 +9,8 @@
     "resources",
     "specialized_tables",
     "design",
-    "manifest"
+    "manifest",
+    "export_verification"
   ],
   "record_fields": [
     "record_id",
@@ -63,6 +64,7 @@
     "software_version",
     "notes"
   ],
+  "export_verification_fields": ["status", "issues"],
   "csv_outputs": {
     "record": "One row with record header and extracted design fields.",
     "resources": "One row per standardized key resource.",

@@ -264,8 +264,18 @@ def main(argv: list[str] | None = None) -> None:
 
     record = require_record_file(Path(args.record)).expanduser().resolve()
     manifest_path = Path(args.manifest).expanduser().resolve() if args.manifest else None
-    check_exportable(record, allow_unverified=args.allow_unverified)
+    export_status = check_exportable(record, allow_unverified=args.allow_unverified)
+    if export_status["status"] in {"unverified_copy", "legacy_unverified"}:
+        print(
+            f"Export verification: {export_status['status']} ({'; '.join(export_status['issues'])})",
+            file=sys.stderr,
+        )
     metadata = build_metadata(record, manifest_path)
+    verification = {
+        "status": export_status["status"],
+        "issues": list(export_status["issues"]),
+    }
+    metadata["export_verification"] = verification
 
     protected = {record}
     linked = metadata["record"].get("manifest_path")
@@ -281,13 +291,20 @@ def main(argv: list[str] | None = None) -> None:
         return
 
     base = Path(args.out).expanduser() if args.out else record.with_suffix(".metadata")
-    record_row = {**metadata["record"], **metadata["design"]}
+    csv_verification = {
+        "export_verification_status": verification["status"],
+        "export_verification_issues": "; ".join(verification["issues"]),
+    }
+    record_row = {**metadata["record"], **metadata["design"], **csv_verification}
     tables = metadata.get("specialized_tables") or []
     sections = {
         "record": [record_row],
-        "resources": metadata["resources"],
-        "tables": flatten_tables(tables),
-        "manifest": (metadata["manifest"] or {}).get("entries", []) if isinstance(metadata["manifest"], dict) else [],
+        "resources": [{**row, **csv_verification} for row in metadata["resources"]],
+        "tables": [{**row, **csv_verification} for row in flatten_tables(tables)],
+        "manifest": [
+            {**row, **csv_verification}
+            for row in ((metadata["manifest"] or {}).get("entries", []) if isinstance(metadata["manifest"], dict) else [])
+        ],
     }
     selected = [args.section] if args.section != "all" else list(sections)
     targets = {}

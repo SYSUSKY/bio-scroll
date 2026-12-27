@@ -1,4 +1,4 @@
-# Migration to BioScroll 2.2.4
+# Migration to BioScroll 2.2.5
 
 ## What changes
 
@@ -48,6 +48,6 @@ The importer does not invent timestamps beyond the legacy review date, execution
 
 ## Evaluation status at migration
 
-The 2.x line is stable for packaging and regression behavior; 2.2.4 trims both READMEs and removes the remaining Chinese text from the English README. Runtime, record formats, migration behavior, and evaluation contracts are unchanged. It is not a behavior-validated release: no real task set has been supplied or frozen, and no real model rollout has been executed. `bench/study-status.json` records zero executed runs and the behavior release gate as hold.
+The 2.x line is stable for packaging and regression behavior; 2.2.5 hardens manifest duplicate-path handling, export verification labels, batch publish rollback, and transaction recovery state. Runtime, record formats, migration behavior, and evaluation contracts are unchanged. It is not a behavior-validated release: no real task set has been supplied or frozen, and no real model rollout has been executed. `bench/study-status.json` records zero executed runs and the behavior release gate as hold.
 
 A software release can be reviewed for packaging and regression correctness while the behavior claim remains unevaluated. Do not describe this stable packaging release as having passed a behavior matrix.

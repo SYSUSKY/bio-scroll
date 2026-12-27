@@ -6,9 +6,9 @@
 
 [快速开始](docs/PREVIEW.md)
 
-**2.2.4 · 正式版**
+**2.2.5 · 正式版**
 
-2.2.4 是面向生物学湿实验的本地 CLI：记录实验与结果分析，检索 Protocol、设计实验计划；不调用模型，不依赖数据库或图形界面。**行为门禁尚未评估：真实模型运行数为 0，软件测试通过不等于模型行为验证通过。**
+2.2.5 是面向生物学湿实验的本地 CLI：记录实验与结果分析，检索 Protocol、设计实验计划；不调用模型，不依赖数据库或图形界面。**行为门禁尚未评估：真实模型运行数为 0，软件测试通过不等于模型行为验证通过。**
 
 ## 3 分钟体验
 
@@ -23,7 +23,7 @@ python -m bio_scroll quickstart ../bioscroll-demo
 
 空项目用 `python -m bio_scroll init ../bioscroll-project`。读取项目清单用 `list --json`，检索用 `search ../bioscroll-demo <关键词> --json`。
 
-只读示例（不创建项目）：
+示例（不创建项目）：
 
 ```sh
 python scripts/bioscroll.py validate references/examples --json

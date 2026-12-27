@@ -101,17 +101,22 @@ def save_transaction(
     return manifest
 
 
-def update_transaction_state(root: Path, transaction_id: str, state: str, *, completed: bool = False) -> None:
-    """Best-effort state update for a manifest created by BioScroll 1.6.0+."""
-    if state not in VALID_STATES:
-        raise ValueError("TRANSACTION_STATE_INVALID: invalid transaction state")
+def _load_transaction_manifest(root: Path, transaction_id: str) -> tuple[Path, dict]:
     manifest = txn_directory(root) / f"{transaction_id}.json"
     if not manifest.is_file():
-        return
+        raise ValueError(f"TRANSACTION_MANIFEST_MISSING: {transaction_id}")
     try:
         payload = _read_json(manifest)
-    except (OSError, UnicodeError, json.JSONDecodeError, ValueError):
-        return
+    except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as exc:
+        raise ValueError(f"TRANSACTION_MANIFEST_INVALID: {manifest.name}: {exc}") from exc
+    return manifest, payload
+
+
+def update_transaction_state(root: Path, transaction_id: str, state: str, *, completed: bool = False) -> None:
+    """Update a transaction manifest, failing loudly when it cannot be confirmed."""
+    if state not in VALID_STATES:
+        raise ValueError("TRANSACTION_STATE_INVALID: invalid transaction state")
+    manifest, payload = _load_transaction_manifest(root, transaction_id)
     payload["state"] = state
     if completed:
         payload["completed_at"] = dt.datetime.now(dt.UTC).isoformat()
@@ -120,13 +125,7 @@ def update_transaction_state(root: Path, transaction_id: str, state: str, *, com
 
 def update_transaction_intended(root: Path, transaction_id: str, intended_state: dict) -> None:
     """Fill the intended post-transaction state after the lifecycle transition completes."""
-    manifest = txn_directory(root) / f"{transaction_id}.json"
-    if not manifest.is_file():
-        return
-    try:
-        payload = _read_json(manifest)
-    except (OSError, UnicodeError, json.JSONDecodeError, ValueError):
-        return
+    manifest, payload = _load_transaction_manifest(root, transaction_id)
     payload["intended_state"] = intended_state
     atomic_write_bytes(manifest, (json.dumps(payload, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
 

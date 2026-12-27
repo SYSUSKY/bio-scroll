@@ -79,6 +79,21 @@ def _mark_snapshots(paths: list[Path], state: str) -> None:
         _mark_snapshot(path, state)
 
 
+def _record_transaction_failure(root: Path, transaction_id: str, snapshots: list[Path], mutated: bool) -> None:
+    """Keep transaction state honest when a commit cannot be confirmed.
+
+    A failure before live bytes change is safely ``aborted``. Once the record or
+    marker has changed, the operation is ``recovery_required``: the live files
+    no longer match the pre-state, so calling it aborted would be misleading.
+    """
+    state = "recovery_required" if mutated else "aborted"
+    try:
+        update_transaction_state(root, transaction_id, state)
+    except (OSError, ValueError):
+        pass
+    _mark_snapshots(snapshots, state)
+
+
 def _b64(data: bytes | None) -> str:
     return base64.b64encode(data).decode("ascii") if data else ""
 
@@ -164,6 +179,7 @@ def _finalize(path: Path, author: str, reason: str) -> Path:
     root = project_root(path.parent)
     pre_marker = _marker_state(marker_path)
     manifest_sha = sha256_bytes(manifest) if manifest is not None else ""
+    mutated = False
     try:
         snapshots.append(
             snapshot(
@@ -215,6 +231,7 @@ def _finalize(path: Path, author: str, reason: str) -> Path:
             if manifest_drift(path, fm, payload):
                 raise ValueError("MANIFEST_CHANGED: retry after reviewing the manifest")
             marker = write_final_marker(path, rid, payload)
+        mutated = True
         post_marker = _marker_state(marker)
         update_transaction_intended(
             root,
@@ -229,8 +246,7 @@ def _finalize(path: Path, author: str, reason: str) -> Path:
         update_transaction_state(root, transaction_id, "committed", completed=True)
         _mark_snapshots(snapshots, "committed")
     except BaseException:
-        update_transaction_state(root, transaction_id, "aborted")
-        _mark_snapshots(snapshots, "aborted")
+        _record_transaction_failure(root, transaction_id, snapshots, mutated)
         raise
     return marker
 
@@ -277,6 +293,7 @@ def _amend(path: Path, author: str, reason: str, allow_drift: bool) -> Path:
     marker_path = final_marker_path(path, rid)
     pre_marker = _marker_state(marker_path)
     manifest_sha = sha256_bytes(manifest) if manifest is not None else ""
+    mutated = False
     try:
         snapshots.append(
             snapshot(
@@ -306,11 +323,11 @@ def _amend(path: Path, author: str, reason: str, allow_drift: bool) -> Path:
         )
         with _transition(path, rid, text, updated, "待复核"):
             remove_final_marker(path, rid)
+        mutated = True
         update_transaction_state(root, transaction_id, "committed", completed=True)
         _mark_snapshots(snapshots, "committed")
     except BaseException:
-        update_transaction_state(root, transaction_id, "aborted")
-        _mark_snapshots(snapshots, "aborted")
+        _record_transaction_failure(root, transaction_id, snapshots, mutated)
         raise
     return path
 

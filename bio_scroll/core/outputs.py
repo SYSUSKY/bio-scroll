@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import tempfile
 from contextlib import contextmanager
 from pathlib import Path
@@ -32,13 +33,36 @@ def new_output(path: Path, *, binary: bool = False, encoding: str = "utf-8-sig")
         raise
 
 
+def _publish(source: Path, target: Path) -> None:
+    """Create ``target`` from a staged file without replacing an existing file."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        os.link(source, target)
+        return
+    except FileExistsError as exc:
+        raise FileExistsError(f"OUTPUT_EXISTS: choose a new output path: {target}") from exc
+    except OSError:
+        pass
+    try:
+        destination = target.open("xb")
+    except FileExistsError as exc:
+        raise FileExistsError(f"OUTPUT_EXISTS: choose a new output path: {target}") from exc
+    try:
+        with destination, source.open("rb") as handle:
+            shutil.copyfileobj(handle, destination)
+    except BaseException:
+        target.unlink(missing_ok=True)
+        raise
+
+
 @contextmanager
 def staged_batch(paths: list[Path], protected: set[Path] | None = None):
     """Stage all outputs in one temporary directory and commit only after success.
 
     The context returns a mapping from requested destination to its temporary
     path. If any writer raises, every staged file is removed and no requested
-    destination is touched.
+    destination is touched. If publishing a destination fails, every destination
+    already created by this batch is removed again before the error propagates.
     """
     resolved = [path.expanduser().resolve() for path in paths]
     check_outputs(resolved, protected or set())
@@ -50,8 +74,13 @@ def staged_batch(paths: list[Path], protected: set[Path] | None = None):
             staged_path = tmp_path / target.name
             staged[original] = staged_path
             staged[target] = staged_path
-        yield staged
-        for target in resolved:
-            temp = staged[target]
-            target.parent.mkdir(parents=True, exist_ok=True)
-            os.replace(temp, target)
+        published: list[Path] = []
+        try:
+            yield staged
+            for target in resolved:
+                _publish(staged[target], target)
+                published.append(target)
+        except BaseException:
+            for target in reversed(published):
+                target.unlink(missing_ok=True)
+            raise
