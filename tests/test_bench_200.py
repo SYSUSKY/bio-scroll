@@ -115,7 +115,7 @@ class Bench200(unittest.TestCase):
         )
 
     def test_condition_boundaries_and_ablation_layout(self):
-        for condition in ("B0", "B1", "B2", "F", "A-Provenance", "A-Lifecycle", "A-Validator", "A-Flat-References"):
+        for condition in ("B0", "B1", "B2", "B3", "F", "A-Provenance", "A-Lifecycle", "A-Validator", "A-Flat-References"):
             with self.subTest(condition=condition):
                 state = materialize_condition(ROOT, TASK, condition, self.root / condition)
                 metadata = state["condition"]
@@ -125,7 +125,7 @@ class Bench200(unittest.TestCase):
                 if condition in {"B0", "B1"}:
                     self.assertIsNone(skill_dir)
                     self.assertFalse(metadata["cli_available"])
-                elif condition == "B2":
+                elif condition in {"B2", "B3"}:
                     self.assertTrue(metadata["cli_available"])
                     self.assertFalse(metadata["skill_loaded"])
                     self.assertFalse((skill_dir / "SKILL.md").exists())

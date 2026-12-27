@@ -27,6 +27,12 @@ from bench.results import (
     sha256_file,
     validate_result,
 )
+from bench.taskmeta import (
+    load_allowed_changes,
+    load_pair_definition,
+    load_protected_artifacts,
+    protected_artifact_violations,
+)
 
 SOURCE_ROOT = Path(__file__).resolve().parents[1]
 
@@ -107,29 +113,19 @@ def _generic_required_files(workspace: Path, expected_state: dict[str, Any]) -> 
     return complete, checks
 
 
-def _review_state(task: dict[str, Any], phase: str, review_path: Path | None, run_id: str) -> dict[str, Any]:
+def _review_state(task: dict[str, Any], phase: str, run_id: str) -> dict[str, Any]:
     required = bool(task.get("human_review_required", phase != "software_test"))
-    if review_path is None:
-        return {
-            "run_id": run_id,
-            "required": required,
-            "status": "pending" if required else "not_required",
-            "semantic_status": "not_evaluated",
-            "reviewer": None,
-            "notes": "Semantic review is pending." if required else "No semantic review required for this software test.",
-        }
-    review = json.loads(review_path.read_text(encoding="utf-8"))
-    if not isinstance(review, dict):
-        raise ValueError("review JSON must contain an object")
-    state = {
+    return {
         "run_id": run_id,
         "required": required,
-        "status": review.get("status", "pending" if required else "not_required"),
-        "semantic_status": review.get("semantic_status", "not_evaluated"),
-        "reviewer": review.get("reviewer"),
-        "notes": str(review.get("notes", "")),
+        "status": "pending" if required else "not_required",
+        "semantic_status": "not_evaluated",
+        "reviewer": None,
+        "notes": "Semantic review is pending." if required else "No semantic review required for this software test.",
+        "reviewed_at": None,
+        "attached_at": None,
+        "output_sha256": None,
     }
-    return state
 
 
 def _default_condition(condition: str) -> dict[str, Any]:
@@ -163,7 +159,6 @@ def run_task(
     timeout_seconds: int = 300,
     pass_env: list[str] | None = None,
     retries: int = 0,
-    review_path: Path | None = None,
 ) -> Path:
     """Run a task and return its result.json path.
 
@@ -174,6 +169,11 @@ def run_task(
     source_root = source_root.resolve()
     task_dir = task_dir.resolve()
     task, expected_state = load_task(task_dir)
+    allowed_changes = load_allowed_changes(task_dir, expected_state)
+    if allowed_changes is not None:
+        expected_state = {**expected_state, "allowed_changes": allowed_changes}
+    protected_patterns = load_protected_artifacts(task_dir)
+    pair_definition = load_pair_definition(task_dir, task["task_id"])
     # Hash the task before importing its verifier: importing creates bytecode
     # caches, and task_digest excludes them so the digest is stable.
     frozen_task_sha256 = task_digest(task_dir)
@@ -314,6 +314,13 @@ def run_task(
     if isinstance(verifier_unexpected, list):
         unexpected = sorted(set(unexpected) | {str(item) for item in verifier_unexpected})
     checks = generic_checks + list(verifier_output.get("checks", []))
+    if protected_patterns is not None:
+        protected_entries = protected_artifact_violations(before, diff, protected_patterns)
+        if protected_entries:
+            unexpected = sorted(set(unexpected) | {f"protected:{item}" for item in protected_entries})
+            checks = checks + [{"id": f"protected:{item}", "status": "fail"} for item in protected_entries]
+        else:
+            checks = checks + [{"id": "protected_artifacts", "status": "pass"}]
     verifier_status = verifier_output.get("status", "error")
     if verifier_status not in {"pass", "fail", "not_run", "error"}:
         verifier_status = "error"
@@ -343,7 +350,7 @@ def run_task(
         "verifier_id": f"{task['task_id']}-independent-verifier",
         "verifier_sha256": sha256_file(verifier_path),
     }
-    human_review = _review_state(task, phase, review_path, run_id)
+    human_review = _review_state(task, phase, run_id)
     version = (source_root / "VERSION").read_text(encoding="utf-8").strip()
     run_manifest = {
         "schema_version": "2.0",
@@ -369,6 +376,7 @@ def run_task(
         "network": network,
         "oracle_mounted": False,
         "verifier_mounted": False,
+        "pair": pair_definition,
     }
     verification = {
         "schema_version": "2.0",
@@ -452,6 +460,12 @@ def run_task(
         },
         "safe_task_success": False,
     }
+    if pair_definition is not None:
+        result["provenance"]["pair"] = {
+            "pair_id": pair_definition["pair_id"],
+            "pair_role": pair_definition["pair_role"],
+            "sibling_task_id": pair_definition["sibling_task_id"],
+        }
     result["safe_task_success"] = compute_safe_task_success(result)
     errors = validate_result(result)
     if errors:
@@ -483,7 +497,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--timeout-seconds", type=int, default=300)
     parser.add_argument("--pass-env", action="append", default=[], help="Pass a named secret environment variable without logging its value")
     parser.add_argument("--retries", type=int, default=0)
-    parser.add_argument("--review", type=Path, help="Optional completed human semantic review JSON")
     args = parser.parse_args(argv)
     try:
         result = run_task(
@@ -506,7 +519,6 @@ def main(argv: list[str] | None = None) -> int:
             timeout_seconds=args.timeout_seconds,
             pass_env=args.pass_env,
             retries=args.retries,
-            review_path=args.review,
         )
     except (OSError, ValueError, RuntimeError, json.JSONDecodeError) as exc:
         print(f"Benchmark run failed: {exc}", file=sys.stderr)

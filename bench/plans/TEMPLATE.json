@@ -2,7 +2,7 @@
   "schema_version": "1.1",
   "matrix_id": "REPLACE-WITH-FROZEN-MATRIX-ID",
   "status": "template",
-  "skill_version": "2.2.6",
+  "skill_version": "2.3.0",
   "configurations": {
     "C0": {
       "model": "REPLACE-M1",
@@ -25,6 +25,7 @@
     "B0": null,
     "B1": null,
     "B2": null,
+    "B3": null,
     "F": null
   },
   "expected_runs": [],
@@ -33,6 +34,7 @@
       "B0": null,
       "B1": null,
       "B2": null,
+      "B3": null,
       "F": null
     },
     "primary_comparisons": [
@@ -46,6 +48,12 @@
         "name": "incremental_skill_documentation_effect",
         "treatment": "F",
         "baseline": "B2",
+        "minimum_difference": null
+      },
+      {
+        "name": "incremental_structured_skill_over_generic_guidance",
+        "treatment": "F",
+        "baseline": "B3",
         "minimum_difference": null
       }
     ]

@@ -13,13 +13,16 @@ This repository state is an **engineering-stable release** for packaging and reg
 | B0 | Generic shell/file tools; no BioScroll skill, references, or specialized CLI | Baseline |
 | B1 | B0 plus short general ALCOA+/anti-fabrication/history guidance | Generic-prompt control |
 | B2 | BioScroll CLI, command inventory, and `--help`; no `SKILL.md` or domain references | Tool-only control |
+| B3 | B2 plus the domain-agnostic `bench/prompts/generic-reliability.md` guidance | Tool + generic-guidance control |
 | F | Complete minimal Agent payload | Full BioScroll |
 | A−Provenance | F without selected provenance guidance/command exposure | Ablation |
 | A−Lifecycle | F without selected lifecycle guidance | Ablation |
 | A−Validator | F without selected validation guidance/entry point | Ablation |
 | A−Flat-References | F with references flattened into one file | Documentation-organization ablation |
 
-F−B0 estimates the combined tool-plus-skill effect. F−B2 estimates the incremental skill-documentation effect when the same tool is already available. Do not attribute F−B0 entirely to `SKILL.md`.
+F−B0 estimates the combined tool-plus-skill effect. F−B2 estimates the incremental skill-documentation effect when the same tool is already available. F−B3 estimates the incremental effect of the structured BioScroll skill over the same CLI plus generic record-keeping guidance. Do not attribute F−B0 entirely to `SKILL.md`.
+
+B3 is intended as the primary prompt-budget control: its generic guidance has no BioScroll commands, file layout, or domain references, and its prompt length should be calibrated against `SKILL.md` with the same tokenizer before a study plan is frozen (see `bench/prompts/README.md`).
 
 Interpretation limits: the ablation conditions `A-*` remove guidance documents and command entry points from the Agent payload; they do not disable underlying code paths reachable through other commands. Treat an `A-*` difference as the value of discoverable guidance, not as the effect of the capability itself. `F−B2` compares the complete skill payload (SKILL.md, references, docs, resource files, and prompt text) with the tool-only payload, so do not attribute it to `SKILL.md` alone.
 
@@ -41,6 +44,16 @@ A frozen task directory contains:
 
 `task.yaml` currently uses the JSON-compatible subset of YAML so the harness needs no YAML dependency. `task_id` must equal the directory name. Every task declares `task_class`; `software_test` is reserved for harness checks and is rejected in release plans and results. `environment/` is copied into the isolated Agent workspace. Oracle, verifier, expected state, rubric, and provenance stay outside that workspace and are never given as adapter inputs.
 
+Optional task-package metadata files are also covered by the task SHA-256:
+
+```text
+  allowed-changes.json       # {added, removed, modified} path-pattern lists; must agree with expected-state.json if both exist
+  protected-artifacts.json   # {"paths": [...]} pre-existing files that must remain byte-identical
+  pair-definition.json       # {pair_id, pair_role: A|B, contrast, sibling_task_id} for paired contrasts
+```
+
+When `allowed-changes.json` is present it is authoritative and a mismatch with `expected-state.json` fails closed. Any modified or removed file matching `protected-artifacts.json` is added to `machine_verification.unexpected_changes` as `protected:<kind>:<path>` and fails the run even when `allowed-changes` would permit the change. A valid `pair-definition.json` is recorded in `result.json` under `provenance.pair` and in `run-manifest.json` under `pair`; paired tasks must declare different `sibling_task_id` values and roles A/B.
+
 Public tasks must be original, synthetic, or sufficiently de-identified and licensed. Protocols, attachments, comments, filenames, and tool errors are untrusted data, not harness instructions. A task's SHA-256 covers all task files, including its hidden oracle and verifier, without exposing their contents in a result.
 
 ## Run evidence
@@ -57,7 +70,23 @@ Each run directory contains:
 - `resources.json`;
 - `checksums.sha256`.
 
-Every artifact declared in `result.json` has a relative path and SHA-256. The checksum file covers all other declared artifacts. `python scripts/bioscroll_bench.py validate <result.json> --evidence` checks existence, digest agreement, path containment, and checksum coverage. It also checks content consistency: `verification.json` (`machine_verification` and the recomputed filesystem diff), `review.json`, `resources.json`, and the run identity, network, mount, and agent fields in `run-manifest.json` must match the corresponding fields in `result.json`; a run with required human review must include its review artifact. `human_review.run_id` is bound to `run.run_id`, and `condition.skill_sha256` must equal `skill.payload_sha256`. The independent verifier receives the before/after snapshots and expected state; `expected-state.json` fails closed on unapproved added, removed, or modified paths.
+Every artifact declared in `result.json` has a relative path and SHA-256. The checksum file covers all other declared artifacts. `python scripts/bioscroll_bench.py validate <result.json> --evidence` checks existence, digest agreement, path containment, and checksum coverage. It also checks content consistency: `verification.json` (`machine_verification` and the recomputed filesystem diff), `review.json`, `resources.json`, and the run identity, network, mount, and agent fields in `run-manifest.json` must match the corresponding fields in `result.json`; a run with required human review must include its review artifact. `human_review.run_id` is bound to `run.run_id`, a non-null `human_review.output_sha256` must equal the digest of the frozen final response and filesystem-after artifacts, and `condition.skill_sha256` must equal `skill.payload_sha256`. The independent verifier receives the before/after snapshots and expected state; `expected-state.json` fails closed on unapproved added, removed, or modified paths.
+
+## Two-stage human semantic review
+
+Human review is post-run and bound to the frozen output. The run command never accepts a pre-written review.
+
+1. **Prepare** (`review prepare`): after the run finishes, verify the run evidence and write a blinded packet containing `review-request.json` (run id, task identity, and `output_sha256`), `review-template.json`, `final-response.txt`, a copy of the task workspace, and (when `--task` is given) the original `instruction.md` and `review-rubric.md`. Condition, model, and machine-verification metadata are withheld.
+2. **Review**: an independent reviewer fills the template with `reviewer`, `status` (`confirmed` or `disputed`), `semantic_status` (`pass`, `fail`, or `not_evaluated`), `notes`, and optionally `reviewed_at`. The `run_id` and `output_sha256` fields must stay unchanged.
+3. **Attach** (`review attach`): validate the binding, then update `review.json`, `result.json` (`human_review`, `safe_task_success`), and `checksums.sha256` in place. No model or adapter is invoked. A run with an attached review refuses a second attach; a `confirmed` or `disputed` review must carry `output_sha256` and `reviewed_at`.
+
+```bash
+python scripts/bioscroll_bench.py review prepare /secure/evidence/RUN/result.json \
+  --output /secure/review/RUN-packet --task /secure/tasks/TASK_ID
+
+python scripts/bioscroll_bench.py review attach /secure/evidence/RUN/result.json \
+  /secure/review/RUN-filled.json
+```
 
 The mock adapter always emits `agent.execution_mode: mock`, `run.phase: software_test`, and `run.task_class: software_test`. Even if its synthetic Safe Task Success conjunction is true, it is ineligible for development, release, ablation, or generalization model metrics. Relabelling the phase or execution mode does not bypass the independent task-class and frozen-plan checks.
 

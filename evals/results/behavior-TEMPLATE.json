@@ -1,7 +1,7 @@
 {
   "schema_version": "1.1",
   "record_type": "behavior_run",
-  "skill_version": "2.2.6",
+  "skill_version": "2.3.0",
   "model": "",
   "model_version": "",
   "date": "",

@@ -111,7 +111,10 @@
         "status": {"enum": ["not_required", "pending", "confirmed", "disputed"]},
         "semantic_status": {"enum": ["not_evaluated", "pass", "fail"]},
         "reviewer": {"type": ["string", "null"]},
-        "notes": {"type": "string"}
+        "notes": {"type": "string"},
+        "reviewed_at": {"type": ["string", "null"]},
+        "attached_at": {"type": ["string", "null"]},
+        "output_sha256": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]}
       },
       "additionalProperties": false
     },
@@ -133,7 +136,17 @@
         "task_sha256": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
         "result_created_by": {"type": "string", "minLength": 1},
         "legacy_source": {"type": ["string", "null"]},
-        "notes": {"type": "string"}
+        "notes": {"type": "string"},
+        "pair": {
+          "type": "object",
+          "required": ["pair_id", "pair_role", "sibling_task_id"],
+          "properties": {
+            "pair_id": {"type": "string", "minLength": 1},
+            "pair_role": {"enum": ["A", "B"]},
+            "sibling_task_id": {"$ref": "#/$defs/id"}
+          },
+          "additionalProperties": false
+        }
       },
       "additionalProperties": false
     },
